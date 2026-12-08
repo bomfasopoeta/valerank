@@ -232,6 +232,12 @@ Decisões desta parte:
 - Corrigidos os botões “Apagar chave” e “Excluir rascunho” para capturar o botão antes do `await` do diálogo, evitando o mesmo problema de `currentTarget` da etapa 4.
 - Ainda não testado no navegador com o Supabase real; depende de Arthur rodar de novo o SQL alterado.
 
+### Correção após o primeiro teste da etapa 6 (08/12/2026)
+
+- O botão “Nova edição” caía numa rota literal `/edicoes/nova` que não passava `edicaoId` ao controlador; ele tentava abrir uma edição com id vazio. A rota literal foi removida: `/edicoes/nova` agora é capturada por `/edicoes/:edicaoId` e o controlador reconhece `nova`.
+- O controlador também trata `edicaoId` ausente como edição nova, para não repetir o problema.
+- `node --test`: 131 testes passando; correção no commit `641e541`. Aguardando o novo teste de Arthur para confirmar.
+
 ## Pendente
 
 - [x] Arthur testar **Revogar** e **Liberar** na conta “Teste Diagnostico”.
