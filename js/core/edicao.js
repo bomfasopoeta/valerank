@@ -730,12 +730,16 @@ export function anotarEstrutura(
  * - sem placar, devolve vencedor nulo e nenhum erro (rascunho);
  * - placar incompleto ou inválido, devolve erro;
  * - W.O., o vencedor é o lado que não faltou.
+ *
+ * O placar depende dos rounds: 3 rounds vai de 0 a 2 e o vencedor precisa
+ * fazer 2; 5 rounds vai de 0 a 3 e o vencedor precisa fazer 3.
  */
 export function resultadoDoConfronto({
   lados = [],
   placar = {},
   wo = false,
-  ausente = null
+  ausente = null,
+  rounds = 3
 } = {}) {
   const [primeiro, segundo] = (Array.isArray(lados) ? lados : []).map(idDoLado);
 
@@ -760,6 +764,8 @@ export function resultadoDoConfronto({
     };
   }
 
+  const limite = Number(rounds) === 5 ? 3 : 2;
+
   const valores = [primeiro, segundo].map((id) => {
     const bruto = placar?.[id];
     if (bruto === undefined || bruto === null || bruto === '') return null;
@@ -772,20 +778,20 @@ export function resultadoDoConfronto({
     return { vencedor: null, erro: 'Preencha o placar dos dois lados.' };
   }
 
-  if (valores.some((valor) => !Number.isInteger(valor) || valor < 0 || valor > 2)) {
-    return { vencedor: null, erro: 'O placar de cada lado vai de 0 a 2.' };
+  if (valores.some((valor) => !Number.isInteger(valor) || valor < 0 || valor > limite)) {
+    return { vencedor: null, erro: `O placar de cada lado vai de 0 a ${limite}.` };
   }
 
   const [a, b] = valores;
-  if (a === 2 && b === 2) {
-    return { vencedor: null, erro: 'Um confronto não pode terminar 2x2.' };
+  if (a === limite && b === limite) {
+    return { vencedor: null, erro: `Um confronto não pode terminar ${limite}x${limite}.` };
   }
-  if (a === 2) return { vencedor: primeiro, erro: null };
-  if (b === 2) return { vencedor: segundo, erro: null };
+  if (a === limite) return { vencedor: primeiro, erro: null };
+  if (b === limite) return { vencedor: segundo, erro: null };
 
   return {
     vencedor: null,
-    erro: 'O confronto precisa de um lado com 2 para definir o vencedor.'
+    erro: `O confronto precisa de um lado com ${limite} para definir o vencedor.`
   };
 }
 
@@ -806,6 +812,106 @@ export function ehTwolalaConfronto(
   const a = Number(placar?.[primeiro]);
   const b = Number(placar?.[segundo]);
   return (a === 2 && b === 0) || (b === 2 && a === 0);
+}
+
+/**
+ * Confere as vagas de repescagem já preenchidas.
+ *
+ * O repescado precisa ter jogado a primeira fase, não pode ter vencido e não
+ * pode voltar em duas vagas.
+ */
+export function validarRepescagem(confrontos = []) {
+  const jogaramNormal = new Set();
+  const vencedores = new Set();
+
+  for (const confronto of confrontos) {
+    if (confronto.fase !== 'primeira' || confronto.repescagem) continue;
+    for (const ladoId of confronto.lados ?? []) {
+      if (!ladoId) continue;
+      jogaramNormal.add(ladoId);
+      if (confronto.vencedor === ladoId) vencedores.add(ladoId);
+    }
+  }
+
+  const usados = new Set();
+
+  for (const confronto of confrontos) {
+    if (confronto.fase !== 'primeira' || !confronto.repescagem) continue;
+    const origens = Array.isArray(confronto.origem)
+      ? confronto.origem
+      : ['repescagem', 'repescagem'];
+
+    for (let indice = 0; indice < 2; indice += 1) {
+      if (origens[indice] !== 'repescagem') continue;
+      const ladoId = confronto.lados?.[indice];
+      if (!ladoId) continue;
+
+      if (!jogaramNormal.has(ladoId)) {
+        return 'Um dos lados escolhidos para a repescagem não jogou a primeira fase.';
+      }
+      if (vencedores.has(ladoId)) {
+        return 'Um dos lados escolhidos para a repescagem venceu a primeira fase e não pode voltar.';
+      }
+      if (usados.has(ladoId)) {
+        return 'O mesmo lado não pode voltar em duas vagas de repescagem.';
+      }
+      usados.add(ladoId);
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Recusa o mesmo lado duas vezes na mesma fase ou em fases de entrada
+ * diferentes (pré-fase e primeira fase).
+ *
+ * As vagas de repescagem são a exceção: o repescado já jogou a primeira fase,
+ * então o mesmo lado pode aparecer no confronto normal e na vaga de repescagem.
+ */
+export function validarLadosRepetidos(confrontos = []) {
+  const porFase = new Map();
+  const entradasLivres = new Map();
+
+  for (const confronto of confrontos) {
+    const [primeiro, segundo] = confronto.lados ?? [];
+    if (primeiro && primeiro === segundo) {
+      return `O confronto ${confronto.ordem} tem o mesmo lado dos dois lados.`;
+    }
+
+    const origens = Array.isArray(confronto.origem)
+      ? confronto.origem
+      : (confronto.fase === 'pre' || confronto.fase === 'primeira'
+        ? (confronto.repescagem ? ['repescagem', 'repescagem'] : ['livre', 'livre'])
+        : ['vencedor', 'vencedor']);
+
+    const vistos = porFase.get(confronto.fase) ?? new Set();
+
+    for (let indice = 0; indice < (confronto.lados ?? []).length; indice += 1) {
+      const ladoId = confronto.lados[indice];
+      if (!ladoId) continue;
+
+      const origem = origens[indice] ?? 'livre';
+      if (origem === 'repescagem') continue;
+
+      if (vistos.has(ladoId)) {
+        return `O mesmo lado aparece duas vezes na ${rotuloFase(confronto.fase)}.`;
+      }
+      vistos.add(ladoId);
+
+      if (origem === 'livre') {
+        const faseAnterior = entradasLivres.get(ladoId);
+        if (faseAnterior && faseAnterior !== confronto.fase) {
+          return `O mesmo lado aparece na ${rotuloFase(faseAnterior)} e na ${rotuloFase(confronto.fase)}.`;
+        }
+        entradasLivres.set(ladoId, confronto.fase);
+      }
+    }
+
+    porFase.set(confronto.fase, vistos);
+  }
+
+  return null;
 }
 
 function faseSeguinte(fase, tamanhoChave) {

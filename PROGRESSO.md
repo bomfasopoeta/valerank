@@ -6,7 +6,7 @@
 - **Etapa 3 — Login, liberação, permissões e painel do administrador:** concluída, testada no banco real e publicada em 08/12/2026 na mesma URL. Scripts SQL rodados; contas fictícias removidas; site publicado validado por Arthur.
 - **Etapa 4 — Batalhas, foto, regras, temporadas e equipe:** concluída, testada no banco real e publicada em 08/12/2026 na mesma URL. Os scripts `sql/05_batalhas_equipe.sql` e `sql/06_regras_temporadas.sql` foram executados e conferidos no Supabase. Todas as telas e fluxos foram testados por Arthur, incluindo excluir e restaurar. Modo de pontuação: **somente colocação final**.
 - **Etapa 5 — Motor de pontuação e chaveamento:** concluída, testada e publicada em 08/12/2026 na mesma URL. O motor é puro, sem tela, usa chave explícita de 8 ou 16 com direta/pré-fase/repescagem, cobre de 6 a 26 lados e o caso da seção 7.3.
-- **Etapa 6 — Registro de edição:** em andamento em 08/12/2026; núcleo, banco e telas prontos e testados localmente. O passo 4 virou uma chave visual editável com pré-fase e repescagem; falta Arthur rodar de novo o SQL alterado, testar o fluxo logado no navegador e autorizar a publicação.
+- **Etapa 6 — Registro de edição:** em andamento em 08/12/2026; núcleo, banco e telas prontos. O passo 4 virou uma chave visual editável com pré-fase e repescagem; o teste real logado no navegador cobriu todos os formatos em 08/12/2026. Falta commitar as correções e publicar com o “ok” de Arthur.
 - Etapas 7 a 9: não iniciadas.
 
 ## Feito
@@ -206,14 +206,15 @@ Plano em partes:
 3. Telas (lista, assistente, chave visual e publicação) — concluídas localmente.
 4. Testes locais — concluídos; teste real logado no navegador pendente.
 
-- [x] `js/core/edicao.js`: valida número, data, temporada, formato do lado, lados por confronto, rounds, chave 8/16, formato direta/pré-fase/repescagem, edição especial (multiplicador ou bônus), WO e somente registro; valida participantes e MC repetido; monta a estrutura da chave com origem de cada espaço; decide vencedor por placar 0–2 ou W.O.; marca twolala (2x0 em 3 rounds); sincroniza os vencedores para a fase seguinte; monta a entrada do motor de pontuação e o resumo de publicação.
-- [x] Testes do núcleo, da simulação de chave e das telas: `tests/edicao.test.js`, `tests/formato.test.js`, `tests/edicao-html.test.js` e `tests/edicao-chave-html.test.js`; total **150 testes passando** em 08/12/2026.
+- [x] `js/core/edicao.js`: valida número, data, temporada, formato do lado, lados por confronto, rounds, chave 8/16, formato direta/pré-fase/repescagem, edição especial (multiplicador ou bônus), WO e somente registro; valida participantes e MC repetido; monta a estrutura da chave com origem de cada espaço; decide vencedor por placar 0–2 em 3 rounds e 0–3 em 5 rounds ou W.O.; marca twolala (2x0 em 3 rounds, nunca em 5); sincroniza os vencedores para a fase seguinte; monta a entrada do motor de pontuação e o resumo de publicação.
+- [x] Testes do núcleo, da simulação de chave e das telas: `tests/edicao.test.js`, `tests/formato.test.js`, `tests/edicao-html.test.js` e `tests/edicao-chave-html.test.js`; total **154 testes passando** em 08/12/2026.
 - [x] SQL das tabelas `mcs`, `edicoes`, `edicao_fases`, `edicao_lados`, `edicao_lado_mcs` e `confrontos`, com RLS, índices, auditoria e RPCs `salvar_mc`, `salvar_edicao`, `publicar_edicao` e `excluir_edicao`.
 - [x] Arthur rodar `sql/07_edicoes_confrontos.sql` no SQL Editor do Supabase em 08/12/2026; conferência final com as 10 colunas `true`.
 - [x] Telas: lista de edições, assistente de 6 passos (cabeçalho, formato, especial e W.O., chave visual, conferência e revisão), visão da edição publicada e cartão de resumo.
-- [x] Integração com o Supabase: `js/dados/edicao.js`, rotas em `js/app.js`, aba “Edições” nas telas da batalha, CSS e versão `?v=20261208e`.
-- [ ] Arthur rodar de novo o SQL alterado (rascunho com lados nulos e estrutura inicial sem lados).
-- [ ] Teste real logado no navegador e publicação com o “ok” de Arthur.
+- [x] Integração com o Supabase: `js/dados/edicao.js`, rotas em `js/app.js`, aba “Edições” nas telas da batalha, CSS e versão `?v=20261208g`.
+- [x] Arthur rodar de novo o SQL alterado (rascunho com lados nulos e estrutura inicial sem lados) — aplicado e usado no teste real.
+- [x] Teste real logado no navegador cobrindo direta 8, pré-fase 3, repescagem 6 e 7, chave 16, dupla, 5 rounds, W.O., twolala, validações e pontos — concluído em 08/12/2026.
+- [ ] Commitar as correções do teste real e publicar no GitHub Pages só com o “ok” de Arthur.
 
 Decisões desta parte:
 - O assistente padrão usa **2 lados por confronto**; 3 lados fica para o modo livre, porque o gerador de chave atual é de 2 lados. A RPC recusa 3 lados nesta versão.
@@ -222,7 +223,7 @@ Decisões desta parte:
 - Cada espaço aceita **MC cadastrado ou nome novo**. O sistema associa pelo nome normalizado e cria o MC na hora quando preciso.
 - Na **pré-fase**, o organizador informa quantos confrontos aconteceram; o sistema mostra esses confrontos, os vencedores e a chave principal. Cada vencedor entra no espaço ligado ao seu confronto de origem.
 - Na **repescagem**, o organizador informa quantos lados entraram; os espaços de repescagem também aceitam nome de MC. O sistema valida que o lado perdeu a primeira fase e que não volta em duas vagas.
-- O placar de cada lado vai de **0 a 2**; o vencedor avança sozinho. **W.O.** é uma opção por confronto, com o ausente escolhido. **Twolala** é 2x0 em 3 rounds (no W.O., vale `wo_como_twolala`).
+- O placar de cada lado vai de **0 a 2 em 3 rounds** e de **0 a 3 em 5 rounds**; o vencedor avança sozinho. **W.O.** é uma opção por confronto, com o ausente escolhido. **Twolala** é 2x0 em 3 rounds (no W.O., vale `wo_como_twolala`); em 5 rounds nunca há twolala.
 - A primeira fase inteira precisa estar preenchida para salvar a chave; as fases seguintes completam sozinhas conforme os vencedores são definidos.
 - `salvar_edicao` grava o rascunho inteiro (cabeçalho, fases, lados e confrontos) em uma transação; o rascunho pode ficar incompleto. `publicar_edicao` exige a chave completa, uma final com campeão e nenhuma vaga de repescagem aberta.
 - A versão da edição (`versao`) impede sobrescrita silenciosa; publicar duas vezes devolve o estado atual sem duplicar.
@@ -231,7 +232,7 @@ Decisões desta parte:
 
 ### Verificações locais da etapa 6 (08/12/2026)
 
-- `node --test`: **150 testes passando**, incluindo a simulação dos 10 formatos de chave (direta 8/16, pré-fase 9/16→8 e 17/26→16, repescagem 6/7→8 e 11/15→16), a renderização dos seis passos do assistente, a chave visual e a lista de edições.
+- `node --test`: **154 testes passando**, incluindo a simulação dos 10 formatos de chave (direta 8/16, pré-fase 9/16→8 e 17/26→16, repescagem 6/7→8 e 11/15→16), a renderização dos seis passos do assistente, a chave visual e a lista de edições.
 - `node --check` passou em todos os arquivos alterados.
 - A simulação fechou todos os formatos com campeão definido e calculou a pontuação.
 - Corrigidos os botões “Apagar chave” e “Excluir rascunho” para capturar o botão antes do `await` do diálogo, evitando o mesmo problema de `currentTarget` da etapa 4.
@@ -255,6 +256,28 @@ Decisões desta parte:
 - Validações do cliente: lado repetido na mesma fase, lado que não jogou a primeira fase na repescagem, lado que venceu a primeira fase voltando na repescagem e mesmo lado duas vezes no mesmo confronto.
 - Teste visual feito no navegador com dados simulados (repescagem 6, repescagem 7 e pré-fase 3): sem erros no console e layout correto em 1200px. O teste logado com o Supabase real ainda depende de Arthur.
 
+### Teste real completo da chave visual (08/12/2026)
+
+Testado logado, com o Supabase real, na edição “Edição 1” da “Batalha Teste Etapa 4”:
+
+- **Pré-fase 3** (11 lados): limites 1–8 recusando 0 e 9; montagem; validação de lado repetido na mesma fase e no mesmo confronto; W.O. com ausente; twolala; avanço automático; persistência sem a configuração temporária da sessão; passo 5 somente leitura; pontos corretos no passo 6.
+- **Direta 8**: placares inválidos 2x2, 1x0, 3x0, um lado só e 0x0; W.O. sem ausente e sem lado preenchido; W.O. válido; twolala ligado/desligado; campeão e pontos.
+- **5 rounds**: 2x0 recusado com “precisa de um lado com 3”; placares 3x0, 3x1 e 3x2 aceitos; zero twolalas; pontos corretos.
+- **Repescagem 6**: limites 6–7 recusando 5 e 8; nome que não jogou a primeira fase; mesmo lado em duas vagas; vencedor voltando; repescado válido; campeão repescado; pontos 8/6/4/3/1.
+- **Repescagem 7**: montagem com lado direto (bye) + repescado; duplicidade; correção do lado direto; semis e final; campeão com 9 pontos (7 + 2 twolalas).
+- **Chave 16**: 8+4+2+1 confrontos; avanço em todas as fases; pontos 1/3/5/7/9 + twolalas (campeão 11, vice 8).
+- **Dupla**: lado parcial (1 de 2 MCs) recusado com “Preencha os 2 MCs…”; mesmo MC em dois lados recusado; W.O. com rótulos “MC1 + MC2”; pontos cheios para cada integrante.
+- **Duplicidade pré-fase × primeira fase**: o mesmo lado na pré-fase e num espaço livre da primeira fase é recusado com “O mesmo lado aparece na Pré-fase e na Primeira fase.”; o vencedor da pré-fase continua podendo ocupar o espaço ligado ao seu confronto.
+- **Fluxo do assistente**: “Recomeçar chave” cancelar preserva e confirmar apaga; trocar formato/tamanho apaga a chave com aviso; trocar rounds propaga para todos os confrontos; MVP salvo; passo 6 sem publicar.
+
+Correções aplicadas depois do teste real:
+
+- `resultadoDoConfronto` passou a receber `rounds`: 3 rounds 0–2/vencedor 2; 5 rounds 0–3/vencedor 3.
+- O renderer mostra “N rounds” em cada confronto e o `max` correto do placar.
+- `batalha-edicao.js` passa `edicao.rounds`/`confronto.rounds` ao validar e propaga os rounds aos confrontos existentes no passo 2, com aviso de conferência dos placares.
+- `validarLadosRepetidos` e `validarRepescagem` foram movidos para `js/core/edicao.js`; agora checam o lado direto do confronto de repescagem e a duplicidade entre pré-fase e primeira fase, sem barrar o repescado legítimo.
+- `node --test`: **154 testes passando**; `index.html` em `?v=20261208g`.
+
 ## Pendente
 
 - [x] Arthur testar **Revogar** e **Liberar** na conta “Teste Diagnostico”.
@@ -269,8 +292,8 @@ Decisões desta parte:
 - [x] Publicar a etapa 4 no GitHub Pages em 08/12/2026, depois do “ok” de Arthur.
 - [x] Publicar a etapa 5 no GitHub Pages em 08/12/2026, depois do “ok” de Arthur.
 - [x] Integrar o motor ao registro de edição na etapa 6 (telas e controlador prontos localmente).
-- [ ] Etapa 6: Arthur rodar de novo o `sql/07_edicoes_confrontos.sql` (a versão final aceita lados nulos e a estrutura inicial sem lados) e testar o fluxo no navegador.
-- [ ] Etapa 6: publicar no GitHub Pages só depois do “ok” de Arthur.
+- [x] Etapa 6: Arthur rodar de novo o `sql/07_edicoes_confrontos.sql` (a versão final aceita lados nulos e a estrutura inicial sem lados) e testar o fluxo no navegador.
+- [ ] Etapa 6: commitar as correções do teste real e publicar no GitHub Pages só depois do “ok” de Arthur.
 
 ## Decisões já tomadas (não perguntar de novo)
 

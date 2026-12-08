@@ -267,7 +267,8 @@ function passo2({ batalha, edicao }) {
         <div class="nota nota--aviso">
           Mudar o tamanho da chave ou o formato apaga os confrontos já gerados, para você montar a
           chave de novo. Mudar o formato do lado apaga também os lados, porque cada lado passa a ter
-          outra quantidade de MCs. Os MCs cadastrados continuam.
+          outra quantidade de MCs. Mudar os rounds atualiza todos os confrontos já montados; confira
+          os placares depois. Os MCs cadastrados continuam.
         </div>
       ` : ''}
 

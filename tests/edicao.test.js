@@ -18,7 +18,9 @@ import {
   sincronizarVencedores,
   sugerirNumeroEdicao,
   validarEdicao,
-  validarParticipantes
+  validarLadosRepetidos,
+  validarParticipantes,
+  validarRepescagem
 } from '../js/core/edicao.js';
 
 function lados(quantidade) {
@@ -712,7 +714,7 @@ test('anota a repescagem com 7 lados e um lado direto', () => {
   assert.deepEqual(repescagem.origem, ['livre', 'repescagem']);
 });
 
-test('decide o vencedor pelo placar de 0 a 2', () => {
+test('decide o vencedor pelo placar de 3 rounds (0 a 2) e 5 rounds (0 a 3)', () => {
   assert.deepEqual(
     resultadoDoConfronto({ lados: ['A', 'B'], placar: { A: 2, B: 0 } }),
     { vencedor: 'A', erro: null }
@@ -725,9 +727,21 @@ test('decide o vencedor pelo placar de 0 a 2', () => {
     resultadoDoConfronto({ lados: ['A', 'B'], placar: {} }),
     { vencedor: null, erro: null }
   );
+  assert.deepEqual(
+    resultadoDoConfronto({ lados: ['A', 'B'], placar: { A: 3, B: 0 }, rounds: 5 }),
+    { vencedor: 'A', erro: null }
+  );
+  assert.deepEqual(
+    resultadoDoConfronto({ lados: ['A', 'B'], placar: { A: 3, B: 2 }, rounds: 5 }),
+    { vencedor: 'A', erro: null }
+  );
+  assert.deepEqual(
+    resultadoDoConfronto({ lados: ['A', 'B'], placar: { A: 2, B: 3 }, rounds: 5 }),
+    { vencedor: 'B', erro: null }
+  );
 });
 
-test('recusa placar incompleto, fora da faixa ou 2x2', () => {
+test('recusa placar incompleto, fora da faixa ou empate no limite', () => {
   assert.match(
     resultadoDoConfronto({ lados: ['A', 'B'], placar: { A: 2 } }).erro,
     /Preencha o placar dos dois lados/
@@ -744,6 +758,140 @@ test('recusa placar incompleto, fora da faixa ou 2x2', () => {
     resultadoDoConfronto({ lados: ['A', 'B'], placar: { A: 1, B: 0 } }).erro,
     /precisa de um lado com 2/
   );
+  assert.match(
+    resultadoDoConfronto({ lados: ['A', 'B'], placar: { A: 2, B: 0 }, rounds: 5 }).erro,
+    /precisa de um lado com 3/
+  );
+  assert.match(
+    resultadoDoConfronto({ lados: ['A', 'B'], placar: { A: 3, B: 3 }, rounds: 5 }).erro,
+    /3x3/
+  );
+  assert.match(
+    resultadoDoConfronto({ lados: ['A', 'B'], placar: { A: 4, B: 0 }, rounds: 5 }).erro,
+    /de 0 a 3/
+  );
+});
+
+test('aceita o repescado que perdeu e recusa quem venceu ou voltou duas vezes', () => {
+  const confrontos = [
+    {
+      id: 'p1-1',
+      fase: 'primeira',
+      ordem: 1,
+      repescagem: false,
+      lados: ['A', 'B'],
+      vencedor: 'A',
+      origem: ['livre', 'livre']
+    },
+    {
+      id: 'p1-2',
+      fase: 'primeira',
+      ordem: 2,
+      repescagem: false,
+      lados: ['C', 'D'],
+      vencedor: 'C',
+      origem: ['livre', 'livre']
+    },
+    {
+      id: 'p1-3',
+      fase: 'primeira',
+      ordem: 3,
+      repescagem: true,
+      lados: ['B', 'D'],
+      vencedor: null,
+      origem: ['repescagem', 'repescagem']
+    }
+  ];
+
+  assert.equal(validarLadosRepetidos(confrontos), null);
+  assert.equal(validarRepescagem(confrontos), null);
+
+  assert.match(
+    validarRepescagem([{ ...confrontos[0], vencedor: 'B' }, ...confrontos.slice(1)]),
+    /venceu a primeira fase/
+  );
+  assert.match(
+    validarRepescagem([...confrontos.slice(0, 2), { ...confrontos[2], lados: ['B', 'B'] }]),
+    /duas vagas/
+  );
+  assert.match(
+    validarRepescagem([...confrontos.slice(0, 2), { ...confrontos[2], lados: ['X', 'D'] }]),
+    /não jogou a primeira fase/
+  );
+});
+
+test('recusa o lado direto da repescagem repetido na primeira fase', () => {
+  const confrontos = [
+    {
+      id: 'p1-1',
+      fase: 'primeira',
+      ordem: 1,
+      repescagem: false,
+      lados: ['A', 'B'],
+      vencedor: 'A',
+      origem: ['livre', 'livre']
+    },
+    {
+      id: 'p1-2',
+      fase: 'primeira',
+      ordem: 2,
+      repescagem: false,
+      lados: ['C', 'D'],
+      vencedor: 'C',
+      origem: ['livre', 'livre']
+    },
+    {
+      id: 'p1-3',
+      fase: 'primeira',
+      ordem: 3,
+      repescagem: false,
+      lados: ['E', 'F'],
+      vencedor: 'E',
+      origem: ['livre', 'livre']
+    },
+    {
+      id: 'p1-4',
+      fase: 'primeira',
+      ordem: 4,
+      repescagem: true,
+      lados: ['A', 'B'],
+      vencedor: null,
+      origem: ['livre', 'repescagem']
+    }
+  ];
+
+  assert.match(validarLadosRepetidos(confrontos), /duas vezes na Primeira fase/);
+});
+
+test('recusa o mesmo lado na pré-fase e na primeira fase, mas aceita o vencedor da pré-fase', () => {
+  const confrontos = [
+    {
+      id: 'pre-1',
+      fase: 'pre',
+      ordem: 1,
+      repescagem: false,
+      lados: ['A', 'B'],
+      vencedor: 'A',
+      origem: ['livre', 'livre']
+    },
+    {
+      id: 'p1-1',
+      fase: 'primeira',
+      ordem: 1,
+      repescagem: false,
+      lados: ['A', 'C'],
+      vencedor: null,
+      origem: ['pre', 'livre'],
+      links: ['pre-1', null]
+    }
+  ];
+
+  assert.equal(validarLadosRepetidos(confrontos), null);
+
+  assert.match(
+    validarLadosRepetidos([confrontos[0], { ...confrontos[1], origem: ['livre', 'livre'], links: [null, null] }]),
+    /Pré-fase.*Primeira fase/
+  );
 });
 
 test('decide o vencedor pelo W.O. e exige quem faltou', () => {
@@ -757,7 +905,7 @@ test('decide o vencedor pelo W.O. e exige quem faltou', () => {
   );
 });
 
-test('twolala � 2x0 em 3 rounds e respeita o W.O.', () => {
+test('twolala � 2x0 em 3 rounds e respeita o W.O.', () => {
   assert.equal(
     ehTwolalaConfronto({ lados: ['A', 'B'], placar: { A: 2, B: 0 } }),
     true

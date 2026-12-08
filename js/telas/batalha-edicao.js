@@ -11,7 +11,9 @@ import {
   sincronizarVencedores,
   sugerirNumeroEdicao,
   validarEdicao,
-  validarParticipantes
+  validarLadosRepetidos,
+  validarParticipantes,
+  validarRepescagem
 } from '../core/edicao.js';
 import { mensagemErroAuth } from '../core/validacao-auth.js';
 import { carregarBatalhaComStatus } from '../dados/batalha.js';
@@ -570,6 +572,7 @@ function montarPasso2(container, params) {
       const mudouChave = Number(atual.edicao.tamanho_chave) !== tamanhoChave
         || atual.edicao.formato_chave !== formatoChave;
       const mudouTamanhoLado = Number(atual.edicao.tamanho_lado) !== tamanhoLado;
+      const mudouRounds = Number(atual.edicao.rounds) !== rounds;
 
       const edicaoAtualizada = {
         ...atual.edicao,
@@ -588,7 +591,11 @@ function montarPasso2(container, params) {
         payload: montarPayload({
           edicao: edicaoAtualizada,
           lados: mudouTamanhoLado ? [] : atual.lados,
-          confrontos: (mudouChave || mudouTamanhoLado) ? [] : atual.confrontos
+          confrontos: (mudouChave || mudouTamanhoLado)
+            ? []
+            : (mudouRounds
+              ? atual.confrontos.map((confronto) => ({ ...confronto, rounds }))
+              : atual.confrontos)
         })
       });
       if (error) throw error;
@@ -597,6 +604,8 @@ function montarPasso2(container, params) {
         toast('Formato do lado mudou: lados e confrontos apagados para montar de novo.', 'info');
       } else if (mudouChave) {
         toast('Chave e confrontos apagados para montar de novo.', 'info');
+      } else if (mudouRounds && atual.confrontos.length > 0) {
+        toast('Rounds atualizados em todos os confrontos.', 'info');
       }
       toast('Rascunho salvo.', 'sucesso');
       irPara(params.id, data.id, 3);
@@ -863,9 +872,10 @@ async function preencherSlots(form, confrontos, edicao) {
   }
 }
 
-function lerResultadoDoFormulario(form, confronto) {
+function lerResultadoDoFormulario(form, confronto, roundsPadrao = 3) {
   const wo = Boolean(form.querySelector(`[data-wo="${confronto.id}"]`)?.checked);
   const ausenteIndice = form.querySelector(`[data-ausente="${confronto.id}"]`)?.value ?? '';
+  const rounds = Number(confronto.rounds ?? roundsPadrao) === 5 ? 5 : 3;
 
   if (wo) {
     const [primeiro, segundo] = confronto.lados;
@@ -894,7 +904,7 @@ function lerResultadoDoFormulario(form, confronto) {
     if (bruto !== '') placar[ladoId] = Number(bruto);
   }
 
-  const resultado = resultadoDoConfronto({ lados: confronto.lados, placar });
+  const resultado = resultadoDoConfronto({ lados: confronto.lados, placar, rounds });
   if (resultado.erro) return { erro: resultado.erro };
 
   return {
@@ -903,73 +913,6 @@ function lerResultadoDoFormulario(form, confronto) {
     wo: false,
     ausente: null
   };
-}
-
-function validarRepescagem(confrontos) {
-  const jogaramNormal = new Set();
-  const vencedores = new Set();
-
-  for (const confronto of confrontos) {
-    if (confronto.fase !== 'primeira' || confronto.repescagem) continue;
-    for (const ladoId of confronto.lados ?? []) {
-      if (!ladoId) continue;
-      jogaramNormal.add(ladoId);
-      if (confronto.vencedor === ladoId) vencedores.add(ladoId);
-    }
-  }
-
-  const usados = new Set();
-
-  for (const confronto of confrontos) {
-    if (confronto.fase !== 'primeira' || !confronto.repescagem) continue;
-    const origens = Array.isArray(confronto.origem)
-      ? confronto.origem
-      : ['repescagem', 'repescagem'];
-
-    for (let indice = 0; indice < 2; indice += 1) {
-      if (origens[indice] !== 'repescagem') continue;
-      const ladoId = confronto.lados[indice];
-      if (!ladoId) continue;
-
-      if (!jogaramNormal.has(ladoId)) {
-        return 'Um dos lados escolhidos para a repescagem não jogou a primeira fase.';
-      }
-      if (vencedores.has(ladoId)) {
-        return 'Um dos lados escolhidos para a repescagem venceu a primeira fase e não pode voltar.';
-      }
-      if (usados.has(ladoId)) {
-        return 'O mesmo lado não pode voltar em duas vagas de repescagem.';
-      }
-      usados.add(ladoId);
-    }
-  }
-
-  return null;
-}
-
-function validarLadosRepetidos(confrontos) {
-  const porFase = new Map();
-
-  for (const confronto of confrontos) {
-    const [primeiro, segundo] = confronto.lados ?? [];
-    if (primeiro && primeiro === segundo) {
-      return `O confronto ${confronto.ordem} tem o mesmo lado dos dois lados.`;
-    }
-
-    if (confronto.fase === 'primeira' && confronto.repescagem) continue;
-
-    const vistos = porFase.get(confronto.fase) ?? new Set();
-    for (const ladoId of confronto.lados ?? []) {
-      if (!ladoId) continue;
-      if (vistos.has(ladoId)) {
-        return `O mesmo lado aparece duas vezes na ${rotuloFase(confronto.fase)}.`;
-      }
-      vistos.add(ladoId);
-    }
-    porFase.set(confronto.fase, vistos);
-  }
-
-  return null;
 }
 
 function montarLadosUsados(confrontos) {
@@ -1200,7 +1143,7 @@ function montarPasso4(container, params) {
     }
 
     for (const confronto of confrontos) {
-      const resultado = lerResultadoDoFormulario(form, confronto);
+      const resultado = lerResultadoDoFormulario(form, confronto, edicao.rounds);
       if (resultado.erro) {
         erroChave(
           container,

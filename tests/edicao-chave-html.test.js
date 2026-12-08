@@ -57,7 +57,26 @@ test('renderiza a chave editável com espaços, placar e W.O.', () => {
   assert.match(html, /data-placar="confronto-1:0"/);
   assert.match(html, /data-placar="confronto-1:1"/);
   assert.match(html, /data-wo="confronto-1"/);
+  assert.match(html, /3 rounds/);
+  assert.match(html, /max="2"/);
   assert.match(html, /Twolala/);
+});
+
+test('placar de 5 rounds vai até 3 e não marca twolala', () => {
+  const html = renderizarChave({
+    edicao: { ...EDICAO, rounds: 5 },
+    confrontos: [{
+      ...CONFRONTO,
+      rounds: 5,
+      placar: { 'lado-1': 3, 'lado-2': 0 }
+    }],
+    lados: LADOS,
+    mcs: MCS
+  });
+
+  assert.match(html, /5 rounds/);
+  assert.match(html, /max="3"/);
+  assert.doesNotMatch(html, /Twolala/);
 });
 
 test('renderiza a conferência somente leitura sem campos de edição', () => {

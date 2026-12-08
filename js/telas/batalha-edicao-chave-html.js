@@ -40,7 +40,7 @@ function campoMc({ confronto, indice, lado, mcsPorId, tamanhoLado }) {
   }).join('');
 }
 
-function campoPlacar({ confronto, indice, ladoId, origem, somenteLeitura }) {
+function campoPlacar({ confronto, indice, ladoId, origem, somenteLeitura, maxPlacar }) {
   const desabilitado = somenteLeitura
     || Boolean(confronto.wo)
     || (origem !== 'livre' && origem !== 'repescagem' && !ladoId);
@@ -51,7 +51,7 @@ function campoPlacar({ confronto, indice, ladoId, origem, somenteLeitura }) {
       type="number"
       inputmode="numeric"
       min="0"
-      max="2"
+      max="${maxPlacar}"
       step="1"
       data-placar="${escaparHtml(confronto.id)}:${indice}"
       data-origem="${escaparHtml(origem)}"
@@ -71,12 +71,20 @@ function slot({
   rotuloOrigem,
   mcsPorId,
   somenteLeitura,
-  tamanhoLado
+  tamanhoLado,
+  maxPlacar
 }) {
   const ladoId = lado?.id ?? null;
   const vencedor = Boolean(ladoId && confronto.vencedor === ladoId);
   const nome = ladoId ? rotuloDoLadoChave(lado, mcsPorId) : '';
-  const placar = campoPlacar({ confronto, indice, ladoId, origem, somenteLeitura });
+  const placar = campoPlacar({
+    confronto,
+    indice,
+    ladoId,
+    origem,
+    somenteLeitura,
+    maxPlacar
+  });
 
   if (origem === 'pre' || origem === 'vencedor') {
     return `
@@ -147,11 +155,13 @@ function cartaoConfronto({
   const completo = Boolean(confronto.lados?.[0] && confronto.lados?.[1]);
   const wo = Boolean(confronto.wo);
   const decidido = Boolean(confronto.vencedor);
+  const rounds = Number(confronto.rounds ?? edicao?.rounds) === 5 ? 5 : 3;
+  const maxPlacar = rounds === 5 ? 3 : 2;
   const twolala = ehTwolalaConfronto(
     {
       lados: confronto.lados,
       placar: confronto.placar,
-      rounds: confronto.rounds ?? edicao?.rounds,
+      rounds,
       wo
     },
     { woComoTwolala: Boolean(edicao?.wo_como_twolala) }
@@ -167,7 +177,7 @@ function cartaoConfronto({
   return `
     <article class="chave-conf ${decidido ? 'chave-conf--decidido' : ''}" data-confronto-id="${escaparHtml(confronto.id)}">
       <header class="chave-conf__topo">
-        <span class="chave-conf__titulo">Confronto ${escaparHtml(confronto.ordem)}</span>
+        <span class="chave-conf__titulo">Confronto ${escaparHtml(confronto.ordem)} · ${rounds} rounds</span>
         <span class="chave-conf__selos">
           ${twolala ? '<span class="selo selo--neon">Twolala</span>' : ''}
           ${wo ? '<span class="selo selo--demo">W.O.</span>' : ''}
@@ -193,7 +203,8 @@ function cartaoConfronto({
         ),
         mcsPorId,
         somenteLeitura,
-        tamanhoLado
+        tamanhoLado,
+        maxPlacar
       })).join('')}
 
       ${somenteLeitura ? `
