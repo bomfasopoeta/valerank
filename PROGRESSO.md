@@ -92,14 +92,16 @@
 - Criei `sql/04_garantir_perfis.sql`: recria `private.eh_admin()` e as duas políticas de leitura, roda o backfill e confere (tentando criar) o trigger de cadastro, com um select final mostrando políticas, `security definer`, trigger e contagens por papel. É idempotente.
 - O Arthur rodou o 04: o resumo mostrou as duas políticas, `eh_admin` como `security definer` e dono `postgres`, trigger ativo, 1 admin, 1 pendente. Depois disso, a conta de teste apareceu em Pendentes e foi aprovada pelo painel, virando organizadora.
 - Em 08/12/2026 foram testados no banco real: login de organizador caindo em `#/painel` com selo Organizador; troca de senha pela tela com toast “Senha alterada” (a senha antiga passou a ser recusada); logoff; RLS (organizador vê só o próprio perfil); RPCs de admin recusadas para não-admin com `42501`; `PATCH`, `INSERT` e `DELETE` em `perfis` negados para `authenticated`; `auditoria` ilegível pelo site; e o trigger de cadastro criando sozinho o perfil `pendente` da segunda conta fictícia “Teste Fluxo”.
+- O painel executou revogar, liberar, recusar e liberar de novo com os diálogos de confirmação; a auditoria registrou as 5 ações na ordem certa (aprovar, revogar, aprovar, recusar, aprovar), cada uma com o papel resultante.
+- `99_senha_provisoria.sql` testado na conta “Teste Fluxo”: o login com a senha provisória passou e a senha anterior foi recusada; o perfil continuou `organizador`.
 
 ## Pendente
 
-- [ ] Arthur testar **Revogar** e **Liberar** na conta “Teste Diagnostico” (agora organizadora).
-- [ ] Arthur testar **Recusar** e **Liberar** na conta “Teste Fluxo” (pendente).
-- [ ] Conferir a auditoria das ações do painel no SQL Editor.
-- [ ] Testar a senha provisória (`99_senha_provisoria.sql`) em uma conta fictícia.
-- [ ] Apagar as contas fictícias e limpar a auditoria de teste.
+- [x] Arthur testar **Revogar** e **Liberar** na conta “Teste Diagnostico”.
+- [x] Arthur testar **Recusar** e **Liberar** na conta “Teste Fluxo”.
+- [x] Conferir a auditoria das ações do painel.
+- [x] Testar a senha provisória (`99_senha_provisoria.sql`).
+- [ ] Apagar as contas fictícias e limpar a auditoria de teste (aguardando confirmação do Arthur).
 - [ ] Publicar a etapa 3 só depois do "ok" de Arthur.
 
 ## Decisões já tomadas (não perguntar de novo)
