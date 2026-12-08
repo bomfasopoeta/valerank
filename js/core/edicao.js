@@ -934,9 +934,10 @@ function limparConfronto(confronto) {
 
 /**
  * Propaga os vencedores para as vagas da fase seguinte.
- * Na pré-fase, os vencedores entram nas vagas de pré-fase da primeira fase,
- * na mesma ordem dos confrontos. Na repescagem, as vagas resgatadas são
- * mantidas como estão; só o vencedor do confronto de repescagem avança.
+ * Na pré-fase, o organizador escolhe em qual vaga da primeira fase cada
+ * classificado entra; a função não escolhe sozinha e preserva a escolha.
+ * Na repescagem, as vagas resgatadas são mantidas como estão; só o vencedor
+ * do confronto de repescagem avança.
  * Devolve uma cópia da lista, sem alterar a entrada.
  */
 export function sincronizarVencedores({ edicao = {}, confrontos = [] } = {}) {
@@ -952,50 +953,6 @@ export function sincronizarVencedores({ edicao = {}, confrontos = [] } = {}) {
 
   const pre = porFase('pre');
   for (const confronto of pre) limparConfronto(confronto);
-
-  if (pre.length > 0) {
-    const primeira = porFase('primeira');
-    const comLinks = primeira.some(
-      (confronto) => Array.isArray(confronto.origem) && Array.isArray(confronto.links)
-    );
-
-    if (comLinks) {
-      for (const confronto of pre) {
-        for (const alvo of primeira) {
-          const origens = alvo.origem ?? [];
-          const links = alvo.links ?? [];
-          const indice = origens.findIndex(
-            (origem, posicao) => origem === 'pre' && links[posicao] === confronto.id
-          );
-          if (indice >= 0) {
-            alvo.lados[indice] = confronto.vencedor ?? null;
-            break;
-          }
-        }
-      }
-    } else {
-      const jogaramPre = new Set();
-      for (const confronto of pre) {
-        for (const lado of confronto.lados) {
-          if (lado) jogaramPre.add(lado);
-        }
-      }
-
-      const vagas = [];
-      for (const confronto of primeira) {
-        confronto.lados.forEach((lado, indice) => {
-          if (lado === null || jogaramPre.has(lado)) {
-            vagas.push({ confronto, indice });
-          }
-        });
-      }
-
-      pre.forEach((confronto, indice) => {
-        const vaga = vagas[indice];
-        if (vaga) vaga.confronto.lados[vaga.indice] = confronto.vencedor ?? null;
-      });
-    }
-  }
 
   for (const fase of ['primeira', 'segunda', 'semifinal', 'final']) {
     const atual = porFase(fase);

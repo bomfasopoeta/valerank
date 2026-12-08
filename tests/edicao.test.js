@@ -397,7 +397,7 @@ test('propaga vencedores da chave direta e limpa quem saiu', () => {
   assert.deepEqual(refeitaPorId['f1'].lados, [null, null]);
 });
 
-test('propaga vencedores da pr�-fase e da repescagem', () => {
+test('preserva a escolha do classificado da pré-fase e propaga a repescagem', () => {
   const edicaoPre = { tamanho_chave: 8, formato_chave: 'pre-fase', lados_por_confronto: 2 };
   const pre = [
     { id: 'pre-1', fase: 'pre', ordem: 1, lados: ['A', 'B'], vencedor: 'A' },
@@ -405,9 +405,9 @@ test('propaga vencedores da pr�-fase e da repescagem', () => {
     { id: 'pre-3', fase: 'pre', ordem: 3, lados: ['E', 'F'], vencedor: 'E' }
   ];
   const primeira = [
-    { id: 'p1-1', fase: 'primeira', ordem: 1, lados: [null, 'G'], vencedor: null },
+    { id: 'p1-1', fase: 'primeira', ordem: 1, lados: ['E', 'G'], vencedor: null },
     { id: 'p1-2', fase: 'primeira', ordem: 2, lados: [null, 'H'], vencedor: null },
-    { id: 'p1-3', fase: 'primeira', ordem: 3, lados: [null, 'I'], vencedor: null },
+    { id: 'p1-3', fase: 'primeira', ordem: 3, lados: ['A', 'I'], vencedor: null },
     { id: 'p1-4', fase: 'primeira', ordem: 4, lados: ['J', 'K'], vencedor: null }
   ];
 
@@ -416,9 +416,9 @@ test('propaga vencedores da pr�-fase e da repescagem', () => {
     confrontos: [...pre, ...primeira]
   });
   const porId = Object.fromEntries(sincronizada.map((item) => [item.id, item]));
-  assert.deepEqual(porId['p1-1'].lados, ['A', 'G']);
-  assert.deepEqual(porId['p1-2'].lados, ['C', 'H']);
-  assert.deepEqual(porId['p1-3'].lados, ['E', 'I']);
+  assert.deepEqual(porId['p1-1'].lados, ['E', 'G']);
+  assert.deepEqual(porId['p1-2'].lados, [null, 'H']);
+  assert.deepEqual(porId['p1-3'].lados, ['A', 'I']);
 
   const edicaoRep = { tamanho_chave: 8, formato_chave: 'repescagem', lados_por_confronto: 2 };
   const confrontosRep = [
@@ -493,6 +493,11 @@ test('fecha todos os formatos de chave e calcula a pontua��o', () => {
       rounds: 3,
       criarId: () => `c-${++contador}`
     });
+    confrontos = anotarEstrutura(confrontos, {
+      tamanhoChave: caso.tamanho_chave,
+      formatoChave: caso.formato_chave,
+      quantidadeLados: caso.quantidade
+    });
 
     for (let rodada = 0; rodada < 20; rodada += 1) {
       let mudou = false;
@@ -519,6 +524,27 @@ test('fecha todos os formatos de chave e calcula a pontua��o', () => {
       }
 
       confrontos = sincronizarVencedores({ edicao, confrontos });
+
+      // O organizador escolhe a vaga de cada classificado da pré-fase.
+      const preVencedores = confrontos
+        .filter((confronto) => confronto.fase === 'pre' && confronto.vencedor)
+        .sort((a, b) => a.ordem - b.ordem);
+      const vagasPre = [];
+      for (const confronto of confrontos) {
+        const origens = Array.isArray(confronto.origem) ? confronto.origem : [];
+        origens.forEach((origem, indice) => {
+          if (origem === 'pre') vagasPre.push({ confronto, indice });
+        });
+      }
+      preVencedores.forEach((pre, indice) => {
+        const vaga = vagasPre[indice];
+        if (!vaga) return;
+        if (vaga.confronto.lados[vaga.indice] !== pre.vencedor) {
+          vaga.confronto.lados[vaga.indice] = pre.vencedor;
+          mudou = true;
+        }
+      });
+
       if (!mudou) break;
     }
 
@@ -936,7 +962,7 @@ test('twolala � 2x0 em 3 rounds e respeita o W.O.', () => {
   );
 });
 
-test('liga cada vencedor da pré-fase ao espaço certo da chave principal', () => {
+test('mantém a escolha do organizador para o classificado da pré-fase', () => {
   const estrutura = montarEstruturaChave({
     tamanhoChave: 8,
     formatoChave: 'pre-fase',
@@ -962,27 +988,30 @@ test('liga cada vencedor da pré-fase ao espaço certo da chave principal', () =
   pre[2].lados = ['E', 'F'];
   pre[2].vencedor = 'E';
 
+  const primeira = anotada
+    .filter((confronto) => confronto.fase === 'primeira')
+    .sort((a, b) => a.ordem - b.ordem);
+
+  const vagas = [];
+  for (const confronto of primeira) {
+    confronto.origem.forEach((origem, indice) => {
+      if (origem === 'pre') vagas.push({ confronto, indice });
+    });
+  }
+  assert.equal(vagas.length, 3);
+
+  // O organizador sorteia fora da ordem dos confrontos de pré-fase.
+  vagas[0].confronto.lados[vagas[0].indice] = 'E';
+  vagas[1].confronto.lados[vagas[1].indice] = null;
+  vagas[2].confronto.lados[vagas[2].indice] = 'A';
+
   const sincronizada = sincronizarVencedores({
     edicao: { tamanho_chave: 8, formato_chave: 'pre-fase' },
     confrontos: anotada
   });
 
-  const primeira = sincronizada
-    .filter((confronto) => confronto.fase === 'primeira')
-    .sort((a, b) => a.ordem - b.ordem);
-
-  for (const confronto of primeira) {
-    confronto.origem.forEach((origem, indice) => {
-      if (origem !== 'pre') return;
-      const fonte = pre.find((item) => item.id === confronto.links[indice]);
-      assert.ok(fonte, `link do espaço ${indice} deveria existir`);
-      assert.equal(confronto.lados[indice], fonte.vencedor);
-    });
-  }
-
-  const livre = primeira.find(
-    (confronto) => confronto.origem.every((origem) => origem === 'livre')
-  );
-  assert.ok(livre);
-  assert.deepEqual(livre.lados, [null, null]);
+  const porId = new Map(sincronizada.map((confronto) => [confronto.id, confronto]));
+  assert.equal(porId.get(vagas[0].confronto.id).lados[vagas[0].indice], 'E');
+  assert.equal(porId.get(vagas[1].confronto.id).lados[vagas[1].indice], null);
+  assert.equal(porId.get(vagas[2].confronto.id).lados[vagas[2].indice], 'A');
 });

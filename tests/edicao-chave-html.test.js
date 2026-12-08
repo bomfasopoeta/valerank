@@ -125,7 +125,49 @@ test('mostra a pré-fase antes da chave principal', () => {
 
   assert.match(html, /Pré-fase/);
   assert.match(html, /Chave principal/);
-  assert.match(html, /Vencedor da pré-fase/);
+  assert.match(html, /Classificado da pré-fase/);
+});
+
+test('deixa o organizador escolher a vaga do classificado da pré-fase', () => {
+  const estrutura = montarEstruturaChave({
+    tamanhoChave: 8,
+    formatoChave: 'pre-fase',
+    quantidadePreFase: 2,
+    criarId: comContador()
+  });
+
+  const pre = estrutura.filter((confronto) => confronto.fase === 'pre');
+  pre[0].lados = ['lado-1', 'lado-2'];
+  pre[0].vencedor = 'lado-1';
+  pre[1].lados = ['lado-3', 'lado-4'];
+  pre[1].vencedor = 'lado-3';
+
+  const lados = [
+    { id: 'lado-1', integrantes: ['mc-1'] },
+    { id: 'lado-2', integrantes: ['mc-2'] },
+    { id: 'lado-3', integrantes: ['mc-3'] },
+    { id: 'lado-4', integrantes: ['mc-4'] }
+  ];
+  const mcs = [
+    { id: 'mc-1', nome: 'MC Um' },
+    { id: 'mc-2', nome: 'MC Dois' },
+    { id: 'mc-3', nome: 'MC Três' },
+    { id: 'mc-4', nome: 'MC Quatro' }
+  ];
+
+  const html = renderizarChave({
+    edicao: { ...EDICAO, formato_chave: 'pre-fase' },
+    confrontos: estrutura,
+    lados,
+    mcs
+  });
+
+  assert.match(html, /data-pre-slot=/);
+  assert.match(html, new RegExp(`value="${pre[0].id}:0"`));
+  assert.match(html, new RegExp(`value="${pre[1].id}:0"`));
+  assert.match(html, /Pré-fase 1 · MC Um/);
+  assert.match(html, /Pré-fase 2 · MC Três/);
+  assert.doesNotMatch(html, /Vencedor da pré-fase 1/);
 });
 
 test('mostra as vagas de repescagem', () => {

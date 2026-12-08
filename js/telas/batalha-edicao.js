@@ -892,6 +892,37 @@ async function preencherSlots(form, confrontos, edicao) {
     usados.add(lado.id);
     confronto.lados[indice] = lado.id;
   }
+
+  // O organizador escolhe em qual vaga da primeira fase cada classificado da
+  // pré-fase entra. A escolha vem do select com o confronto e o lado de origem.
+  for (const confronto of confrontos) {
+    const origens = origensDoConfronto(confronto);
+
+    for (let indice = 0; indice < 2; indice += 1) {
+      if (origens[indice] !== 'pre') continue;
+
+      const select = form.querySelector(
+        `[data-pre-slot="${confronto.id}:${indice}"]`
+      );
+      const escolha = select?.value ?? '';
+      confronto.lados[indice] = null;
+      if (!escolha) continue;
+
+      const [preId, preIndice] = escolha.split(':');
+      const fonte = confrontos.find(
+        (item) => item.fase === 'pre' && item.id === preId
+      );
+      if (!fonte) continue;
+
+      const resultado = lerResultadoDoFormulario(form, fonte, edicao.rounds);
+      if (resultado.erro || !resultado.vencedor) continue;
+
+      const ladoFonte = fonte.lados?.[Number(preIndice)] ?? null;
+      if (ladoFonte && resultado.vencedor === ladoFonte) {
+        confronto.lados[indice] = ladoFonte;
+      }
+    }
+  }
 }
 
 function lerResultadoDoFormulario(form, confronto, roundsPadrao = 3) {
@@ -984,6 +1015,99 @@ function ligarControlesChave(form) {
     caixa.addEventListener('change', atualizar);
     atualizar();
   });
+}
+
+function ligarClassificados(form, confrontos, edicao) {
+  const selects = [...form.querySelectorAll('[data-pre-slot]')];
+  if (selects.length === 0) return;
+
+  const pre = confrontos
+    .filter((confronto) => confronto.fase === 'pre')
+    .sort((a, b) => Number(a.ordem) - Number(b.ordem));
+
+  const nomeDoLado = (confronto, indice) => {
+    const nomes = [...form.querySelectorAll(
+      `[data-mc-slot^="${confronto.id}:${indice}:"]`
+    )].map((input) => input.value.trim()).filter(Boolean);
+    return nomes.join(' + ');
+  };
+
+  const vencedorDoPre = (confronto) => {
+    const wo = Boolean(form.querySelector(`[data-wo="${confronto.id}"]`)?.checked);
+
+    if (wo) {
+      const ausente = form.querySelector(`[data-ausente="${confronto.id}"]`)?.value ?? '';
+      if (ausente !== '0' && ausente !== '1') return null;
+      return 1 - Number(ausente);
+    }
+
+    const rounds = Number(confronto.rounds ?? edicao.rounds) === 5 ? 5 : 3;
+    const limite = rounds === 5 ? 3 : 2;
+    const primeiro = form.querySelector(`[data-placar="${confronto.id}:0"]`)?.value.trim() ?? '';
+    const segundo = form.querySelector(`[data-placar="${confronto.id}:1"]`)?.value.trim() ?? '';
+    if (primeiro === '' || segundo === '') return null;
+
+    const a = Number(primeiro);
+    const b = Number(segundo);
+    if (!Number.isInteger(a) || !Number.isInteger(b)) return null;
+    if (a < 0 || b < 0 || a > limite || b > limite) return null;
+    if (a === limite && b !== limite) return 0;
+    if (b === limite && a !== limite) return 1;
+    return null;
+  };
+
+  const atualizar = () => {
+    const vencedores = pre
+      .map((confronto) => ({ confronto, indice: vencedorDoPre(confronto) }))
+      .filter((item) => item.indice !== null);
+
+    const valores = new Set(
+      vencedores.map((item) => `${item.confronto.id}:${item.indice}`)
+    );
+
+    const escolhas = new Map();
+    for (const select of selects) {
+      escolhas.set(select, valores.has(select.value) ? select.value : '');
+    }
+
+    const contagem = new Map();
+    for (const valor of escolhas.values()) {
+      if (!valor) continue;
+      contagem.set(valor, (contagem.get(valor) ?? 0) + 1);
+    }
+
+    for (const select of selects) {
+      const escolhido = escolhas.get(select);
+      const opcoes = ['<option value="">Escolha o classificado</option>'];
+
+      for (const item of vencedores) {
+        const valor = `${item.confronto.id}:${item.indice}`;
+        const nome = nomeDoLado(item.confronto, item.indice);
+        const rotulo = nome
+          ? `Pré-fase ${item.confronto.ordem} · ${nome}`
+          : `Vencedor da pré-fase ${item.confronto.ordem}`;
+        const tomado = (contagem.get(valor) ?? 0) > 0 && valor !== escolhido;
+        opcoes.push(
+          `<option value="${escaparHtml(valor)}"${tomado ? ' disabled' : ''}>${escaparHtml(rotulo)}</option>`
+        );
+      }
+
+      select.innerHTML = opcoes.join('');
+      select.value = escolhido;
+
+      const [confrontoId] = select.dataset.preSlot.split(':');
+      const placar = form.querySelector(`[data-placar="${select.dataset.preSlot}"]`);
+      if (placar) {
+        const wo = Boolean(form.querySelector(`[data-wo="${confrontoId}"]`)?.checked);
+        placar.dataset.temLado = escolhido ? '1' : '0';
+        placar.disabled = wo || !escolhido;
+      }
+    }
+  };
+
+  form.addEventListener('input', atualizar);
+  form.addEventListener('change', atualizar);
+  atualizar();
 }
 
 function ligarRotulosAusente(form) {
@@ -1146,6 +1270,7 @@ function montarPasso4(container, params) {
 
   ligarControlesChave(form);
   ligarRotulosAusente(form);
+  ligarClassificados(form, atual.confrontos, edicao);
 
   form.addEventListener('submit', async (evento) => {
     evento.preventDefault();
@@ -1189,10 +1314,13 @@ function montarPasso4(container, params) {
       .find((confronto) => !confronto.lados[0] || !confronto.lados[1]);
 
     if (incompleto) {
-      erroChave(
-        container,
-        `Preencha os dois lados do confronto ${incompleto.ordem} da ${rotuloFase(incompleto.fase)}.`
-      );
+      const origens = Array.isArray(incompleto.origem) ? incompleto.origem : [];
+      const faltando = incompleto.lados.findIndex((lado) => !lado);
+      const mensagem = origens[faltando] === 'pre'
+        ? `Escolha quem passou da pré-fase no confronto ${incompleto.ordem} da Primeira fase.`
+        : `Preencha os dois lados do confronto ${incompleto.ordem} da ${rotuloFase(incompleto.fase)}.`;
+
+      erroChave(container, mensagem);
       return;
     }
 
