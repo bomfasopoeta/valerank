@@ -12,8 +12,9 @@
 --   6. Ativa o RLS, os grants e a auditoria.
 --
 -- Pré-requisitos: 01, 02, 03 e 04 já rodados.
--- Como rodar: SQL Editor > apague tudo > cole este arquivo inteiro > Run.
--- Confira que nada está selecionado antes de clicar em Run.
+-- Como rodar: SQL Editor > apague tudo > cole este arquivo inteiro >
+-- Ctrl+A para selecionar todo o conteúdo > Run.
+-- Confira que a seleção começa em "-- ValeRANK" e termina no select de conferência.
 --
 -- Observação: este arquivo substitui a função revogar_organizador criada no 03.
 -- Se você rodar o 03 de novo depois, rode este 05 de novo em seguida.

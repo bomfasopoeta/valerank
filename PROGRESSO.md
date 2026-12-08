@@ -110,6 +110,13 @@
 - [ ] Escrever o `06_regras_temporadas.sql` depois da decisão sobre o modo de pontuação.
 - [ ] Telas do painel, regras, temporadas, equipe e aba Batalhas do admin.
 
+### Verificações locais da etapa 4 (08/12/2026)
+
+- `05_batalhas_equipe.sql` executado num Postgres 19 local (PGlite) com stubs de `auth.users`, `auth.uid()`, `storage.buckets`, `storage.objects` e `storage.foldername`.
+- Passaram: criação por organizador (slug e sufixo), coorganização por e-mail, leitura da equipe, edição, bloqueio para público, transferência (antigo vira coorganizador), bloqueio de revogação de responsável, revogação com remoção do vínculo, exclusão lógica/restauração, desativação/reativação, RLS pública, definição de foto e upload permitido/negado no bucket.
+- Conferência final: `tabelas = 2`, `politicas = 3`, `funcoes = 12`, `bucket_publico = true`, `politicas_fotos = 4`.
+- Ainda falta rodar no Supabase real: criação do bucket via SQL, políticas do Storage e conferência pela API com a chave publicável.
+
 ## Pendente
 
 - [x] Arthur testar **Revogar** e **Liberar** na conta “Teste Diagnostico”.
