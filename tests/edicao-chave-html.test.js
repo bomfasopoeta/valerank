@@ -42,6 +42,20 @@ function comContador() {
   return () => `teste-${++contador}`;
 }
 
+function ladoDoConfronto(html, id) {
+  const match = html.match(
+    new RegExp(`data-confronto-id="${id}"[\\s\\S]*?data-lado="([^"]*)"`)
+  );
+  return match?.[1] ?? null;
+}
+
+function colunaDoConfronto(html, id) {
+  const match = html.match(
+    new RegExp(`data-confronto-id="${id}"[\\s\\S]*?style="grid-column:(\\d+)`)
+  );
+  return match ? Number(match[1]) : null;
+}
+
 test('renderiza a chave editável com espaços, placar e W.O.', () => {
   const html = renderizarChave({
     edicao: EDICAO,
@@ -151,4 +165,92 @@ test('mostra quem faltou no W.O. na conferência', () => {
   assert.match(html, /W\.O\./);
   assert.match(html, /faltou Lado B \(MC Dois\)/);
   assert.match(html, /Twolala/);
+});
+
+test('chave de 8: confrontos 1-2 à esquerda, 3-4 à direita e final no centro', () => {
+  const estrutura = montarEstruturaChave({
+    tamanhoChave: 8,
+    formatoChave: 'direta',
+    criarId: comContador()
+  });
+
+  const html = renderizarChave({
+    edicao: EDICAO,
+    confrontos: estrutura,
+    lados: [],
+    mcs: []
+  });
+
+  const primeira = estrutura.filter((confronto) => confronto.fase === 'primeira');
+  assert.equal(ladoDoConfronto(html, primeira[0].id), 'esq');
+  assert.equal(ladoDoConfronto(html, primeira[1].id), 'esq');
+  assert.equal(ladoDoConfronto(html, primeira[2].id), 'dir');
+  assert.equal(ladoDoConfronto(html, primeira[3].id), 'dir');
+  assert.equal(colunaDoConfronto(html, primeira[0].id), 1);
+  assert.equal(colunaDoConfronto(html, primeira[3].id), 5);
+
+  const semifinais = estrutura.filter((confronto) => confronto.fase === 'semifinal');
+  assert.equal(ladoDoConfronto(html, semifinais[0].id), 'esq');
+  assert.equal(ladoDoConfronto(html, semifinais[1].id), 'dir');
+  assert.equal(colunaDoConfronto(html, semifinais[0].id), 2);
+  assert.equal(colunaDoConfronto(html, semifinais[1].id), 4);
+
+  const final = estrutura.find((confronto) => confronto.fase === 'final');
+  assert.equal(ladoDoConfronto(html, final.id), 'centro');
+  assert.equal(colunaDoConfronto(html, final.id), 3);
+});
+
+test('chave de 16: confrontos 1-4 à esquerda, 5-8 à direita e final no centro', () => {
+  const estrutura = montarEstruturaChave({
+    tamanhoChave: 16,
+    formatoChave: 'direta',
+    criarId: comContador()
+  });
+
+  const html = renderizarChave({
+    edicao: { ...EDICAO, tamanho_chave: 16 },
+    confrontos: estrutura,
+    lados: [],
+    mcs: []
+  });
+
+  const primeira = estrutura.filter((confronto) => confronto.fase === 'primeira');
+  primeira.forEach((confronto, indice) => {
+    assert.equal(ladoDoConfronto(html, confronto.id), indice < 4 ? 'esq' : 'dir');
+    assert.equal(colunaDoConfronto(html, confronto.id), indice < 4 ? 1 : 7);
+  });
+
+  const segunda = estrutura.filter((confronto) => confronto.fase === 'segunda');
+  segunda.forEach((confronto, indice) => {
+    assert.equal(ladoDoConfronto(html, confronto.id), indice < 2 ? 'esq' : 'dir');
+    assert.equal(colunaDoConfronto(html, confronto.id), indice < 2 ? 2 : 6);
+  });
+
+  const semifinais = estrutura.filter((confronto) => confronto.fase === 'semifinal');
+  assert.equal(ladoDoConfronto(html, semifinais[0].id), 'esq');
+  assert.equal(ladoDoConfronto(html, semifinais[1].id), 'dir');
+  assert.equal(colunaDoConfronto(html, semifinais[0].id), 3);
+  assert.equal(colunaDoConfronto(html, semifinais[1].id), 5);
+
+  const final = estrutura.find((confronto) => confronto.fase === 'final');
+  assert.equal(ladoDoConfronto(html, final.id), 'centro');
+  assert.equal(colunaDoConfronto(html, final.id), 4);
+});
+
+test('pré-fase fica em seção separada acima do bracket', () => {
+  const estrutura = montarEstruturaChave({
+    tamanhoChave: 8,
+    formatoChave: 'pre-fase',
+    quantidadePreFase: 3,
+    criarId: comContador()
+  });
+
+  const html = renderizarChave({
+    edicao: { ...EDICAO, formato_chave: 'pre-fase' },
+    confrontos: estrutura,
+    lados: [],
+    mcs: []
+  });
+
+  assert.ok(html.indexOf('chave__pre') < html.indexOf('chave__bracket'));
 });

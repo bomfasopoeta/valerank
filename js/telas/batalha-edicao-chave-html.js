@@ -1,8 +1,6 @@
 import { ehTwolalaConfronto, rotuloFase } from '../core/edicao.js';
 import { escaparHtml } from '../ui/componentes.js';
 
-const ORDEM_FASES = Object.freeze(['pre', 'primeira', 'segunda', 'semifinal', 'final']);
-
 function nomesDoLado(lado, mcsPorId) {
   return (lado?.integrantes ?? [])
     .map((id) => mcsPorId.get(id)?.nome ?? 'MC removido')
@@ -244,6 +242,118 @@ function cartaoConfronto({
   `;
 }
 
+const FASES_POR_CHAVE = Object.freeze({
+  8: Object.freeze(['primeira', 'semifinal', 'final']),
+  16: Object.freeze(['primeira', 'segunda', 'semifinal', 'final'])
+});
+
+function confrontosDaFase(confrontos, fase) {
+  return confrontos
+    .filter((confronto) => confronto.fase === fase)
+    .sort((a, b) => Number(a.ordem) - Number(b.ordem));
+}
+
+function colunasDoBracket(tamanhoChave, confrontos) {
+  const fases = FASES_POR_CHAVE[tamanhoChave] ?? FASES_POR_CHAVE[8];
+  const fasesDosLados = fases.filter((fase) => fase !== 'final');
+  const definicoes = [
+    ...fasesDosLados.map((fase) => ({ fase, lado: 'esq' })),
+    { fase: 'final', lado: 'centro' },
+    ...[...fasesDosLados].reverse().map((fase) => ({ fase, lado: 'dir' }))
+  ];
+
+  const colunas = [];
+
+  for (const definicao of definicoes) {
+    const lista = confrontosDaFase(confrontos, definicao.fase);
+    if (lista.length === 0) continue;
+
+    let selecionados = lista;
+    if (definicao.lado !== 'centro') {
+      const metade = Math.ceil(lista.length / 2);
+      selecionados = definicao.lado === 'esq'
+        ? lista.slice(0, metade)
+        : lista.slice(metade);
+    }
+
+    if (selecionados.length === 0) continue;
+    colunas.push({ ...definicao, confrontos: selecionados });
+  }
+
+  return colunas;
+}
+
+function posicoesDaColuna(coluna, linhas) {
+  const quantidade = coluna.confrontos.length;
+
+  if (coluna.fase === 'primeira') {
+    return coluna.confrontos.map((confronto, indice) => ({
+      confronto,
+      inicio: indice + 1,
+      span: 1,
+      alvo: false
+    }));
+  }
+
+  if (coluna.lado === 'centro') {
+    return coluna.confrontos.map((confronto) => ({
+      confronto,
+      inicio: 1,
+      span: linhas,
+      alvo: false
+    }));
+  }
+
+  const span = Math.max(1, Math.floor(linhas / Math.max(1, quantidade)));
+  return coluna.confrontos.map((confronto, indice) => ({
+    confronto,
+    inicio: indice * span + 1,
+    span,
+    alvo: span > 1
+  }));
+}
+
+function cartaoDaColuna({
+  posicao,
+  coluna,
+  indiceColuna,
+  edicao,
+  mcsPorId,
+  ladosPorId,
+  confrontosPorId,
+  somenteLeitura,
+  tamanhoLado
+}) {
+  const classes = ['chave__jogo', `chave__jogo--${coluna.lado}`];
+  if (posicao.alvo) classes.push(`chave__jogo--alvo-${coluna.lado}`);
+
+  const estilo = [
+    `grid-column:${indiceColuna + 1}`,
+    `grid-row:${posicao.inicio + 1} / span ${posicao.span}`,
+    posicao.span > 1 ? `--chave-span:${posicao.span}` : ''
+  ].filter(Boolean).join(';');
+
+  return `
+    <div
+      class="${classes.join(' ')}"
+      data-confronto-id="${escaparHtml(posicao.confronto.id)}"
+      data-fase="${escaparHtml(coluna.fase)}"
+      data-lado="${escaparHtml(coluna.lado)}"
+      style="${estilo}"
+    >
+      ${cartaoConfronto({
+        confronto: posicao.confronto,
+        edicao,
+        mcsPorId,
+        ladosPorId,
+        confrontosPorId,
+        somenteLeitura,
+        tamanhoLado
+      })}
+    </div>
+  `;
+}
+
 export function renderizarChave({
   edicao,
   confrontos = [],
@@ -255,18 +365,18 @@ export function renderizarChave({
   const ladosPorId = new Map(lados.map((lado) => [lado.id, lado]));
   const confrontosPorId = new Map(confrontos.map((confronto) => [confronto.id, confronto]));
   const tamanhoLado = Number(edicao?.tamanho_lado) || 1;
-  const grupos = ORDEM_FASES
-    .map((fase) => ({
-      fase,
-      confrontos: confrontos
-        .filter((confronto) => confronto.fase === fase)
-        .sort((a, b) => Number(a.ordem) - Number(b.ordem))
-    }))
-    .filter((grupo) => grupo.confrontos.length > 0);
+  const preFase = confrontosDaFase(confrontos, 'pre');
+  const principal = confrontos.filter((confronto) => confronto.fase !== 'pre');
 
-  if (grupos.length === 0) {
+  if (preFase.length === 0 && principal.length === 0) {
     return '<p class="edicao__vazio">A chave ainda não foi montada.</p>';
   }
+
+  const tamanhoChave = Number(edicao?.tamanho_chave) === 16 ? 16 : 8;
+  const primeira = confrontosDaFase(confrontos, 'primeira');
+  const linhas = Math.max(1, Math.ceil(primeira.length / 2));
+  const colunas = colunasDoBracket(tamanhoChave, principal);
+  const totalColunas = Math.max(1, colunas.length);
 
   return `
     ${somenteLeitura ? '' : `
@@ -275,35 +385,60 @@ export function renderizarChave({
       </datalist>
     `}
 
-    <div class="chave__rolagem">
-      <div class="chave__colunas">
-        ${grupos.map((grupo, indice) => {
-          const anterior = grupos[indice - 1]?.fase;
-          return `
-            ${grupo.fase === 'primeira' && anterior === 'pre'
-              ? '<div class="chave__divisor" aria-hidden="true"><span>Chave principal</span></div>'
-              : ''}
-            <section class="chave__coluna" aria-labelledby="chave-fase-${escaparHtml(grupo.fase)}">
-              <h3 class="chave__fase" id="chave-fase-${escaparHtml(grupo.fase)}">
-                <span>${escaparHtml(rotuloFase(grupo.fase))}</span>
-                <span class="chave__contagem">${grupo.confrontos.length}</span>
-              </h3>
-              <div class="chave__confrontos">
-                ${grupo.confrontos.map((confronto) => cartaoConfronto({
-                  confronto,
-                  edicao,
-                  mcsPorId,
-                  ladosPorId,
-                  confrontosPorId,
-                  somenteLeitura,
-                  tamanhoLado
-                })).join('')}
-              </div>
-            </section>
-          `;
-        }).join('')}
+    ${preFase.length === 0 ? '' : `
+      <section class="chave__pre" aria-labelledby="chave-pre-titulo">
+        <h3 class="chave__secao" id="chave-pre-titulo">
+          <span>Pré-fase</span>
+          <span class="chave__contagem">${preFase.length}</span>
+        </h3>
+        <div class="chave__pre-grade">
+          ${preFase.map((confronto) => cartaoConfronto({
+            confronto,
+            edicao,
+            mcsPorId,
+            ladosPorId,
+            confrontosPorId,
+            somenteLeitura,
+            tamanhoLado
+          })).join('')}
+        </div>
+      </section>
+    `}
+
+    ${preFase.length > 0 && colunas.length > 0
+      ? '<h3 class="chave__secao">Chave principal</h3>'
+      : ''}
+
+    ${colunas.length === 0 ? '' : `
+      <div class="chave__rolagem">
+        <div
+          class="chave__bracket chave__bracket--${tamanhoChave}"
+          style="grid-template-columns:repeat(${totalColunas}, minmax(10.75rem, 1fr));"
+        >
+          ${colunas.map((coluna, indiceColuna) => `
+            <h3
+              class="chave__fase"
+              id="chave-fase-${escaparHtml(coluna.fase)}-${escaparHtml(coluna.lado)}"
+              style="grid-column:${indiceColuna + 1};grid-row:1"
+            >
+              <span>${escaparHtml(rotuloFase(coluna.fase))}</span>
+              <span class="chave__contagem">${coluna.confrontos.length}</span>
+            </h3>
+            ${posicoesDaColuna(coluna, linhas).map((posicao) => cartaoDaColuna({
+              posicao,
+              coluna,
+              indiceColuna,
+              edicao,
+              mcsPorId,
+              ladosPorId,
+              confrontosPorId,
+              somenteLeitura,
+              tamanhoLado
+            })).join('')}
+          `).join('')}
+        </div>
       </div>
-    </div>
+    `}
 
     ${somenteLeitura ? '' : `
       <p class="chave__dica">

@@ -6,7 +6,7 @@
 - **Etapa 3 — Login, liberação, permissões e painel do administrador:** concluída, testada no banco real e publicada em 08/12/2026 na mesma URL. Scripts SQL rodados; contas fictícias removidas; site publicado validado por Arthur.
 - **Etapa 4 — Batalhas, foto, regras, temporadas e equipe:** concluída, testada no banco real e publicada em 08/12/2026 na mesma URL. Os scripts `sql/05_batalhas_equipe.sql` e `sql/06_regras_temporadas.sql` foram executados e conferidos no Supabase. Todas as telas e fluxos foram testados por Arthur, incluindo excluir e restaurar. Modo de pontuação: **somente colocação final**.
 - **Etapa 5 — Motor de pontuação e chaveamento:** concluída, testada e publicada em 08/12/2026 na mesma URL. O motor é puro, sem tela, usa chave explícita de 8 ou 16 com direta/pré-fase/repescagem, cobre de 6 a 26 lados e o caso da seção 7.3.
-- **Etapa 6 — Registro de edição:** em andamento em 08/12/2026; núcleo, banco e telas prontos. O passo 4 virou uma chave visual editável com pré-fase e repescagem; o teste real logado no navegador cobriu todos os formatos em 08/12/2026. Falta commitar as correções e publicar com o “ok” de Arthur.
+- **Etapa 6 — Registro de edição:** em andamento em 08/12/2026; núcleo, banco e telas prontos. O passo 4 virou uma chave visual editável com pré-fase, repescagem e bracket 1-2 à esquerda / 3-4 à direita (1-4 / 5-8 na chave de 16); o mesmo MC pode aparecer em mais de um lado e o ranking conta só a melhor campanha. O teste real logado no navegador cobriu todos os formatos em 08/12/2026. Falta Arthur rodar o `sql/08_mc_repetido_edicao.sql`, testar o salvamento com MC repetido, commitar e publicar com o “ok” de Arthur.
 - Etapas 7 a 9: não iniciadas.
 
 ## Feito
@@ -267,7 +267,7 @@ Testado logado, com o Supabase real, na edição “Edição 1” da “Batalha 
 - **Repescagem 7**: montagem com lado direto (bye) + repescado; duplicidade; correção do lado direto; semis e final; campeão com 9 pontos (7 + 2 twolalas).
 - **Chave 16**: 8+4+2+1 confrontos; avanço em todas as fases; pontos 1/3/5/7/9 + twolalas (campeão 11, vice 8).
 - **Dupla**: lado parcial (1 de 2 MCs) recusado com “Preencha os 2 MCs…”; mesmo MC em dois lados recusado; W.O. com rótulos “MC1 + MC2”; pontos cheios para cada integrante.
-- **Duplicidade pré-fase × primeira fase**: o mesmo lado na pré-fase e num espaço livre da primeira fase é recusado com “O mesmo lado aparece na Pré-fase e na Primeira fase.”; o vencedor da pré-fase continua podendo ocupar o espaço ligado ao seu confronto.
+- **Duplicidade pré-fase × primeira fase**: o mesmo **MC** na pré-fase e num espaço livre da primeira fase agora é aceito (cada aparição vira um lado próprio); a validação de “mesmo id de lado” continua só como proteção contra dados antigos. O vencedor da pré-fase continua podendo ocupar o espaço ligado ao seu confronto.
 - **Fluxo do assistente**: “Recomeçar chave” cancelar preserva e confirmar apaga; trocar formato/tamanho apaga a chave com aviso; trocar rounds propaga para todos os confrontos; MVP salvo; passo 6 sem publicar.
 
 Correções aplicadas depois do teste real:
@@ -277,6 +277,17 @@ Correções aplicadas depois do teste real:
 - `batalha-edicao.js` passa `edicao.rounds`/`confronto.rounds` ao validar e propaga os rounds aos confrontos existentes no passo 2, com aviso de conferência dos placares.
 - `validarLadosRepetidos` e `validarRepescagem` foram movidos para `js/core/edicao.js`; agora checam o lado direto do confronto de repescagem e a duplicidade entre pré-fase e primeira fase, sem barrar o repescado legítimo.
 - `node --test`: **154 testes passando**; `index.html` em `?v=20261208g`.
+
+### Bracket 1-2 / 3-4 e MC repetido (08/12/2026)
+
+- O passo 4 agora desenha um bracket de verdade: na chave de 8, confrontos 1 e 2 ficam à esquerda, 3 e 4 à direita, com as semifinais nas laterais e a final no centro; na chave de 16, 1–4 à esquerda e 5–8 à direita, com segunda fase e semifinais espelhadas.
+- A pré-fase continua em uma seção separada acima do bracket principal. A chave de 8 cabe inteira no desktop; no celular, o bracket rola na horizontal.
+- O mesmo MC pode aparecer em mais de um lado. O cliente cria um lado novo para cada aparição (inclusive para rascunhos antigos que reaproveitavam o mesmo id) e o banco não bloqueia mais o MC repetido.
+- O ranking conta só a campanha em que o MC chegou mais longe (campeão > vice > semifinal > segunda > primeira > pré), sem somar pontos nem twolalas. Duas derrotas na primeira fase valem um ponto só.
+- Removida a trava de “MC em mais de um lado” de `validarParticipantes`, `normalizarLados` e da RPC `salvar_edicao`; a checagem de “lado aparece depois de ser eliminado” também saiu. Continua recusado o mesmo id de lado duas vezes no mesmo confronto e o mesmo lado em duas vagas de repescagem.
+- `sql/08_mc_repetido_edicao.sql` criado para dropar a constraint `edicao_lado_mcs_mc_unico` e recriar `salvar_edicao` sem a checagem. **Ainda precisa ser rodado por Arthur.** O teste real confirmou que, sem o 08, o banco devolve “O mesmo MC não pode estar em dois lados.”; o cliente já envia dois lados distintos com o mesmo MC.
+- `node --test`: **159 testes passando**. `index.html` em `?v=20261208i`.
+- Commit local pendente; nada enviado ao GitHub.
 
 ## Pendente
 
@@ -293,7 +304,8 @@ Correções aplicadas depois do teste real:
 - [x] Publicar a etapa 5 no GitHub Pages em 08/12/2026, depois do “ok” de Arthur.
 - [x] Integrar o motor ao registro de edição na etapa 6 (telas e controlador prontos localmente).
 - [x] Etapa 6: Arthur rodar de novo o `sql/07_edicoes_confrontos.sql` (a versão final aceita lados nulos e a estrutura inicial sem lados) e testar o fluxo no navegador.
-- [ ] Etapa 6: commitar as correções do teste real e publicar no GitHub Pages só depois do “ok” de Arthur.
+- [ ] Etapa 6: Arthur rodar `sql/08_mc_repetido_edicao.sql` e testar salvar a chave com o mesmo MC em dois lados.
+- [ ] Etapa 6: commitar o bracket 1-2/3-4, o MC repetido e a melhor campanha; publicar no GitHub Pages só depois do “ok” de Arthur.
 
 ## Decisões já tomadas (não perguntar de novo)
 

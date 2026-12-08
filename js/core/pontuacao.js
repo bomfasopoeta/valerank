@@ -18,7 +18,6 @@ function normalizarLados(lados) {
   }
 
   const vistos = new Set();
-  const mcParaLado = new Map();
 
   return lados.map((lado) => {
     const bruto = typeof lado === 'object' && lado !== null ? lado.id : lado;
@@ -39,14 +38,6 @@ function normalizarLados(lados) {
 
     if (new Set(integrantes).size !== integrantes.length) {
       throw new Error(`Há integrante repetido no lado ${ladoId}.`);
-    }
-
-    for (const mc of integrantes) {
-      const ladoAnterior = mcParaLado.get(mc);
-      if (ladoAnterior && ladoAnterior !== ladoId) {
-        throw new Error(`O MC ${mc} está em mais de um lado.`);
-      }
-      mcParaLado.set(mc, ladoId);
     }
 
     return { id: ladoId, integrantes };
@@ -139,6 +130,28 @@ function pontosDaFase(fase, pontosPorFase) {
   return Math.max(0, numero(pontosPorFase?.[fase], 0));
 }
 
+// O mesmo MC pode aparecer em mais de um lado. Vale só a campanha em que ele
+// chegou mais longe; em empate de fase, a de melhor pontuação/twolalas.
+const PESO_FASE = Object.freeze({
+  pre: 0,
+  primeira: 1,
+  segunda: 2,
+  semifinal: 3,
+  vice: 4,
+  campeao: 5
+});
+
+function campanhaMelhor(candidata, atual) {
+  const faseCandidata = PESO_FASE[candidata.faseParou] ?? -1;
+  const faseAtual = PESO_FASE[atual.faseParou] ?? -1;
+  if (faseCandidata !== faseAtual) return faseCandidata > faseAtual;
+  if (candidata.pontos !== atual.pontos) return candidata.pontos > atual.pontos;
+  if (candidata.twolalas !== atual.twolalas) return candidata.twolalas > atual.twolalas;
+  if (candidata.titulos !== atual.titulos) return candidata.titulos > atual.titulos;
+  if (candidata.vices !== atual.vices) return candidata.vices > atual.vices;
+  return false;
+}
+
 /**
  * Calcula pontos, twolalas, títulos, vices e participações de uma edição.
  *
@@ -152,6 +165,10 @@ function pontosDaFase(fase, pontosPorFase) {
  * A fase do confronto é a fase em que o perdedor parou. A final é especial:
  * o vencedor para como campeão e os perdedores como vices. A pré-fase não vale
  * pontos; os twolalas dela só contam se `twolalaPreFase` for verdadeiro.
+ *
+ * O mesmo MC pode aparecer em mais de um lado. Nesse caso o ranking conta
+ * apenas a campanha em que ele chegou mais longe, sem somar pontos nem
+ * twolalas de campanhas diferentes.
  */
 export function calcularPontuacao({
   lados = [],
@@ -177,17 +194,6 @@ export function calcularPontuacao({
   const finais = confrontosNormalizados.filter((confronto) => confronto.fase === 'final');
   if (finais.length > 1) {
     throw new Error('Só pode haver uma final na edição.');
-  }
-
-  const eliminados = new Set();
-  for (const confronto of confrontosNormalizados) {
-    for (const ladoId of confronto.lados) {
-      if (eliminados.has(ladoId) && !confronto.repescagem) {
-        throw new Error(`O lado ${ladoId} aparece depois de ser eliminado.`);
-      }
-    }
-    for (const perdedor of confronto.perdedores) eliminados.add(perdedor);
-    if (confronto.repescagem) eliminados.delete(confronto.vencedor);
   }
 
   const resultadoPorLado = new Map();
@@ -260,10 +266,11 @@ export function calcularPontuacao({
     }
   }
 
-  const mcs = [];
+  const melhorPorMc = new Map();
+
   for (const lado of resultadoPorLado.values()) {
     for (const mcId of lado.integrantes) {
-      mcs.push({
+      const campanha = {
         mcId,
         ladoId: lado.id,
         pontos: lado.pontos,
@@ -275,9 +282,16 @@ export function calcularPontuacao({
         pontosFase: lado.pontosFase,
         pontosTwolala: lado.pontosTwolala,
         bonus: lado.bonus
-      });
+      };
+
+      const atual = melhorPorMc.get(mcId);
+      if (!atual || campanhaMelhor(campanha, atual)) {
+        melhorPorMc.set(mcId, campanha);
+      }
     }
   }
+
+  const mcs = [...melhorPorMc.values()];
 
   const criterios = Array.isArray(regras?.desempate) && regras.desempate.length > 0
     ? regras.desempate

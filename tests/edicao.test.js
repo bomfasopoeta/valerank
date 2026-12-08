@@ -98,7 +98,7 @@ test('valida edição especial com multiplicador ou bônus', () => {
   assert.ok(validarEdicao({ ...bonus, especial_efeito: 'tabela' }).especial_efeito);
 });
 
-test('valida participantes e impede MC em dois lados', () => {
+test('valida participantes e aceita o mesmo MC em dois lados', () => {
   const participantes = lados(8);
   assert.deepEqual(validarParticipantes(participantes, { tamanhoLado: 1 }), {});
 
@@ -106,8 +106,10 @@ test('valida participantes e impede MC em dois lados', () => {
     { id: 'A', integrantes: ['mc1'] },
     { id: 'B', integrantes: ['mc1'] }
   ];
-  const erros = validarParticipantes(repetido, { tamanhoLado: 1 });
-  assert.ok(erros.lado_1_integrantes);
+  assert.deepEqual(validarParticipantes(repetido, { tamanhoLado: 1 }), {});
+
+  const mesmoLado = [{ id: 'A', integrantes: ['mc1', 'mc1'] }];
+  assert.ok(validarParticipantes(mesmoLado, { tamanhoLado: 2 }).lado_0_integrantes);
 
   assert.ok(validarParticipantes([{ id: 'A', integrantes: [] }], { tamanhoLado: 1 }).lado_0_integrantes);
   assert.ok(validarParticipantes([], { tamanhoLado: 1 }).geral);

@@ -418,34 +418,12 @@ test('recusa dados inválidos', () => {
 
   assert.throws(
     () => calcularPontuacao({
-      lados: [
-        { id: 'A', integrantes: ['mc1'] },
-        { id: 'B', integrantes: ['mc1'] }
-      ],
-      confrontos: []
-    }),
-    /mais de um lado/
-  );
-
-  assert.throws(
-    () => calcularPontuacao({
       lados: [{ id: 'A' }, { id: 'B' }],
       confrontos: [
         { fase: 'final', lados: ['A', 'B'], vencedor: 'A', rounds: 4 }
       ]
     }),
     /3 ou 5 rounds/
-  );
-
-  assert.throws(
-    () => calcularPontuacao({
-      lados: [{ id: 'A' }, { id: 'B' }],
-      confrontos: [
-        { fase: 'primeira', lados: ['A', 'B'], vencedor: 'A', rounds: 3 },
-        { fase: 'final', lados: ['B', 'A'], vencedor: 'A', rounds: 3 }
-      ]
-    }),
-    /depois de ser eliminado/
   );
 
   assert.throws(
@@ -467,4 +445,61 @@ test('recusa dados inválidos', () => {
     }),
     /ausente em WO/
   );
+});
+
+test('mesmo MC em dois lados conta só a campanha que chegou mais longe', () => {
+  const resultado = calcularPontuacao({
+    lados: [
+      { id: 'A', integrantes: ['mc1'] },
+      { id: 'B', integrantes: ['mc1'] },
+      { id: 'C', integrantes: ['mc2'] },
+      { id: 'D', integrantes: ['mc3'] }
+    ],
+    confrontos: [
+      { fase: 'primeira', lados: ['A', 'C'], vencedor: 'A', placar: { A: 2, C: 0 }, rounds: 3 },
+      { fase: 'primeira', lados: ['B', 'D'], vencedor: 'D', placar: { D: 2, B: 0 }, rounds: 3 },
+      { fase: 'final', lados: ['A', 'D'], vencedor: 'A', placar: { A: 2, D: 0 }, rounds: 3 }
+    ],
+    regras: {
+      pontosPorFase: { primeira: 1, vice: 3, campeao: 5 },
+      pontosTwolala: 1,
+      desempate: ['pontos', 'twolalas', 'titulos', 'vices', 'participacoes']
+    }
+  });
+
+  const doMc1 = resultado.ranking.filter((linha) => linha.mcId === 'mc1');
+  assert.equal(doMc1.length, 1);
+  assert.equal(doMc1[0].pontos, 7);
+  assert.equal(doMc1[0].twolalas, 2);
+  assert.equal(doMc1[0].titulos, 1);
+  assert.equal(doMc1[0].participacoes, 1);
+  assert.equal(doMc1[0].faseParou, 'campeao');
+});
+
+test('mesmo MC perdendo duas vezes na primeira fase conta um ponto só', () => {
+  const resultado = calcularPontuacao({
+    lados: [
+      { id: 'A', integrantes: ['mc1'] },
+      { id: 'B', integrantes: ['mc1'] },
+      { id: 'C', integrantes: ['mc2'] },
+      { id: 'D', integrantes: ['mc3'] }
+    ],
+    confrontos: [
+      { fase: 'primeira', lados: ['A', 'C'], vencedor: 'C', placar: { C: 2, A: 0 }, rounds: 3 },
+      { fase: 'primeira', lados: ['B', 'D'], vencedor: 'D', placar: { D: 2, B: 0 }, rounds: 3 },
+      { fase: 'final', lados: ['C', 'D'], vencedor: 'C', placar: { C: 2, D: 0 }, rounds: 3 }
+    ],
+    regras: {
+      pontosPorFase: { primeira: 1, vice: 3, campeao: 5 },
+      pontosTwolala: 1,
+      desempate: ['pontos', 'twolalas', 'titulos', 'vices', 'participacoes']
+    }
+  });
+
+  const doMc1 = resultado.ranking.filter((linha) => linha.mcId === 'mc1');
+  assert.equal(doMc1.length, 1);
+  assert.equal(doMc1[0].pontos, 1);
+  assert.equal(doMc1[0].twolalas, 0);
+  assert.equal(doMc1[0].participacoes, 1);
+  assert.equal(doMc1[0].faseParou, 'primeira');
 });

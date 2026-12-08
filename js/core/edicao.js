@@ -157,8 +157,6 @@ export function validarParticipantes(lados = [], { tamanhoLado } = {}) {
     return erros;
   }
 
-  const mcParaLado = new Map();
-
   lista.forEach((lado, indice) => {
     const nome = normalizarTexto(lado?.nome);
     if (nome && (nome.length < LIMITES_EDICAO.nomeMcMin || nome.length > LIMITES_EDICAO.nomeMcMax)) {
@@ -186,12 +184,6 @@ export function validarParticipantes(lados = [], { tamanhoLado } = {}) {
         erros[`lado_${indice}_integrantes`] = 'Há MC repetido no mesmo lado.';
       }
       vistos.add(id);
-
-      const ladoAnterior = mcParaLado.get(id);
-      if (ladoAnterior != null && ladoAnterior !== indice) {
-        erros[`lado_${indice}_integrantes`] = 'O mesmo MC não pode estar em dois lados.';
-      }
-      mcParaLado.set(id, indice);
     }
   });
 

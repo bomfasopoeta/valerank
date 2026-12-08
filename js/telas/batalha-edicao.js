@@ -759,13 +759,7 @@ function chaveDosIntegrantes(integrantes = []) {
   return [...integrantes].map(String).sort().join('|');
 }
 
-function obterOuCriarLado({ lados, integrantes }) {
-  const chave = chaveDosIntegrantes(integrantes);
-  const existente = lados.find(
-    (lado) => chaveDosIntegrantes(lado.integrantes ?? []) === chave
-  );
-  if (existente) return existente;
-
+function criarLado({ lados, integrantes }) {
   const lado = {
     id: crypto.randomUUID(),
     nome: null,
@@ -831,44 +825,72 @@ async function resolverMcs(nomes) {
   return ids;
 }
 
+function origensDoConfronto(confronto) {
+  return Array.isArray(confronto.origem)
+    ? confronto.origem
+    : (confronto.fase === 'pre' || confronto.fase === 'primeira'
+      ? (confronto.repescagem ? ['repescagem', 'repescagem'] : ['livre', 'livre'])
+      : ['vencedor', 'vencedor']);
+}
+
 async function preencherSlots(form, confrontos, edicao) {
   const tamanhoLado = Number(edicao.tamanho_lado) || 1;
+  const entradas = [];
 
   for (const confronto of confrontos) {
-    const origens = Array.isArray(confronto.origem)
-      ? confronto.origem
-      : (confronto.fase === 'pre' || confronto.fase === 'primeira'
-        ? (confronto.repescagem ? ['repescagem', 'repescagem'] : ['livre', 'livre'])
-        : ['vencedor', 'vencedor']);
-
+    const origens = origensDoConfronto(confronto);
     for (let indice = 0; indice < 2; indice += 1) {
       const origem = origens[indice] ?? 'livre';
-
       if (origem !== 'livre' && origem !== 'repescagem') continue;
-
-      const nomes = [];
-      for (let mcIndice = 0; mcIndice < tamanhoLado; mcIndice += 1) {
-        const input = form.querySelector(
-          `[data-mc-slot="${confronto.id}:${indice}:${mcIndice}"]`
-        );
-        nomes.push(input?.value.trim() ?? '');
-      }
-
-      if (nomes.every((nome) => !nome)) {
-        confronto.lados[indice] = null;
-        continue;
-      }
-
-      if (nomes.some((nome) => !nome)) {
-        throw new Error(
-          `Preencha os ${tamanhoLado} MCs do lado ${indice + 1} do confronto ${confronto.ordem}.`
-        );
-      }
-
-      const integrantes = await resolverMcs(nomes);
-      const lado = obterOuCriarLado({ lados: atual.lados, integrantes });
-      confronto.lados[indice] = lado.id;
+      entradas.push({ confronto, indice });
     }
+  }
+
+  // Dados antigos podiam reaproveitar o mesmo lado quando o MC era repetido.
+  // Conta as ocorrências para separar cada aparição em um lado próprio.
+  const ocorrencias = new Map();
+  for (const { confronto, indice } of entradas) {
+    const ladoId = confronto.lados?.[indice];
+    if (!ladoId) continue;
+    ocorrencias.set(ladoId, (ocorrencias.get(ladoId) ?? 0) + 1);
+  }
+
+  const usados = new Set();
+
+  for (const { confronto, indice } of entradas) {
+    const nomes = [];
+    for (let mcIndice = 0; mcIndice < tamanhoLado; mcIndice += 1) {
+      const input = form.querySelector(
+        `[data-mc-slot="${confronto.id}:${indice}:${mcIndice}"]`
+      );
+      nomes.push(input?.value.trim() ?? '');
+    }
+
+    if (nomes.every((nome) => !nome)) {
+      confronto.lados[indice] = null;
+      continue;
+    }
+
+    if (nomes.some((nome) => !nome)) {
+      throw new Error(
+        `Preencha os ${tamanhoLado} MCs do lado ${indice + 1} do confronto ${confronto.ordem}.`
+      );
+    }
+
+    const integrantes = await resolverMcs(nomes);
+    const atualId = confronto.lados?.[indice];
+    const ladoAtual = atual.lados.find((lado) => lado.id === atualId);
+    const mesmoConteudo = ladoAtual
+      && chaveDosIntegrantes(ladoAtual.integrantes ?? []) === chaveDosIntegrantes(integrantes);
+    const repetido = Boolean(atualId && (ocorrencias.get(atualId) ?? 0) > 1);
+    const podeReaproveitar = mesmoConteudo && !(repetido && usados.has(atualId));
+
+    const lado = podeReaproveitar
+      ? ladoAtual
+      : criarLado({ lados: atual.lados, integrantes });
+
+    usados.add(lado.id);
+    confronto.lados[indice] = lado.id;
   }
 }
 

@@ -14,6 +14,18 @@ Rode **um arquivo por vez**, nesta ordem, no **SQL Editor** do Supabase
 | 7 | `99_admin_inicial.sql` | Torna a sua conta administradora. | Troque `COLOQUE-O-EMAIL-AQUI` pelo seu e-mail antes de rodar; o resultado lista os administradores. |
 | 8 | `99_senha_provisoria.sql` | Define uma senha provisória para alguém (sem e-mail). | Troque `COLOQUE-O-EMAIL-AQUI` e `TROQUE` antes de rodar; use só quando alguém pedir. |
 
+## Etapa 6 — edições e confrontos
+
+Depois do `06_regras_temporadas.sql`, rode nesta ordem:
+
+| Ordem | Arquivo | O que faz | Como conferir |
+|---|---|---|---|
+| 7 | `07_edicoes_confrontos.sql` | Cria `mcs`, `edicoes`, `edicao_fases`, `edicao_lados`, `edicao_lado_mcs` e `confrontos`, com RLS, auditoria e as RPCs `salvar_mc`, `salvar_edicao`, `publicar_edicao` e `excluir_edicao`. | O select final mostra as 10 colunas `true`. |
+| 8 | `08_mc_repetido_edicao.sql` | Remove a trava que impedia o mesmo MC em dois lados e recria `salvar_edicao` sem essa checagem. | O select final mostra `constraint_removida = true` e `salvar_edicao = true`. |
+
+O `08` é seguro para rodar mais de uma vez. Ele não apaga dados: só remove a
+constraint `edicao_lado_mcs_mc_unico` e atualiza a função `salvar_edicao`.
+
 ## Antes de rodar
 
 1. Confirme no painel do Supabase que a confirmação de e-mail está **desativada**
