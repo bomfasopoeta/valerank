@@ -204,6 +204,7 @@
 - [x] Publicar a etapa 4 no GitHub Pages em 08/12/2026, depois do “ok” de Arthur.
 - [ ] Publicar a etapa 5 depois do “ok” de Arthur (o motor não muda nenhuma tela).
 - [ ] Integrar o motor ao registro de edição na etapa 6.
+- [ ] Etapa 6: decidir como pontuar edições com menos de 8 lados; o motor gera 2, 3 e 4 lados, mas as regras da batalha só têm valores para 8 e 16.
 
 ## Decisões já tomadas (não perguntar de novo)
 
