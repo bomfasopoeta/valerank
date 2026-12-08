@@ -54,10 +54,12 @@
 }
 
 .hero__titulo .gradiente {
+  padding-right: 0.08em;
   background: var(--gradiente);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+  letter-spacing: -0.015em;
 }
 
 .hero__descricao {
@@ -93,7 +95,7 @@
 
 .hero__brilho {
   position: absolute;
-  inset: -18% -12%;
+  inset: -18% 0;
   z-index: -1;
   border-radius: 50%;
   background:
@@ -161,26 +163,28 @@
 }
 
 .faixa__interno {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem 2rem;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: start;
+  gap: 0.65rem 1.75rem;
   padding-block: 0.9rem;
 }
 
 .faixa__item {
   display: inline-flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 0.5rem;
   color: var(--texto-fraco);
   font-size: 0.8rem;
   font-weight: 650;
+  line-height: 1.45;
 }
 
 .faixa__ponto {
+  flex: 0 0 auto;
   width: 6px;
   height: 6px;
+  margin-top: 0.45em;
   border-radius: 50%;
   background: var(--verde);
   box-shadow: 0 0 12px var(--verde);
@@ -415,6 +419,11 @@
 
   .chamada .botao {
     width: 100%;
+  }
+
+  .faixa__interno {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem 1rem;
   }
 }
 
