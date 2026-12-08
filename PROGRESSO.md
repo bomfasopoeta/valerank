@@ -85,12 +85,15 @@
 - Painel do administrador em 1296px: lista de 1180px, sem rolagem horizontal.
 - Diagnóstico em 07/12/2026: o cadastro criou a conta no Auth, mas o script `02_perfis_papeis.sql` não chegou aos grants, às políticas e às RPCs. O app mostrou “Perfil não encontrado” porque `authenticated` não tinha `SELECT` em `public.perfis`. O `99_admin_inicial.sql` também falhou porque a troca global do e-mail de exemplo trocou a comparação do próprio guarda.
 - Correções aplicadas: o script 02 agora cria RLS, grants, políticas, RPCs e o preenchimento de perfis antes do trigger de `auth.users`; o trigger antigo é removido com `DROP FUNCTION ... CASCADE` (o `DROP TRIGGER` direto exige ser dono de `auth.users`); os scripts 99 usam `COLOQUE-O-EMAIL-AQUI` e `TROQUE` com validação por formato/tamanho, sem comparar o valor com ele mesmo.
-- Ainda não testado: cadastro real, login, aprovação, troca de senha e painel do admin. A tabela `public.perfis` existe, mas o script 02 precisa ser rodado de novo depois das correções.
+- Novo diagnóstico em 07/12/2026 depois de rodar o 02 corrigido: RLS, grants, políticas, backfill e trigger funcionaram. A conta fictícia lê o próprio perfil (`200`, papel `pendente`) e o backfill preencheu a conta antiga. O SQL Editor mostrou “Success. No rows returned”, provavelmente por exibir só a última instrução.
+- Ainda faltavam as três RPCs: `PGRST202` na API e `42883` na consulta de conferência. Criei o `sql/03_funcoes_admin.sql` isolado, com pré-requisito verificado, `security definer`, grants e um select final de conferência.
+- Ainda não testado: cadastro real, login, aprovação, troca de senha e painel do admin.
 
 ## Pendente
 
-- [ ] Arthur rodar de novo o `sql/02_perfis_papeis.sql` corrigido e conferir o resultado `papel | contas`.
-- [ ] Arthur rodar `sql/99_admin_inicial.sql` com `COLOQUE-O-EMAIL-AQUI` trocado pelo e-mail dele.
+- [ ] Arthur rodar o `sql/03_funcoes_admin.sql` inteiro e conferir o select final com as três funções e `authenticated_pode_executar = true`.
+- [ ] Arthur rodar `notify pgrst, 'reload schema';` e esperar uns 10 segundos.
+- [ ] Arthur rodar `sql/99_admin_inicial.sql` com `COLOQUE-O-EMAIL-AQUI` trocado pelo e-mail dele e clicar em “Verificar de novo”.
 - [ ] Testar no navegador: cadastro → pendente → aprovação → login de organizador.
 - [ ] Testar troca de senha e senha provisória.
 - [ ] Rodar os testes de permissão com contas fictícias (tentar acessar o banco direto, sem interface).

@@ -52,9 +52,10 @@ docs/               plano, batalhas fictícias e documentação
 Rode os arquivos de `sql/` **um por vez**, nesta ordem, no SQL Editor do Supabase:
 
 1. `01_utilidades.sql` — schema `private`, auditoria e carimbo de atualização.
-2. `02_perfis_papeis.sql` — tabela `perfis`, trigger de cadastro, RLS e funções de aprovar/recusar/revogar.
-3. `99_admin_inicial.sql` — troca o e-mail de exemplo pelo seu e libera a primeira conta como administradora.
-4. `99_senha_provisoria.sql` — só quando alguém pedir senha provisória; troque o e-mail e a senha antes de rodar.
+2. `02_perfis_papeis.sql` — tabela `perfis`, RLS, trigger de cadastro e preenchimento dos perfis que já existiam.
+3. `03_funcoes_admin.sql` — funções de aprovar, recusar e revogar organizador (só admin).
+4. `99_admin_inicial.sql` — troca o e-mail de exemplo pelo seu e libera a primeira conta como administradora.
+5. `99_senha_provisoria.sql` — só quando alguém pedir senha provisória; troque o e-mail e a senha antes de rodar.
 
 O passo a passo e a conferência estão em [`sql/README.md`](sql/README.md).
 
@@ -71,7 +72,7 @@ O papel fica em `public.perfis.papel`, nunca em `user_metadata`. Ninguém altera
 
 ### Primeiro administrador
 
-1. Rode `sql/01_utilidades.sql` e `sql/02_perfis_papeis.sql` na ordem.
+1. Rode `sql/01_utilidades.sql`, `sql/02_perfis_papeis.sql` e `sql/03_funcoes_admin.sql` na ordem.
 2. Crie sua conta pelo site em `#/cadastro`. O trigger do script 02 gera o perfil.
 3. Abra `sql/99_admin_inicial.sql`, troque o e-mail de exemplo pelo seu e rode no SQL Editor.
 4. Saia e entre de novo. O cabeçalho passa a mostrar **Admin**.
