@@ -4,7 +4,7 @@
 
 - **Etapa 2 — Base do front-end, visual e conexão com o Supabase:** concluída e publicada em 07/12/2026 em `https://bomfasopoeta.github.io/valerank/`.
 - **Etapa 3 — Login, liberação, permissões e painel do administrador:** concluída, testada no banco real e publicada em 08/12/2026 na mesma URL. Scripts SQL rodados; contas fictícias removidas; site publicado validado por Arthur.
-- **Etapa 4 — Batalhas, foto, regras, temporadas e equipe:** em andamento. Os scripts `sql/05_batalhas_equipe.sql` e `sql/06_regras_temporadas.sql` foram executados e conferidos no Supabase. As telas foram construídas e testadas localmente. O teste real de Arthur passou em criar batalha, foto, regras, temporadas, equipe, aprovação, transferência, desativar/reativar, excluir e restaurar. Falta publicar. Modo de pontuação: **somente colocação final**.
+- **Etapa 4 — Batalhas, foto, regras, temporadas e equipe:** concluída, testada no banco real e publicada em 08/12/2026 na mesma URL. Os scripts `sql/05_batalhas_equipe.sql` e `sql/06_regras_temporadas.sql` foram executados e conferidos no Supabase. Todas as telas e fluxos foram testados por Arthur, incluindo excluir e restaurar. Modo de pontuação: **somente colocação final**.
 - Etapas 5 a 9: não iniciadas.
 
 ## Feito
@@ -101,7 +101,7 @@
 - Publicação em 08/12/2026: push para `main` (commit `8acf949`); o site em `https://bomfasopoeta.github.io/valerank/` já serve a etapa 3. Conferido no navegador: `#/entrar` e `#/cadastro` renderizam, um login inválido chega ao Supabase e mostra “E-mail ou senha incorretos”, sem erro de CSP.
 - Nenhuma pendência da etapa 3. Arthur validou o site publicado em 08/12/2026.
 
-### Etapa 4 (em andamento)
+### Etapa 4 (concluída em 08/12/2026)
 
 - [x] Corte revisado com Arthur: batalha com nome, cidade, endereço, dia (ou "sem dia fixo"), frequência e foto; checklist só com foto e pontos; regras só para chaves de 8 e 16; sem rounds, formato, WO ou bônus de participação nas regras da batalha; sem MC nesta etapa.
 - [x] `sql/05_batalhas_equipe.sql` escrito: tabelas `batalhas` e `batalha_coorganizadores`, RLS, bucket público `batalhas` (JPEG/PNG/WebP até 2 MB, upload só pela equipe), RPCs e substituição de `revogar_organizador`.
@@ -165,6 +165,13 @@
 - A exclusão grava apenas `excluida_em`; a coluna `ativa` permanece `true` de propósito. A interface e a RLS tratam `excluida_em` como exclusão, então a batalha deve aparecer como “Excluída” depois do reteste.
 - Reteste em 08/12/2026: excluir e restaurar funcionaram na conta real. A batalha excluída apareceu como “Excluída” e voltou ao painel ao ser restaurada. Arthur autorizou prosseguir com a publicação.
 
+### Publicação da etapa 4 (08/12/2026)
+
+- Push para `main` de `c38091f` até `a8f9fd2`; o GitHub Pages passou a servir a etapa 4 em `https://bomfasopoeta.github.io/valerank/`.
+- Conferido no site publicado: a página inicial carrega sem erros no console e sem rolagem horizontal; `js/telas/batalha.js` publicado contém a correção do botão antes do diálogo.
+- Foto real da batalha de teste: leitura pública respondeu `200`, `image/png`, com 28 KB.
+- Ainda falta apenas Arthur conferir a versão publicada no celular.
+
 ## Pendente
 
 - [x] Arthur testar **Revogar** e **Liberar** na conta “Teste Diagnostico”.
@@ -175,8 +182,8 @@
 - [x] Publicar a etapa 3 no GitHub Pages em 08/12/2026.
 - [x] Arthur testou a etapa 4 com a conta dele: criar batalha, enviar foto, salvar regras, criar temporada, adicionar co-organizador, aprovar conta, transferir responsabilidade e desativar/reativar.
 - [x] Retestar excluir e restaurar depois da correção do handler: passou em 08/12/2026.
-- [ ] Conferir o upload e a leitura real da foto no bucket `batalhas` com uma conta de equipe.
-- [ ] Publicar a etapa 4 no GitHub Pages somente depois do “ok” de Arthur.
+- [x] Conferir o upload e a leitura real da foto no bucket `batalhas` com uma conta de equipe: foto pública respondeu `200` com `image/png`.
+- [x] Publicar a etapa 4 no GitHub Pages em 08/12/2026, depois do “ok” de Arthur.
 
 ## Decisões já tomadas (não perguntar de novo)
 
@@ -218,6 +225,5 @@
 
 ## Próximo passo
 
-1. Publicar a etapa 4 no GitHub Pages, autorizado por Arthur em 08/12/2026.
-2. Conferir a versão publicada no celular e no computador.
-3. Iniciar a etapa 5 (motor de pontuação e chaveamento), listando o plano antes de implementar.
+1. Arthur conferir a etapa 4 publicada no celular e no computador.
+2. Iniciar a etapa 5 (motor de pontuação e chaveamento), listando o plano antes de implementar.
