@@ -2,7 +2,7 @@
 
 ## Estado atual
 
-- **Etapa 2 — Base do front-end, visual e conexão com o Supabase:** concluída localmente em 07/12/2026, aguardando o "ok" de Arthur para publicar no GitHub Pages.
+- **Etapa 2 — Base do front-end, visual e conexão com o Supabase:** concluída e publicada em 07/12/2026 em `https://bomfasopoeta.github.io/valerank/`.
 - Etapas 3 a 9: não iniciadas.
 
 ## Feito
@@ -41,8 +41,8 @@
 
 ## Pendente
 
-- [ ] Arthur dar o "ok" para enviar ao GitHub.
-- [ ] Publicar no GitHub Pages e testar no celular de Arthur.
+- [ ] Arthur testar no celular e aprovar o visual publicado.
+- [ ] Iniciar a etapa 3 (login, liberação, permissões e painel do administrador).
 
 ## Decisões já tomadas (não perguntar de novo)
 
@@ -67,7 +67,5 @@
 
 ## Próximo passo
 
-1. Arthur dá o "ok" para publicar.
-2. Enviar a `main` ao GitHub e ativar o GitHub Pages (branch `main`, raiz).
-3. Abrir `https://bomfasopoeta.github.io/valerank/` no celular de Arthur.
-4. Iniciar a etapa 3: login, cadastro, liberação manual, permissões, painel do administrador e primeiros scripts SQL.
+1. Arthur abre `https://bomfasopoeta.github.io/valerank/` no celular e aprova o visual.
+2. Iniciar a etapa 3: login, cadastro, liberação manual, permissões, painel do administrador e primeiros scripts SQL.

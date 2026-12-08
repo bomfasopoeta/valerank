@@ -2,7 +2,7 @@
 
 Ranking, chaveamento e histórico de batalhas de rima. O organizador registra as edições e o sistema calcula pontos, twolalas e títulos.
 
-**Status:** etapa 2 — base do front-end, visual e conexão com o Supabase. As telas de login, painel e páginas públicas ainda são placeholders e serão implementadas nas próximas etapas.
+**Status:** etapa 2 publicada em `https://bomfasopoeta.github.io/valerank/`. As telas de login, painel e páginas públicas ainda são placeholders e serão implementadas nas próximas etapas.
 
 ## Como rodar localmente
 
