@@ -1,29 +1,33 @@
-import { sair } from '../auth.js';
-import { navegar } from '../router.js';
-import { toast } from './componentes.js';
+import { obterEstado } from '../estado.js';
+import { ligarSair } from './acoes-conta.js';
 
-export function atualizarTopo(sessao) {
+export function atualizarTopo(estado = obterEstado()) {
   const acoes = document.querySelector('#topo-acoes');
   if (!acoes) return;
+
+  const { sessao, perfil, erroPerfil } = estado;
 
   if (!sessao) {
     acoes.innerHTML = '<a class="botao botao--fantasma botao--pequeno" href="#/entrar">Entrar</a>';
     return;
   }
 
+  let link = '<a class="botao botao--fantasma botao--pequeno" href="#/conta">Conta</a>';
+
+  if (erroPerfil || !perfil) {
+    link = '<a class="botao botao--fantasma botao--pequeno" href="#/perfil-indisponivel">Perfil</a>';
+  } else if (perfil.papel === 'pendente') {
+    link = '<a class="botao botao--fantasma botao--pequeno" href="#/aguardando">Aguardando</a>';
+  } else if (perfil.papel === 'organizador') {
+    link = '<a class="botao botao--fantasma botao--pequeno" href="#/painel">Painel</a>';
+  } else if (perfil.papel === 'admin') {
+    link = '<a class="botao botao--fantasma botao--pequeno" href="#/admin">Admin</a>';
+  }
+
   acoes.innerHTML = `
-    <a class="botao botao--fantasma botao--pequeno" href="#/painel">Painel</a>
+    ${link}
     <button class="botao botao--texto botao--pequeno" type="button" data-acao="sair">Sair</button>
   `;
 
-  acoes.querySelector('[data-acao="sair"]')?.addEventListener('click', async () => {
-    try {
-      await sair();
-      toast('Você saiu da conta.', 'sucesso');
-      navegar('/');
-    } catch (erro) {
-      console.error('[ValeRANK] Falha ao sair.', erro);
-      toast('Não foi possível sair agora. Tente de novo.', 'erro');
-    }
-  });
+  ligarSair(acoes);
 }

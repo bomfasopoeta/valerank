@@ -3,7 +3,8 @@
 ## Estado atual
 
 - **Etapa 2 — Base do front-end, visual e conexão com o Supabase:** concluída e publicada em 07/12/2026 em `https://bomfasopoeta.github.io/valerank/`.
-- Etapas 3 a 9: não iniciadas.
+- **Etapa 3 — Login, liberação, permissões e painel do administrador:** implementada localmente em 07/12/2026. Falta rodar os scripts SQL no Supabase, testar os fluxos com contas reais e passar os testes de permissão. Nada foi publicado ainda.
+- Etapas 4 a 9: não iniciadas.
 
 ## Feito
 
@@ -41,6 +42,24 @@
 - [x] Entrelinha reforçada para 1.12 para funcionar também com a fonte do celular (Roboto/SF Pro), não só na fonte do Windows.
 - [x] Links de CSS com versão (`?v=20261207b`) para furar o cache de 10 minutos do GitHub Pages.
 
+### Etapa 3 (em andamento)
+
+- [x] `sql/01_utilidades.sql`: schema `private`, tabela `auditoria` e função de carimbo `atualizado_em`.
+- [x] `sql/02_perfis_papeis.sql`: tabela `perfis`, trigger `ao_criar_usuario`, RLS (próprio perfil + admin) e funções `aprovar_organizador`, `recusar_organizador` e `revogar_organizador`.
+- [x] `sql/99_admin_inicial.sql`: promove a primeira conta a administradora pelo e-mail, com proteção contra o e-mail de exemplo.
+- [x] `sql/99_senha_provisoria.sql`: define senha provisória via `extensions.crypt`, sem e-mail.
+- [x] `sql/README.md`: ordem de execução, conferência, papéis e reversão.
+- [x] `js/core/validacao-auth.js`: validação de nome, e-mail, batalha, senha e confirmação; tradução dos erros do Supabase.
+- [x] `js/estado.js`: sessão, perfil e papel em um só lugar, com assinatura para o cabeçalho.
+- [x] `js/auth.js`: entrar, cadastrar, conferir senha atual, trocar senha, sair e observar sessão.
+- [x] `js/guards.js`: decisão de acesso por papel, destino seguro e caminho inicial.
+- [x] `js/router.js`: suporte a rotas protegidas e `recarregarRota()`.
+- [x] `js/ui/layout.js`: cabeçalho por papel (Aguardando, Conta, Painel ou Admin) e sair.
+- [x] Telas: entrar, cadastro, senha esquecida, aguardando, sem acesso, perfil indisponível, trocar senha, conta, painel e admin.
+- [x] Painel do administrador: abas Pendentes e Usuários, busca por nome/e-mail, aprovar, recusar, liberar e revogar com confirmação.
+- [x] CSS de formulários, perfil, painel, diálogo e botão de perigo; versão dos CSS atualizada para `?v=20261207c`.
+- [x] 46 testes em `node --test`: validação, guards, formatação, resumo de perfil, HTML do admin e testes anteriores.
+
 ## Verificações feitas na etapa 2
 
 - Supabase ativo: `GET /auth/v1/health` responde 200.
@@ -50,10 +69,30 @@
 - Layout em 360px: sem rolagem horizontal; botões com pelo menos 44px de altura.
 - Nenhum caminho absoluto (`/css`, `/js`) que quebre no subdiretório `/valerank/`.
 
+## Verificações feitas na etapa 3
+
+- `node --test`: 46 testes passando (config, roteador, escape, validação, guards, formato, perfil e HTML do admin).
+- Telas de entrar, cadastro e senha esquecida em 360px: sem rolagem horizontal, campos com 52px e botões com pelo menos 44px.
+- Tela de entrar em 1296px: cartão de 480px centralizado, sem rolagem horizontal.
+- Guards testados no navegador sem sessão: `#/admin`, `#/conta`, `#/aguardando` e `#/painel` redirecionam para `#/entrar?destino=...`.
+- Formulário vazio mostra erros por campo e foca o primeiro campo inválido.
+- E-mail inválido mostra mensagem específica; troca de erro de campo por erro geral limpa o anterior.
+- “Mostrar senhas” alterna todos os campos de senha do formulário.
+- Login com credenciais inexistentes mostra “E-mail ou senha incorretos” e reabilita o botão.
+- Cadastro com senha curta e confirmação diferente mostra os dois erros.
+- Painel do administrador testado com dados fictícios em `tmp/previa-admin.html` (arquivo fora do Git): abas Pendentes (2) e Usuários (3), busca por nome/e-mail (inclusive sem acento), estado de “nenhum encontrado” e botões de 44px em 360px.
+- Diálogo de confirmação testado no navegador: abre com foco em Cancelar, confirma, fecha com Escape e remove o elemento do DOM.
+- Painel do administrador em 1296px: lista de 1180px, sem rolagem horizontal.
+- Ainda não testado: cadastro real, login, aprovação, troca de senha e painel do admin. A tabela `public.perfis` ainda não existe no Supabase (`PGRST205`), então esses fluxos dependem dos scripts SQL.
+
 ## Pendente
 
-- [ ] Arthur testar no celular e aprovar o visual publicado.
-- [ ] Iniciar a etapa 3 (login, liberação, permissões e painel do administrador).
+- [ ] Arthur rodar `sql/01_utilidades.sql` e `sql/02_perfis_papeis.sql` no SQL Editor do Supabase.
+- [ ] Arthur criar a própria conta em `#/cadastro` e rodar `sql/99_admin_inicial.sql` com o e-mail dele.
+- [ ] Testar no navegador: cadastro → pendente → aprovação → login de organizador.
+- [ ] Testar troca de senha e senha provisória.
+- [ ] Rodar os testes de permissão com contas fictícias (tentar acessar o banco direto, sem interface).
+- [ ] Publicar a etapa 3 só depois do "ok" de Arthur.
 
 ## Decisões já tomadas (não perguntar de novo)
 
@@ -61,6 +100,11 @@
 - Login por e-mail e senha, confirmação de e-mail desativada; liberação manual pelo administrador.
 - Sem SMTP, sem login social e sem fluxo de "esqueci a senha" por e-mail.
 - Chave publicável no front-end; chave secreta nunca.
+- Senha com pelo menos 8 e no máximo 72 caracteres.
+- O papel fica em `public.perfis.papel`, nunca em `user_metadata`; só RPC de admin ou SQL Editor alteram.
+- Aprovar organizador aceita conta `pendente` ou `publico`, para permitir liberar de novo quem foi recusado ou revogado.
+- Painel do administrador da etapa 3 cobre pendentes e usuários; batalhas e backup ficam para etapas seguintes.
+- Não há tela para promover administrador: a primeira conta é promovida por `sql/99_admin_inicial.sql`.
 - Nada vira saldo inicial: importação é só base e registro.
 - Evento sem número conta como título, com número opcional e nome/tipo do evento.
 - `/` não recebe tratamento especial no histórico de títulos.
@@ -78,5 +122,8 @@
 
 ## Próximo passo
 
-1. Arthur abre `https://bomfasopoeta.github.io/valerank/` no celular e aprova o visual.
-2. Iniciar a etapa 3: login, cadastro, liberação manual, permissões, painel do administrador e primeiros scripts SQL.
+1. Arthur roda, nesta ordem, `sql/01_utilidades.sql` e `sql/02_perfis_papeis.sql` no SQL Editor do Supabase.
+2. Arthur cria a conta dele em `#/cadastro` e roda `sql/99_admin_inicial.sql` com o e-mail dele.
+3. Testar o fluxo completo no navegador: cadastro, tela de aguardando, aprovação, login de organizador, painel do administrador e troca de senha.
+4. Criar contas fictícias e rodar os testes de permissão direto no banco.
+5. Com tudo passando, pedir o "ok" de Arthur e publicar a etapa 3.

@@ -2,9 +2,10 @@ const rotas = [];
 let renderizarAtual = null;
 let containerAtual = null;
 let telaNaoEncontrada = null;
+let verificarAcesso = null;
 
-export function registrarRota(padrao, tela) {
-  rotas.push({ padrao, tela });
+export function registrarRota(padrao, tela, opcoes = {}) {
+  rotas.push({ padrao, tela, acesso: opcoes.acesso || 'publico' });
 }
 
 export function navegar(caminho) {
@@ -61,6 +62,21 @@ async function renderizar() {
   const params = encontrada?.params ?? {};
 
   try {
+    if (encontrada?.rota.acesso && encontrada.rota.acesso !== 'publico' && verificarAcesso) {
+      const consulta = query.toString();
+      const caminhoCompleto = consulta ? `${caminho}?${consulta}` : caminho;
+      const destino = await verificarAcesso(encontrada.rota.acesso, {
+        caminho: caminhoCompleto,
+        params,
+        query
+      });
+
+      if (destino && destino !== caminhoCompleto) {
+        navegar(destino);
+        return;
+      }
+    }
+
     const html = await tela.render({ params, query, caminho });
     containerAtual.innerHTML = html;
     tela.montar?.(containerAtual, { params, query, caminho });
@@ -88,10 +104,16 @@ async function renderizar() {
   }
 }
 
-export function iniciarRouter({ container, aoNaoEncontrar }) {
+export function iniciarRouter({ container, aoNaoEncontrar, verificarAcesso: verificador }) {
   containerAtual = container;
   telaNaoEncontrada = aoNaoEncontrar;
+  verificarAcesso = verificador ?? null;
   renderizarAtual = renderizar;
   window.addEventListener('hashchange', renderizar);
   renderizar();
+}
+
+export function recarregarRota() {
+  if (renderizarAtual) return renderizarAtual();
+  return Promise.resolve();
 }

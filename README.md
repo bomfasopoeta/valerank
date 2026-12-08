@@ -2,7 +2,7 @@
 
 Ranking, chaveamento e histórico de batalhas de rima. O organizador registra as edições e o sistema calcula pontos, twolalas e títulos.
 
-**Status:** etapa 2 publicada em `https://bomfasopoeta.github.io/valerank/`. As telas de login, painel e páginas públicas ainda são placeholders e serão implementadas nas próximas etapas.
+**Status:** etapa 2 publicada em `https://bomfasopoeta.github.io/valerank/`. A etapa 3 (login, cadastro, liberação manual, permissões e painel do administrador) está implementada localmente, aguardando a execução dos scripts SQL e os testes de permissão.
 
 ## Como rodar localmente
 
@@ -28,12 +28,15 @@ css/                tokens, base, componentes e telas
 js/
   config.js         URL e chave publicável do Supabase
   supabase.js       cliente Supabase (CDN com versão fixa)
-  router.js         rotas por hash
-  auth.js           sessão do usuário
-  ui/               componentes e layout
+  router.js         rotas por hash, com proteção por papel
+  guards.js         regras de acesso por papel
+  estado.js         sessão, perfil e papel em um só lugar
+  auth.js           login, cadastro, senha e sessão
+  core/             validação, formatação e erros
+  ui/               componentes, formulário, diálogo e layout
   telas/            telas da aplicação
-sql/                scripts do banco (a partir da etapa 3)
-tests/              testes automatizados (a partir da etapa 5)
+sql/                scripts do banco (etapa 3 em diante)
+tests/              testes automatizados
 docs/               plano, batalhas fictícias e documentação
 ```
 
@@ -43,6 +46,39 @@ docs/               plano, batalhas fictícias e documentação
 - A chave publicável pode ficar no front-end; a chave secreta (`sb_secret_...` ou `service_role`) **nunca** deve ser usada ou gravada.
 - O projeto está em `https://yqsqllbhtyuasjnbealq.supabase.co`.
 - A confirmação de e-mail está desativada; a liberação de organizador é manual pelo administrador.
+
+### Banco da etapa 3
+
+Rode os arquivos de `sql/` **um por vez**, nesta ordem, no SQL Editor do Supabase:
+
+1. `01_utilidades.sql` — schema `private`, auditoria e carimbo de atualização.
+2. `02_perfis_papeis.sql` — tabela `perfis`, trigger de cadastro, RLS e funções de aprovar/recusar/revogar.
+3. `99_admin_inicial.sql` — troca o e-mail de exemplo pelo seu e libera a primeira conta como administradora.
+4. `99_senha_provisoria.sql` — só quando alguém pedir senha provisória; troque o e-mail e a senha antes de rodar.
+
+O passo a passo e a conferência estão em [`sql/README.md`](sql/README.md).
+
+### Papéis
+
+| Papel | O que pode fazer |
+|---|---|
+| `pendente` | Entrou, mas ainda não foi liberado. Vê a tela de aguardando. |
+| `publico` | Conta sem permissão de organizar. Vê o site e o próprio perfil. |
+| `organizador` | Pode criar e gerir batalhas (a partir da etapa 4). |
+| `admin` | Vê todos os perfis, aprova, recusa e revoga organizadores. |
+
+O papel fica em `public.perfis.papel`, nunca em `user_metadata`. Ninguém altera o próprio papel pelo site: só as funções de administrador ou o SQL Editor mudam esse campo.
+
+### Primeiro administrador
+
+1. Rode `sql/01_utilidades.sql` e `sql/02_perfis_papeis.sql` na ordem.
+2. Crie sua conta pelo site em `#/cadastro`. O trigger do script 02 gera o perfil.
+3. Abra `sql/99_admin_inicial.sql`, troque o e-mail de exemplo pelo seu e rode no SQL Editor.
+4. Saia e entre de novo. O cabeçalho passa a mostrar **Admin**.
+
+### Senha provisória
+
+O ValeRANK não envia e-mail de recuperação. Quando alguém pedir, troque o e-mail e a senha em `sql/99_senha_provisoria.sql` e rode no SQL Editor. Entregue a senha por um canal privado e peça a troca em `#/trocar-senha`.
 
 ## Publicação
 
@@ -56,7 +92,7 @@ O envio ao GitHub só acontece com o “ok” de Arthur.
 
 ## Próximas etapas
 
-1. Etapa 3: login, cadastro, liberação, permissões e painel do administrador.
+1. Etapa 3: login, cadastro, liberação, permissões e painel do administrador — implementada; faltam os scripts SQL e os testes de permissão.
 2. Etapa 4: batalha, regras, equipe, temporadas e MCs.
 3. Etapa 5: motor de pontuação e chaveamento.
 4. Etapa 6: registro de edição.

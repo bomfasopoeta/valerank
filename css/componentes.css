@@ -416,3 +416,8 @@
   border-bottom-color: var(--amarelo);
   color: var(--amarelo);
 }
+
+.aba[aria-current="page"] {
+  border-bottom-color: var(--amarelo);
+  color: var(--amarelo);
+}

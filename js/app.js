@@ -1,5 +1,6 @@
 import { CONFIG } from './config.js';
-import { obterSessao, observarSessao } from './auth.js';
+import { decidirAcesso } from './guards.js';
+import { assinarEstado, carregarEstado, iniciarEstado, obterEstado } from './estado.js';
 import { iniciarRouter, registrarRota } from './router.js';
 import { supabase } from './supabase.js';
 import { atualizarTopo } from './ui/layout.js';
@@ -7,73 +8,30 @@ import { telaInicio } from './telas/inicio.js';
 import { telaBusca } from './telas/busca.js';
 import { telaNaoEncontrada } from './telas/nao-encontrada.js';
 import { criarTelaEmBreve } from './telas/em-breve.js';
+import { telaEntrar } from './telas/entrar.js';
+import { telaCadastro } from './telas/cadastro.js';
+import { telaSenha } from './telas/senha.js';
+import { telaAguardando } from './telas/aguardando.js';
+import { telaSemAcesso } from './telas/sem-acesso.js';
+import { telaPerfilIndisponivel } from './telas/perfil-indisponivel.js';
+import { telaTrocarSenha } from './telas/trocar-senha.js';
+import { telaConta } from './telas/conta.js';
+import { telaPainel } from './telas/painel.js';
+import { telaAdmin } from './telas/admin.js';
 
 registrarRota('/', telaInicio);
 registrarRota('/buscar', telaBusca);
 
-registrarRota('/entrar', criarTelaEmBreve({
-  titulo: 'Entrar',
-  selo: 'Etapa 3',
-  texto: 'O login com e-mail e senha será ativado na etapa 3. Enquanto isso, você pode voltar ao início e conhecer o projeto.',
-  acoes: [
-    { rotulo: 'Voltar ao início', caminho: '/', principal: true },
-    { rotulo: 'Criar conta', caminho: '/cadastro' }
-  ]
-}));
-
-registrarRota('/cadastro', criarTelaEmBreve({
-  titulo: 'Criar conta',
-  selo: 'Etapa 3',
-  texto: 'O cadastro de organizador será ativado na etapa 3, junto com a liberação manual pelo administrador.',
-  acoes: [
-    { rotulo: 'Voltar ao início', caminho: '/', principal: true }
-  ]
-}));
-
-registrarRota('/senha', criarTelaEmBreve({
-  titulo: 'Senha esquecida',
-  selo: 'Etapa 3',
-  texto: 'A orientação para recuperar a senha será ativada na etapa 3. O ValeRANK não envia e-mail; a senha provisória é definida pelo administrador.',
-  acoes: [
-    { rotulo: 'Voltar ao início', caminho: '/', principal: true }
-  ]
-}));
-
-registrarRota('/aguardando', criarTelaEmBreve({
-  titulo: 'Aguardando liberação',
-  selo: 'Etapa 3',
-  texto: 'A tela de conta pendente será ativada na etapa 3, com o botão para falar com o administrador.',
-  acoes: [
-    { rotulo: 'Voltar ao início', caminho: '/', principal: true }
-  ]
-}));
-
-registrarRota('/trocar-senha', criarTelaEmBreve({
-  titulo: 'Trocar senha',
-  selo: 'Etapa 3',
-  texto: 'A troca de senha do usuário logado será ativada na etapa 3.',
-  acoes: [
-    { rotulo: 'Voltar ao início', caminho: '/', principal: true }
-  ]
-}));
-
-registrarRota('/painel', criarTelaEmBreve({
-  titulo: 'Painel do organizador',
-  selo: 'Etapa 4',
-  texto: 'O painel do organizador será ativado na etapa 4, depois do login e das permissões da etapa 3.',
-  acoes: [
-    { rotulo: 'Voltar ao início', caminho: '/', principal: true }
-  ]
-}));
-
-registrarRota('/admin', criarTelaEmBreve({
-  titulo: 'Painel do administrador',
-  selo: 'Etapa 3',
-  texto: 'O painel do administrador será ativado na etapa 3, com pendentes, usuários e batalhas.',
-  acoes: [
-    { rotulo: 'Voltar ao início', caminho: '/', principal: true }
-  ]
-}));
+registrarRota('/entrar', telaEntrar, { acesso: 'convidado' });
+registrarRota('/cadastro', telaCadastro, { acesso: 'convidado' });
+registrarRota('/senha', telaSenha);
+registrarRota('/aguardando', telaAguardando, { acesso: 'pendente' });
+registrarRota('/sem-acesso', telaSemAcesso, { acesso: 'publico-logado' });
+registrarRota('/perfil-indisponivel', telaPerfilIndisponivel, { acesso: 'sessao' });
+registrarRota('/trocar-senha', telaTrocarSenha, { acesso: 'sessao' });
+registrarRota('/conta', telaConta, { acesso: 'sessao' });
+registrarRota('/painel', telaPainel, { acesso: 'organizador' });
+registrarRota('/admin', telaAdmin, { acesso: 'admin' });
 
 registrarRota('/batalha/:slug', criarTelaEmBreve({
   titulo: 'Página da batalha',
@@ -85,18 +43,27 @@ registrarRota('/batalha/:slug', criarTelaEmBreve({
 }));
 
 const container = document.querySelector('#conteudo');
-iniciarRouter({ container, aoNaoEncontrar: telaNaoEncontrada });
 
-atualizarTopo(null);
-obterSessao()
-  .then((sessao) => atualizarTopo(sessao))
-  .catch((erro) => {
-    console.error('[ValeRANK] Não foi possível ler a sessão.', erro);
-  });
+atualizarTopo(obterEstado());
+assinarEstado((estado) => atualizarTopo(estado));
+iniciarEstado();
 
-observarSessao((sessao) => atualizarTopo(sessao));
+iniciarRouter({
+  container,
+  aoNaoEncontrar: telaNaoEncontrada,
+  verificarAcesso: async (acesso, { caminho }) => {
+    const estado = await carregarEstado();
+    return decidirAcesso({
+      acesso,
+      sessao: estado.sessao,
+      perfil: estado.perfil,
+      temErroPerfil: Boolean(estado.erroPerfil),
+      caminho
+    });
+  }
+});
 
-// Ajuda de diagnóstico usada nos testes da etapa 2. Não expõe chave secreta.
+// Ajuda de diagnóstico usada nos testes. Não expõe chave secreta.
 window.valerankTestarConexao = async () => {
   const inicio = performance.now();
   const { data, error } = await supabase.auth.getSession();
@@ -106,5 +73,16 @@ window.valerankTestarConexao = async () => {
     temSessao: Boolean(data.session),
     ms: Math.round(performance.now() - inicio),
     erro: error?.message ?? null
+  };
+};
+
+window.valerankEstado = () => {
+  const estado = obterEstado();
+  return {
+    carregado: estado.carregado,
+    temSessao: Boolean(estado.sessao),
+    email: estado.sessao?.user?.email ?? null,
+    papel: estado.perfil?.papel ?? null,
+    erroPerfil: estado.erroPerfil?.message ?? null
   };
 };
