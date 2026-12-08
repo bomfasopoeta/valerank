@@ -85,15 +85,18 @@
 - Painel do administrador em 1296px: lista de 1180px, sem rolagem horizontal.
 - Diagnóstico em 07/12/2026: o cadastro criou a conta no Auth, mas o script `02_perfis_papeis.sql` não chegou aos grants, às políticas e às RPCs. O app mostrou “Perfil não encontrado” porque `authenticated` não tinha `SELECT` em `public.perfis`. O `99_admin_inicial.sql` também falhou porque a troca global do e-mail de exemplo trocou a comparação do próprio guarda.
 - Correções aplicadas: o script 02 agora cria RLS, grants, políticas, RPCs e o preenchimento de perfis antes do trigger de `auth.users`; o trigger antigo é removido com `DROP FUNCTION ... CASCADE` (o `DROP TRIGGER` direto exige ser dono de `auth.users`); os scripts 99 usam `COLOQUE-O-EMAIL-AQUI` e `TROQUE` com validação por formato/tamanho, sem comparar o valor com ele mesmo.
-- Novo diagnóstico em 07/12/2026 depois de rodar o 02 corrigido: RLS, grants, políticas, backfill e trigger funcionaram. A conta fictícia lê o próprio perfil (`200`, papel `pendente`) e o backfill preencheu a conta antiga. O SQL Editor mostrou “Success. No rows returned”, provavelmente por exibir só a última instrução.
+- Novo diagnóstico em 07/12/2026 depois de rodar o 02 corrigido: RLS, grant de leitura, política do próprio perfil e backfill funcionaram. A conta fictícia lê o próprio perfil (`200`, papel `pendente`) e a conta antiga ganhou perfil. O SQL Editor mostrou “Success. No rows returned”, mas as RPCs continuaram ausentes, o que é compatível com o editor não ter executado o arquivo inteiro. O trigger de cadastro ainda não foi conferido.
 - Ainda faltavam as três RPCs: `PGRST202` na API e `42883` na consulta de conferência. Criei o `sql/03_funcoes_admin.sql` isolado, com pré-requisito verificado, `security definer`, grants e um select final de conferência.
+- Arthur rodou o 03: o select final mostrou as três funções com `authenticated_pode_executar = true`, e o 99 promoveu a conta dele a `admin`. O cabeçalho e o painel passaram a abrir como Admin.
+- Sintoma novo em 08/12/2026: no painel, só a própria conta aparece em Usuários e a conta fictícia não aparece em Pendentes. A API, com a conta fictícia, confirma que o perfil dela existe como `pendente` e que as RPCs rejeitam não-admin com `42501`. O comportamento é compatível com a política `perfis_admin_le_todos` não estar valendo: o admin recebe só a própria linha.
+- Criei `sql/04_garantir_perfis.sql`: recria `private.eh_admin()` e as duas políticas de leitura, roda o backfill e confere (tentando criar) o trigger de cadastro, com um select final mostrando políticas, `security definer`, trigger e contagens por papel. É idempotente.
 - Ainda não testado: cadastro real, login, aprovação, troca de senha e painel do admin.
 
 ## Pendente
 
-- [ ] Arthur rodar o `sql/03_funcoes_admin.sql` inteiro e conferir o select final com as três funções e `authenticated_pode_executar = true`.
-- [ ] Arthur rodar `notify pgrst, 'reload schema';` e esperar uns 10 segundos.
-- [ ] Arthur rodar `sql/99_admin_inicial.sql` com `COLOQUE-O-EMAIL-AQUI` trocado pelo e-mail dele e clicar em “Verificar de novo”.
+- [ ] Arthur rodar o `sql/04_garantir_perfis.sql` inteiro e conferir o select final.
+- [ ] Recarregar o painel e confirmar a conta fictícia em Pendentes.
+- [ ] Testar aprovar/recusar/revogar/liberar com a conta fictícia.
 - [ ] Testar no navegador: cadastro → pendente → aprovação → login de organizador.
 - [ ] Testar troca de senha e senha provisória.
 - [ ] Rodar os testes de permissão com contas fictícias (tentar acessar o banco direto, sem interface).

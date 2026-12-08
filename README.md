@@ -54,8 +54,9 @@ Rode os arquivos de `sql/` **um por vez**, nesta ordem, no SQL Editor do Supabas
 1. `01_utilidades.sql` — schema `private`, auditoria e carimbo de atualização.
 2. `02_perfis_papeis.sql` — tabela `perfis`, RLS, trigger de cadastro e preenchimento dos perfis que já existiam.
 3. `03_funcoes_admin.sql` — funções de aprovar, recusar e revogar organizador (só admin).
-4. `99_admin_inicial.sql` — troca o e-mail de exemplo pelo seu e libera a primeira conta como administradora.
-5. `99_senha_provisoria.sql` — só quando alguém pedir senha provisória; troque o e-mail e a senha antes de rodar.
+4. `04_garantir_perfis.sql` — garante a leitura de todos os perfis pelo admin e confere o trigger de cadastro.
+5. `99_admin_inicial.sql` — troca o e-mail de exemplo pelo seu e libera a primeira conta como administradora.
+6. `99_senha_provisoria.sql` — só quando alguém pedir senha provisória; troque o e-mail e a senha antes de rodar.
 
 O passo a passo e a conferência estão em [`sql/README.md`](sql/README.md).
 

@@ -8,20 +8,26 @@ Rode **um arquivo por vez**, nesta ordem, no **SQL Editor** do Supabase
 | 1 | `01_utilidades.sql` | Cria o schema `private`, a tabela `auditoria` e a função de carimbo. | O resultado no fim do script mostra `linhas_auditoria = 0` e `funcao_carimbo_criada = true`. |
 | 2 | `02_perfis_papeis.sql` | Cria `perfis`, o RLS, o trigger de cadastro e preenche o perfil de contas que já existiam. | O resultado no fim mostra a contagem de contas por papel. |
 | 3 | `03_funcoes_admin.sql` | Cria (ou recria) as funções de aprovar, recusar e revogar organizador. | O resultado no fim lista as três funções com `authenticated_pode_executar = true`. |
-| 4 | `99_admin_inicial.sql` | Torna a sua conta administradora. | Troque `COLOQUE-O-EMAIL-AQUI` pelo seu e-mail antes de rodar; o resultado lista os administradores. |
-| 5 | `99_senha_provisoria.sql` | Define uma senha provisória para alguém (sem e-mail). | Troque `COLOQUE-O-EMAIL-AQUI` e `TROQUE` antes de rodar; use só quando alguém pedir. |
+| 4 | `04_garantir_perfis.sql` | Garante a leitura de todos os perfis pelo admin, o preenchimento de contas antigas e o trigger de cadastro. | O resultado no fim mostra `perfis_admin_le_todos, perfis_le_proprio`, `eh_admin_security_definer = true` e `trigger_cadastro = true`. |
+| 5 | `99_admin_inicial.sql` | Torna a sua conta administradora. | Troque `COLOQUE-O-EMAIL-AQUI` pelo seu e-mail antes de rodar; o resultado lista os administradores. |
+| 6 | `99_senha_provisoria.sql` | Define uma senha provisória para alguém (sem e-mail). | Troque `COLOQUE-O-EMAIL-AQUI` e `TROQUE` antes de rodar; use só quando alguém pedir. |
 
 ## Antes de rodar
 
 1. Confirme no painel do Supabase que a confirmação de e-mail está **desativada**
    (Authentication → Providers → Email).
-2. Rode `01_utilidades.sql`, `02_perfis_papeis.sql` e `03_funcoes_admin.sql`
-   nesta ordem. Se um deles falhar, pare e me envie a mensagem.
+2. Rode `01_utilidades.sql`, `02_perfis_papeis.sql`, `03_funcoes_admin.sql` e
+   `04_garantir_perfis.sql` nesta ordem. Se um deles falhar, pare e me envie a
+   mensagem.
 3. Crie sua conta pelo site (`#/cadastro`). O trigger do passo 2 gera o perfil.
    Se a conta já existia antes, o script 02 também preenche o perfil dela.
 4. Rode `99_admin_inicial.sql` com o seu e-mail.
 5. Depois de rodar o 03, rode `notify pgrst, 'reload schema';` para a API
    enxergar as funções novas.
+
+> Se o painel do administrador mostrar só a sua conta, rode o
+> `04_garantir_perfis.sql`: ele recria a política que deixa o admin ver todos
+> os perfis.
 
 > No SQL Editor, confira se o arquivo inteiro está selecionado antes de clicar
 > em **Run**. Se apenas um trecho estiver selecionado, só ele roda.
