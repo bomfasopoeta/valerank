@@ -970,6 +970,7 @@ declare
   v_lado jsonb;
   v_confronto jsonb;
   v_lado_id uuid;
+  v_confronto_id uuid;
   v_lado_ids uuid[] := '{}';
   v_ordens_lado integer[] := '{}';
   v_mc_ids uuid[] := '{}';
