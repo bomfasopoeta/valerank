@@ -3,7 +3,7 @@
 ## Estado atual
 
 - **Etapa 2 — Base do front-end, visual e conexão com o Supabase:** concluída e publicada em 07/12/2026 em `https://bomfasopoeta.github.io/valerank/`.
-- **Etapa 3 — Login, liberação, permissões e painel do administrador:** implementada localmente em 07/12/2026. Falta rodar os scripts SQL no Supabase, testar os fluxos com contas reais e passar os testes de permissão. Nada foi publicado ainda.
+- **Etapa 3 — Login, liberação, permissões e painel do administrador:** concluída, testada no banco real e publicada em 08/12/2026 na mesma URL. Scripts SQL rodados; contas fictícias removidas.
 - Etapas 4 a 9: não iniciadas.
 
 ## Feito
@@ -42,10 +42,12 @@
 - [x] Entrelinha reforçada para 1.12 para funcionar também com a fonte do celular (Roboto/SF Pro), não só na fonte do Windows.
 - [x] Links de CSS com versão (`?v=20261207b`) para furar o cache de 10 minutos do GitHub Pages.
 
-### Etapa 3 (em andamento)
+### Etapa 3 (concluída em 08/12/2026)
 
 - [x] `sql/01_utilidades.sql`: schema `private`, tabela `auditoria` e função de carimbo `atualizado_em`.
-- [x] `sql/02_perfis_papeis.sql`: tabela `perfis`, trigger `ao_criar_usuario`, RLS (próprio perfil + admin) e funções `aprovar_organizador`, `recusar_organizador` e `revogar_organizador`.
+- [x] `sql/02_perfis_papeis.sql`: tabela `perfis`, RLS, políticas de leitura, preenchimento de contas antigas e trigger `ao_criar_usuario`.
+- [x] `sql/03_funcoes_admin.sql`: funções `aprovar_organizador`, `recusar_organizador` e `revogar_organizador`, com grants.
+- [x] `sql/04_garantir_perfis.sql`: garantia da função `private.eh_admin()`, das duas políticas e do trigger, com conferência no fim.
 - [x] `sql/99_admin_inicial.sql`: promove a primeira conta a administradora pelo e-mail, com proteção contra o e-mail de exemplo.
 - [x] `sql/99_senha_provisoria.sql`: define senha provisória via `extensions.crypt`, sem e-mail.
 - [x] `sql/README.md`: ordem de execução, conferência, papéis e reversão.
@@ -95,6 +97,8 @@
 - O painel executou revogar, liberar, recusar e liberar de novo com os diálogos de confirmação; a auditoria registrou as 5 ações na ordem certa (aprovar, revogar, aprovar, recusar, aprovar), cada uma com o papel resultante.
 - `99_senha_provisoria.sql` testado na conta “Teste Fluxo”: o login com a senha provisória passou e a senha anterior foi recusada; o perfil continuou `organizador`.
 - Limpeza feita em 08/12/2026: as duas contas fictícias foram apagadas no painel e a auditoria de teste foi removida. Restaram 1 conta, 1 perfil (admin) e 0 linhas de auditoria; os logins das contas de teste passaram a ser recusados.
+- Publicação em 08/12/2026: push para `main` (commit `8acf949`); o site em `https://bomfasopoeta.github.io/valerank/` já serve a etapa 3. Conferido no navegador: `#/entrar` e `#/cadastro` renderizam, um login inválido chega ao Supabase e mostra “E-mail ou senha incorretos”, sem erro de CSP.
+- Nenhuma pendência da etapa 3.
 
 ## Pendente
 
@@ -103,7 +107,7 @@
 - [x] Conferir a auditoria das ações do painel.
 - [x] Testar a senha provisória (`99_senha_provisoria.sql`).
 - [x] Apagar as contas fictícias e limpar a auditoria de teste.
-- [ ] Publicar a etapa 3 no GitHub Pages (ok de Arthur recebido em 08/12/2026).
+- [x] Publicar a etapa 3 no GitHub Pages em 08/12/2026.
 
 ## Decisões já tomadas (não perguntar de novo)
 
