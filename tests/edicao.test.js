@@ -1,11 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  fasesDaChave,
+  gerarConfrontosDaChave,
   listarPerdedoresDisponiveis,
   montarChaveamento,
   montarEntradaPontuacao,
+  montarSnapshotRegras,
+  pendenciasSnapshot,
   preencherRepescagemDaEdicao,
   resumoPublicacao,
+  sincronizarVencedores,
   sugerirNumeroEdicao,
   validarEdicao,
   validarParticipantes
@@ -278,4 +283,134 @@ test('resume a publicação e lista as pendências', () => {
   assert.ok(incompleto.pendencias.some((item) => item.includes('repescagem')));
   assert.ok(incompleto.pendencias.some((item) => item.includes('segunda')));
   assert.ok(incompleto.pendencias.some((item) => item.includes('final')));
+});
+
+test('monta o snapshot das regras da chave escolhida', () => {
+  const snapshot = montarSnapshotRegras({
+    regras: {
+      pontos_twolala: 2,
+      twolala_pre_fase: true,
+      desempate: ['pontos', 'twolalas', 'titulos', 'vices', 'participacoes']
+    },
+    fases: [
+      { chave: 8, fase: 'primeira', pontos: 1 },
+      { chave: 8, fase: 'semifinal', pontos: 2 },
+      { chave: 8, fase: 'vice', pontos: 3 },
+      { chave: 8, fase: 'campeao', pontos: 5 },
+      { chave: 16, fase: 'segunda', pontos: 2 }
+    ],
+    tamanhoChave: 8
+  });
+
+  assert.deepEqual(snapshot.pontosPorFase, {
+    primeira: 1,
+    semifinal: 2,
+    vice: 3,
+    campeao: 5
+  });
+  assert.equal(snapshot.pontosTwolala, 2);
+  assert.equal(snapshot.twolalaPreFase, true);
+  assert.deepEqual(pendenciasSnapshot(snapshot, 8), []);
+  assert.deepEqual(fasesDaChave(16), ['primeira', 'segunda', 'semifinal', 'vice', 'campeao']);
+
+  const faltando = montarSnapshotRegras({ regras: null, fases: [], tamanhoChave: 16 });
+  assert.equal(faltando.pontosTwolala, null);
+  assert.ok(pendenciasSnapshot(faltando, 16).length >= 6);
+});
+
+test('gera confrontos com ids novos e vagas de vencedor nulas', () => {
+  const chave = montarChaveamento(
+    { tamanho_chave: 8, formato_chave: 'pre-fase', lados_por_confronto: 2 },
+    lados(11),
+    { embaralhar: false }
+  );
+
+  let contador = 0;
+  const confrontos = gerarConfrontosDaChave({
+    chave,
+    rounds: 5,
+    criarId: () => `id-${++contador}`
+  });
+
+  assert.equal(confrontos.length, 10);
+  assert.equal(confrontos.filter((item) => item.fase === 'pre').length, 3);
+  assert.equal(confrontos.filter((item) => item.fase === 'primeira').length, 4);
+  assert.ok(confrontos.every((item) => item.rounds === 5));
+  assert.ok(confrontos.some((item) => item.lados.includes(null)));
+});
+
+test('propaga vencedores da chave direta e limpa quem saiu', () => {
+  const edicao = { tamanho_chave: 8, formato_chave: 'direta', lados_por_confronto: 2 };
+  const base = [
+    { id: 'p1-1', fase: 'primeira', ordem: 1, lados: ['A', 'B'], vencedor: 'A' },
+    { id: 'p1-2', fase: 'primeira', ordem: 2, lados: ['C', 'D'], vencedor: 'C' },
+    { id: 'p1-3', fase: 'primeira', ordem: 3, lados: ['E', 'F'], vencedor: 'E' },
+    { id: 'p1-4', fase: 'primeira', ordem: 4, lados: ['G', 'H'], vencedor: 'G' },
+    { id: 's1', fase: 'semifinal', ordem: 1, lados: [null, null], vencedor: null },
+    { id: 's2', fase: 'semifinal', ordem: 2, lados: [null, null], vencedor: null },
+    { id: 'f1', fase: 'final', ordem: 1, lados: [null, null], vencedor: null }
+  ];
+
+  const sincronizada = sincronizarVencedores({ edicao, confrontos: base });
+  const porId = Object.fromEntries(sincronizada.map((item) => [item.id, item]));
+  assert.deepEqual(porId['s1'].lados, ['A', 'C']);
+  assert.deepEqual(porId['s2'].lados, ['E', 'G']);
+  assert.deepEqual(porId['f1'].lados, [null, null]);
+
+  const comSemis = sincronizada.map((item) => (
+    item.id === 's1' ? { ...item, vencedor: 'C' } : item
+  ));
+  const final = sincronizarVencedores({ edicao, confrontos: comSemis });
+  const finalPorId = Object.fromEntries(final.map((item) => [item.id, item]));
+  assert.deepEqual(finalPorId['f1'].lados, ['C', null]);
+
+  const trocado = comSemis.map((item) => (
+    item.id === 'p1-2' ? { ...item, vencedor: 'D' } : item
+  ));
+  const refeita = sincronizarVencedores({ edicao, confrontos: trocado });
+  const refeitaPorId = Object.fromEntries(refeita.map((item) => [item.id, item]));
+  assert.deepEqual(refeitaPorId['s1'].lados, ['A', 'D']);
+  assert.equal(refeitaPorId['s1'].vencedor, null);
+  assert.deepEqual(refeitaPorId['f1'].lados, [null, null]);
+});
+
+test('propaga vencedores da pr�-fase e da repescagem', () => {
+  const edicaoPre = { tamanho_chave: 8, formato_chave: 'pre-fase', lados_por_confronto: 2 };
+  const pre = [
+    { id: 'pre-1', fase: 'pre', ordem: 1, lados: ['A', 'B'], vencedor: 'A' },
+    { id: 'pre-2', fase: 'pre', ordem: 2, lados: ['C', 'D'], vencedor: 'C' },
+    { id: 'pre-3', fase: 'pre', ordem: 3, lados: ['E', 'F'], vencedor: 'E' }
+  ];
+  const primeira = [
+    { id: 'p1-1', fase: 'primeira', ordem: 1, lados: [null, 'G'], vencedor: null },
+    { id: 'p1-2', fase: 'primeira', ordem: 2, lados: [null, 'H'], vencedor: null },
+    { id: 'p1-3', fase: 'primeira', ordem: 3, lados: [null, 'I'], vencedor: null },
+    { id: 'p1-4', fase: 'primeira', ordem: 4, lados: ['J', 'K'], vencedor: null }
+  ];
+
+  const sincronizada = sincronizarVencedores({
+    edicao: edicaoPre,
+    confrontos: [...pre, ...primeira]
+  });
+  const porId = Object.fromEntries(sincronizada.map((item) => [item.id, item]));
+  assert.deepEqual(porId['p1-1'].lados, ['A', 'G']);
+  assert.deepEqual(porId['p1-2'].lados, ['C', 'H']);
+  assert.deepEqual(porId['p1-3'].lados, ['E', 'I']);
+
+  const edicaoRep = { tamanho_chave: 8, formato_chave: 'repescagem', lados_por_confronto: 2 };
+  const confrontosRep = [
+    { id: 'r1', fase: 'primeira', ordem: 1, lados: ['A', 'B'], vencedor: 'A', repescagem: false },
+    { id: 'r2', fase: 'primeira', ordem: 2, lados: ['C', 'D'], vencedor: 'C', repescagem: false },
+    { id: 'r3', fase: 'primeira', ordem: 3, lados: ['E', 'F'], vencedor: 'E', repescagem: false },
+    { id: 'r4', fase: 'primeira', ordem: 4, lados: ['B', 'D'], vencedor: null, repescagem: true },
+    { id: 's1', fase: 'semifinal', ordem: 1, lados: [null, null], vencedor: null },
+    { id: 's2', fase: 'semifinal', ordem: 2, lados: [null, null], vencedor: null },
+    { id: 'f1', fase: 'final', ordem: 1, lados: [null, null], vencedor: null }
+  ];
+
+  const rep = sincronizarVencedores({ edicao: edicaoRep, confrontos: confrontosRep });
+  const repPorId = Object.fromEntries(rep.map((item) => [item.id, item]));
+  assert.deepEqual(repPorId['r4'].lados, ['B', 'D']);
+  assert.deepEqual(repPorId['s1'].lados, ['A', 'C']);
+  assert.deepEqual(repPorId['s2'].lados, ['E', null]);
 });

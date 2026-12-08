@@ -363,3 +363,190 @@ export function resumoPublicacao({
 
   return { podePublicar: pendencias.length === 0, pendencias };
 }
+
+// ----- Apoio das telas do registro de edição -----
+
+export const FASES_PONTUACAO = Object.freeze({
+  8: Object.freeze(['primeira', 'semifinal', 'vice', 'campeao']),
+  16: Object.freeze(['primeira', 'segunda', 'semifinal', 'vice', 'campeao'])
+});
+
+export const ROTULOS_FASE = Object.freeze({
+  pre: 'Pré-fase',
+  primeira: 'Primeira fase',
+  segunda: 'Segunda fase',
+  semifinal: 'Semifinal',
+  final: 'Final',
+  vice: 'Vice-campeão',
+  campeao: 'Campeão'
+});
+
+export function rotuloFase(fase) {
+  return ROTULOS_FASE[fase] ?? fase ?? '—';
+}
+
+export function fasesDaChave(tamanhoChave) {
+  return [...(FASES_PONTUACAO[Number(tamanhoChave)] ?? FASES_PONTUACAO[8])];
+}
+
+/**
+ * Monta o snapshot das regras para a chave escolhida.
+ * Recebe a linha de `regras` e as linhas de `regras_fases` da batalha.
+ */
+export function montarSnapshotRegras({ regras = null, fases = [], tamanhoChave } = {}) {
+  const pontosPorFase = {};
+  for (const linha of Array.isArray(fases) ? fases : []) {
+    if (Number(linha?.chave) !== Number(tamanhoChave)) continue;
+    pontosPorFase[linha.fase] = Number(linha.pontos);
+  }
+
+  return {
+    pontosPorFase,
+    pontosTwolala: regras?.pontos_twolala == null ? null : Number(regras.pontos_twolala),
+    twolalaPreFase: Boolean(regras?.twolala_pre_fase),
+    desempate: Array.isArray(regras?.desempate) ? [...regras.desempate] : []
+  };
+}
+
+export function pendenciasSnapshot(snapshot = {}, tamanhoChave) {
+  const pendencias = [];
+  const pontos = snapshot?.pontosPorFase ?? {};
+
+  for (const fase of fasesDaChave(tamanhoChave)) {
+    if (!Number.isFinite(Number(pontos[fase]))) {
+      pendencias.push(`Faltam os pontos da fase ${fase} nas regras da batalha.`);
+    }
+  }
+
+  if (!Number.isFinite(Number(snapshot?.pontosTwolala))) {
+    pendencias.push('Faltam os pontos por twolala nas regras da batalha.');
+  }
+
+  if (!Array.isArray(snapshot?.desempate) || snapshot.desempate.length !== 5) {
+    pendencias.push('A ordem de desempate das regras da batalha está incompleta.');
+  }
+
+  return pendencias;
+}
+
+/**
+ * Converte a chave gerada pelo núcleo em confrontos prontos para o banco.
+ * Vagas de vencedor ficam nulas até o confronto anterior ser decidido.
+ */
+export function gerarConfrontosDaChave({ chave, rounds = 3, criarId } = {}) {
+  const gerarId = typeof criarId === 'function'
+    ? criarId
+    : () => globalThis.crypto.randomUUID();
+
+  const lista = [];
+
+  for (const confronto of [...(chave?.preFase ?? []), ...(chave?.principal ?? [])]) {
+    lista.push({
+      id: gerarId(),
+      fase: confronto.fase,
+      ordem: Number(confronto.confronto),
+      repescagem: Boolean(confronto.repescagem),
+      lados: (confronto.vagas ?? []).map((vaga) => (
+        vaga?.tipo === 'lado' ? idDoLado(vaga.ref) : null
+      )),
+      vencedor: null,
+      placar: {},
+      rounds: Number(rounds) === 5 ? 5 : 3,
+      wo: false,
+      ausente: null,
+      twolala: null
+    });
+  }
+
+  return lista;
+}
+
+function faseSeguinte(fase, tamanhoChave) {
+  if (fase === 'primeira') return Number(tamanhoChave) === 16 ? 'segunda' : 'semifinal';
+  if (fase === 'segunda') return 'semifinal';
+  if (fase === 'semifinal') return 'final';
+  return null;
+}
+
+function limparConfronto(confronto) {
+  if (confronto.vencedor && !confronto.lados.includes(confronto.vencedor)) {
+    confronto.vencedor = null;
+    confronto.wo = false;
+    confronto.ausente = null;
+    confronto.twolala = null;
+    confronto.placar = {};
+  }
+
+  if (confronto.ausente && !confronto.lados.includes(confronto.ausente)) {
+    confronto.ausente = null;
+    confronto.wo = false;
+  }
+
+  for (const chave of Object.keys(confronto.placar ?? {})) {
+    if (!confronto.lados.includes(chave)) delete confronto.placar[chave];
+  }
+}
+
+/**
+ * Propaga os vencedores para as vagas da fase seguinte.
+ * Na pré-fase, os vencedores entram nas vagas de pré-fase da primeira fase,
+ * na mesma ordem dos confrontos. Na repescagem, as vagas resgatadas são
+ * mantidas como estão; só o vencedor do confronto de repescagem avança.
+ * Devolve uma cópia da lista, sem alterar a entrada.
+ */
+export function sincronizarVencedores({ edicao = {}, confrontos = [] } = {}) {
+  const lista = (Array.isArray(confrontos) ? confrontos : []).map((confronto) => ({
+    ...confronto,
+    lados: [confronto?.lados?.[0] ?? null, confronto?.lados?.[1] ?? null],
+    placar: { ...(confronto?.placar ?? {}) }
+  }));
+
+  const porFase = (fase) => lista
+    .filter((confronto) => confronto.fase === fase)
+    .sort((a, b) => Number(a.ordem) - Number(b.ordem));
+
+  const pre = porFase('pre');
+  for (const confronto of pre) limparConfronto(confronto);
+
+  if (pre.length > 0) {
+    const primeira = porFase('primeira');
+    const jogaramPre = new Set();
+    for (const confronto of pre) {
+      for (const lado of confronto.lados) {
+        if (lado) jogaramPre.add(lado);
+      }
+    }
+
+    const vagas = [];
+    for (const confronto of primeira) {
+      confronto.lados.forEach((lado, indice) => {
+        if (lado === null || jogaramPre.has(lado)) {
+          vagas.push({ confronto, indice });
+        }
+      });
+    }
+
+    pre.forEach((confronto, indice) => {
+      const vaga = vagas[indice];
+      if (vaga) vaga.confronto.lados[vaga.indice] = confronto.vencedor ?? null;
+    });
+  }
+
+  for (const fase of ['primeira', 'segunda', 'semifinal', 'final']) {
+    const atual = porFase(fase);
+    if (atual.length === 0) continue;
+
+    for (const confronto of atual) limparConfronto(confronto);
+    if (fase === 'final') break;
+
+    const seguinte = porFase(faseSeguinte(fase, edicao.tamanho_chave));
+    for (const confronto of atual) {
+      const ordem = Number(confronto.ordem);
+      const alvo = seguinte.find((item) => Number(item.ordem) === Math.ceil(ordem / 2));
+      if (!alvo) continue;
+      alvo.lados[(ordem - 1) % 2] = confronto.vencedor ?? null;
+    }
+  }
+
+  return lista;
+}
