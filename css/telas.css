@@ -49,7 +49,7 @@
   font-size: clamp(2.7rem, 6.4vw, 5.4rem);
   font-weight: 950;
   letter-spacing: -0.06em;
-  line-height: 1.04;
+  line-height: 1.12;
   text-wrap: balance;
   animation: flutuar 6s ease-in-out infinite;
 }
