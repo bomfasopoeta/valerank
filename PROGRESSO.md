@@ -4,7 +4,7 @@
 
 - **Etapa 2 — Base do front-end, visual e conexão com o Supabase:** concluída e publicada em 07/12/2026 em `https://bomfasopoeta.github.io/valerank/`.
 - **Etapa 3 — Login, liberação, permissões e painel do administrador:** concluída, testada no banco real e publicada em 08/12/2026 na mesma URL. Scripts SQL rodados; contas fictícias removidas; site publicado validado por Arthur.
-- **Etapa 4 — Batalhas, foto, regras, temporadas e equipe:** em andamento. O `sql/05_batalhas_equipe.sql` está escrito e aguarda execução no Supabase; as telas ainda não foram feitas.
+- **Etapa 4 — Batalhas, foto, regras, temporadas e equipe:** em andamento. Os scripts `sql/05_batalhas_equipe.sql` e `sql/06_regras_temporadas.sql` estão escritos e aguardam execução no Supabase; as telas ainda não foram feitas. Modo de pontuação decidido: **somente colocação final**.
 - Etapas 5 a 9: não iniciadas.
 
 ## Feito
@@ -105,17 +105,21 @@
 
 - [x] Corte revisado com Arthur: batalha com nome, cidade, endereço, dia (ou "sem dia fixo"), frequência e foto; checklist só com foto e pontos; regras só para chaves de 8 e 16; sem rounds, formato, WO ou bônus de participação nas regras da batalha; sem MC nesta etapa.
 - [x] `sql/05_batalhas_equipe.sql` escrito: tabelas `batalhas` e `batalha_coorganizadores`, RLS, bucket público `batalhas` (JPEG/PNG/WebP até 2 MB, upload só pela equipe), RPCs e substituição de `revogar_organizador`.
+- [x] `sql/06_regras_temporadas.sql` escrito: `regras` (twolala, pré-fase e desempate), `regras_fases` (colocação final nas chaves 8 e 16) e `temporadas` (no máximo uma aberta), com o checklist foto/pontos.
 - [ ] Arthur rodar o `05` no SQL Editor e enviar o resultado.
+- [ ] Arthur rodar o `06` depois do `05` e enviar o resultado.
 - [ ] Conferir tabelas, RPCs, políticas e upload pelo banco real.
-- [ ] Escrever o `06_regras_temporadas.sql` depois da decisão sobre o modo de pontuação.
 - [ ] Telas do painel, regras, temporadas, equipe e aba Batalhas do admin.
 
 ### Verificações locais da etapa 4 (08/12/2026)
 
-- `05_batalhas_equipe.sql` executado num Postgres 19 local (PGlite) com stubs de `auth.users`, `auth.uid()`, `storage.buckets`, `storage.objects` e `storage.foldername`.
-- Passaram: criação por organizador (slug e sufixo), coorganização por e-mail, leitura da equipe, edição, bloqueio para público, transferência (antigo vira coorganizador), bloqueio de revogação de responsável, revogação com remoção do vínculo, exclusão lógica/restauração, desativação/reativação, RLS pública, definição de foto e upload permitido/negado no bucket.
-- Conferência final: `tabelas = 2`, `politicas = 3`, `funcoes = 12`, `bucket_publico = true`, `politicas_fotos = 4`.
+- `05_batalhas_equipe.sql` e `06_regras_temporadas.sql` executados num Postgres 19 local (PGlite) com stubs de `auth.users`, `auth.uid()`, `storage.buckets`, `storage.objects` e `storage.foldername`.
+- Passaram no 05: criação por organizador (slug e sufixo), coorganização por e-mail, leitura da equipe, edição, bloqueio para público, transferência (antigo vira coorganizador), bloqueio de revogação de responsável, revogação com remoção do vínculo, exclusão lógica/restauração, desativação/reativação, RLS pública, definição de foto e upload permitido/negado no bucket.
+- Conferência final do 05: `tabelas = 2`, `politicas = 3`, `funcoes = 12`, `bucket_publico = true`, `politicas_fotos = 4`.
+- Passaram no 06: salvar as duas chaves, checklist com foto/pontos, apagar a chave 16 ao salvar só a 8, recusa de fase faltando/repetida, pontos negativos, desempate repetido e nenhuma chave; criar/renomear/encerrar/reabrir temporada; bloqueio de duas abertas e de renomear encerrada; leitura pública só de batalha ativa; equipe lendo batalha desativada; bloqueio em batalha excluída; e `INSERT` direto negado para `authenticated`.
+- Conferência final do 06: `tabelas = 3`, `politicas = 4`, `funcoes = 6`, `indice_uma_aberta = 1`, `trigger_temporadas = 1`.
 - Ainda falta rodar no Supabase real: criação do bucket via SQL, políticas do Storage e conferência pela API com a chave publicável.
+- Suposições do 06 que Arthur precisa confirmar: pontos por twolala obrigatórios e sem padrão; pré-fase só com o aviso de twolala; desempate com os cinco critérios, todos obrigatórios e sem repetir; checklist de pontos completo quando pelo menos uma chave está inteira; enviar `null` numa chave apaga as fases dela; nenhuma temporada é criada automaticamente; temporada encerrada precisa ser reaberta para renomear.
 
 ## Pendente
 
@@ -154,6 +158,7 @@
 - Batalha: nome, cidade, endereço, dia da semana (ou "sem dia fixo") e frequência (semanal, quinzenal, mensal ou "outra" com explicação) são obrigatórios; descrição é opcional.
 - Foto da batalha: JPG, PNG ou WebP até 2 MB; leitura pública, upload só pela equipe da batalha.
 - Checklist da batalha: só foto e pontos. A temporada só é criada quando o organizador quiser; nada de temporada automática.
+- Regras de pontuação: modo único **somente colocação final** (decisão de Arthur em 08/12/2026); o modo acumulado foi descartado.
 - Regras de pontuação: só chaves de 8 e 16 MCs; o organizador define todos os valores, sem valores iniciais ou padrão.
 - Rounds, formato (solo, dupla, trio, quarteto ou quinteto), WO e bônus de participação saem das regras da batalha e ficam para o registro da edição; bônus só na edição de dobro de pontos.
 - Pré-fase não tem pontos; nas regras da batalha o organizador só define se twolalas da pré-fase contam.
@@ -166,6 +171,6 @@
 ## Próximo passo
 
 1. Arthur roda `sql/05_batalhas_equipe.sql` no SQL Editor e envia o resultado (esperado: `tabelas = 2`, `politicas = 3`, `funcoes = 12`, `bucket_publico = true`, `politicas_fotos = 4`).
-2. Arthur responde à dúvida do modo de pontuação (colocação final x acumulado) para eu escrever o `06_regras_temporadas.sql`.
-3. Depois do 05, conferir tabelas, RPCs, políticas e upload pela API real.
-4. Escrever o `06`, rodar e começar as telas do painel, regras, temporadas, equipe e aba Batalhas do admin.
+2. Arthur roda `sql/06_regras_temporadas.sql` depois do 05 e envia o resultado (esperado: `tabelas = 3`, `politicas = 4`, `funcoes = 6`, `indice_uma_aberta = 1`, `trigger_temporadas = 1`), confirmando as suposições anotadas acima.
+3. Conferir tabelas, RPCs, políticas e upload pela API real e liberar a exibição da foto no CSP (`img-src`).
+4. Começar as telas do painel, regras, temporadas, equipe e aba Batalhas do admin.

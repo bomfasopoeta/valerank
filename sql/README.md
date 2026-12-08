@@ -10,21 +10,34 @@ Rode **um arquivo por vez**, nesta ordem, no **SQL Editor** do Supabase
 | 3 | `03_funcoes_admin.sql` | Cria (ou recria) as funções de aprovar, recusar e revogar organizador. | O resultado no fim lista as três funções com `authenticated_pode_executar = true`. |
 | 4 | `04_garantir_perfis.sql` | Garante a leitura de todos os perfis pelo admin, o preenchimento de contas antigas e o trigger de cadastro. | O resultado no fim mostra `perfis_admin_le_todos, perfis_le_proprio`, `eh_admin_security_definer = true` e `trigger_cadastro = true`. |
 | 5 | `05_batalhas_equipe.sql` | Cria `batalhas` e `batalha_coorganizadores`, o bucket público `batalhas` com as políticas da foto e as funções de criar, editar, excluir, restaurar e desativar batalha, gerir a equipe e transferir a responsabilidade. Também atualiza `revogar_organizador`. | O resultado no fim mostra `tabelas = 2`, `politicas = 3`, `funcoes = 12`, `bucket_publico = true` e `politicas_fotos = 4`. |
-| 6 | `99_admin_inicial.sql` | Torna a sua conta administradora. | Troque `COLOQUE-O-EMAIL-AQUI` pelo seu e-mail antes de rodar; o resultado lista os administradores. |
-| 7 | `99_senha_provisoria.sql` | Define uma senha provisória para alguém (sem e-mail). | Troque `COLOQUE-O-EMAIL-AQUI` e `TROQUE` antes de rodar; use só quando alguém pedir. |
+| 6 | `06_regras_temporadas.sql` | Cria `regras`, `regras_fases` e `temporadas` (no máximo uma aberta por batalha), com as funções de salvar pontos, ver o checklist e criar, renomear, encerrar e reabrir temporadas. | O resultado no fim mostra `tabelas = 3`, `politicas = 4`, `funcoes = 6`, `indice_uma_aberta = 1` e `trigger_temporadas = 1`. |
+| 7 | `99_admin_inicial.sql` | Torna a sua conta administradora. | Troque `COLOQUE-O-EMAIL-AQUI` pelo seu e-mail antes de rodar; o resultado lista os administradores. |
+| 8 | `99_senha_provisoria.sql` | Define uma senha provisória para alguém (sem e-mail). | Troque `COLOQUE-O-EMAIL-AQUI` e `TROQUE` antes de rodar; use só quando alguém pedir. |
 
 ## Antes de rodar
 
 1. Confirme no painel do Supabase que a confirmação de e-mail está **desativada**
    (Authentication → Providers → Email).
 2. Rode `01_utilidades.sql`, `02_perfis_papeis.sql`, `03_funcoes_admin.sql`,
-   `04_garantir_perfis.sql` e `05_batalhas_equipe.sql` nesta ordem. Se um deles
-   falhar, pare e me envie a mensagem.
+   `04_garantir_perfis.sql`, `05_batalhas_equipe.sql` e
+   `06_regras_temporadas.sql` nesta ordem. Se um deles falhar, pare e me envie
+   a mensagem.
 3. Crie sua conta pelo site (`#/cadastro`). O trigger do passo 2 gera o perfil.
    Se a conta já existia antes, o script 02 também preenche o perfil dela.
 4. Rode `99_admin_inicial.sql` com o seu e-mail.
-5. Depois de rodar o 03 e o 05, rode `notify pgrst, 'reload schema';` para a API
-   enxergar as funções e tabelas novas. O 05 já traz esse aviso no fim.
+5. Depois de rodar o 03, o 05 e o 06, rode `notify pgrst, 'reload schema';` para
+   a API enxergar as funções e tabelas novas. O 05 e o 06 já trazem esse aviso
+   no fim.
+
+> O `06_regras_temporadas.sql` só roda depois do `05` (ele usa a tabela
+> `batalhas` e a função `private.eh_equipe`). O modo de pontuação é **somente
+> colocação final**; o organizador preenche todos os valores, sem padrão.
+
+> O 05 cria o bucket público `batalhas` (leitura pública; upload só pela equipe
+> da batalha; JPEG, PNG e WebP até 2 MB). Se o SQL Editor não tiver permissão
+> para criar o bucket, crie em **Storage → New bucket** com o nome `batalhas`,
+> marcado como público, limite de 2 MB e esses três tipos, e rode o 05 de novo
+> para criar as políticas.
 
 > O `05_batalhas_equipe.sql` substitui a função `revogar_organizador` criada no
 > 03 (agora ela bloqueia quem ainda responde por batalha e remove os vínculos
@@ -119,9 +132,23 @@ recusada ou revogada pode ser liberada de novo pelo painel, sem SQL.
 ## Reverter
 
 Os scripts são idempotentes na primeira execução. Para remover a etapa 4
-(batalhas, equipe, funções e políticas da foto):
+(regras, temporadas, batalhas, equipe, funções e políticas da foto):
 
 ```sql
+-- 06 — regras e temporadas
+drop table if exists public.temporadas;
+drop table if exists public.regras_fases;
+drop table if exists public.regras;
+drop function if exists public.salvar_regras(uuid, integer, boolean, text[], jsonb, jsonb);
+drop function if exists public.status_batalha(uuid);
+drop function if exists public.criar_temporada(uuid, text);
+drop function if exists public.renomear_temporada(uuid, text);
+drop function if exists public.encerrar_temporada(uuid);
+drop function if exists public.reabrir_temporada(uuid);
+drop function if exists private.normalizar_regras_chave(integer, jsonb);
+drop function if exists private.desempate_valido(text[]);
+
+-- 05 — batalhas, equipe e fotos
 drop policy if exists batalhas_fotos_leitura on storage.objects;
 drop policy if exists batalhas_fotos_insercao on storage.objects;
 drop policy if exists batalhas_fotos_atualizacao on storage.objects;

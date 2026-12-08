@@ -2,7 +2,7 @@
 
 Ranking, chaveamento e histórico de batalhas de rima. O organizador registra as edições e o sistema calcula pontos, twolalas e títulos.
 
-**Status:** etapa 3 publicada em `https://bomfasopoeta.github.io/valerank/`. A etapa 4 (batalhas, foto, regras, temporadas e equipe) está em andamento: o primeiro script do banco está pronto e aguarda execução no Supabase.
+**Status:** etapa 3 publicada em `https://bomfasopoeta.github.io/valerank/`. A etapa 4 (batalhas, foto, regras, temporadas e equipe) está em andamento: os dois primeiros scripts do banco estão prontos e aguardam execução no Supabase. O modo de pontuação será **somente colocação final**.
 
 ## Como rodar localmente
 
@@ -56,8 +56,9 @@ Rode os arquivos de `sql/` **um por vez**, nesta ordem, no SQL Editor do Supabas
 3. `03_funcoes_admin.sql` — funções de aprovar, recusar e revogar organizador (só admin).
 4. `04_garantir_perfis.sql` — garante a leitura de todos os perfis pelo admin e confere o trigger de cadastro.
 5. `05_batalhas_equipe.sql` — tabelas `batalhas` e `batalha_coorganizadores`, bucket público `batalhas` (fotos) e funções de criar, editar, excluir, restaurar, desativar e gerir a equipe.
-6. `99_admin_inicial.sql` — troca o e-mail de exemplo pelo seu e libera a primeira conta como administradora.
-7. `99_senha_provisoria.sql` — só quando alguém pedir senha provisória; troque o e-mail e a senha antes de rodar.
+6. `06_regras_temporadas.sql` — regras de pontuação (só colocação final, chaves de 8 e 16), temporadas com no máximo uma aberta e o checklist da batalha.
+7. `99_admin_inicial.sql` — troca o e-mail de exemplo pelo seu e libera a primeira conta como administradora.
+8. `99_senha_provisoria.sql` — só quando alguém pedir senha provisória; troque o e-mail e a senha antes de rodar.
 
 > Se rodar o `03_funcoes_admin.sql` de novo depois do `05`, rode o `05` em
 > seguida: ele substitui a função `revogar_organizador` para bloquear quem
@@ -78,7 +79,7 @@ O papel fica em `public.perfis.papel`, nunca em `user_metadata`. Ninguém altera
 
 ### Primeiro administrador
 
-1. Rode `sql/01_utilidades.sql`, `sql/02_perfis_papeis.sql`, `sql/03_funcoes_admin.sql`, `sql/04_garantir_perfis.sql` e `sql/05_batalhas_equipe.sql` na ordem.
+1. Rode `sql/01_utilidades.sql`, `sql/02_perfis_papeis.sql`, `sql/03_funcoes_admin.sql`, `sql/04_garantir_perfis.sql`, `sql/05_batalhas_equipe.sql` e `sql/06_regras_temporadas.sql` na ordem.
 2. Crie sua conta pelo site em `#/cadastro`. O trigger do script 02 gera o perfil.
 3. Abra `sql/99_admin_inicial.sql`, troque o e-mail de exemplo pelo seu e rode no SQL Editor.
 4. Saia e entre de novo. O cabeçalho passa a mostrar **Admin**.
