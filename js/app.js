@@ -17,6 +17,12 @@ import { telaPerfilIndisponivel } from './telas/perfil-indisponivel.js';
 import { telaTrocarSenha } from './telas/trocar-senha.js';
 import { telaConta } from './telas/conta.js';
 import { telaPainel } from './telas/painel.js';
+import { telaBatalhaNova } from './telas/batalha-nova.js';
+import { telaBatalha } from './telas/batalha.js';
+import { telaBatalhaEditar } from './telas/batalha-editar.js';
+import { telaBatalhaRegras } from './telas/batalha-regras.js';
+import { telaBatalhaTemporadas } from './telas/batalha-temporadas.js';
+import { telaBatalhaEquipe } from './telas/batalha-equipe.js';
 import { telaAdmin } from './telas/admin.js';
 
 registrarRota('/', telaInicio);
@@ -31,6 +37,12 @@ registrarRota('/perfil-indisponivel', telaPerfilIndisponivel, { acesso: 'sessao'
 registrarRota('/trocar-senha', telaTrocarSenha, { acesso: 'sessao' });
 registrarRota('/conta', telaConta, { acesso: 'sessao' });
 registrarRota('/painel', telaPainel, { acesso: 'organizador' });
+registrarRota('/batalhas/nova', telaBatalhaNova, { acesso: 'organizador' });
+registrarRota('/batalhas/:id/editar', telaBatalhaEditar, { acesso: 'organizador' });
+registrarRota('/batalhas/:id/regras', telaBatalhaRegras, { acesso: 'organizador' });
+registrarRota('/batalhas/:id/temporadas', telaBatalhaTemporadas, { acesso: 'organizador' });
+registrarRota('/batalhas/:id/equipe', telaBatalhaEquipe, { acesso: 'organizador' });
+registrarRota('/batalhas/:id', telaBatalha, { acesso: 'organizador' });
 registrarRota('/admin', telaAdmin, { acesso: 'admin' });
 
 registrarRota('/batalha/:slug', criarTelaEmBreve({

@@ -4,7 +4,7 @@
 
 - **Etapa 2 — Base do front-end, visual e conexão com o Supabase:** concluída e publicada em 07/12/2026 em `https://bomfasopoeta.github.io/valerank/`.
 - **Etapa 3 — Login, liberação, permissões e painel do administrador:** concluída, testada no banco real e publicada em 08/12/2026 na mesma URL. Scripts SQL rodados; contas fictícias removidas; site publicado validado por Arthur.
-- **Etapa 4 — Batalhas, foto, regras, temporadas e equipe:** em andamento. Os scripts `sql/05_batalhas_equipe.sql` e `sql/06_regras_temporadas.sql` foram executados e conferidos no Supabase. Agora começa a construção das telas. Modo de pontuação: **somente colocação final**.
+- **Etapa 4 — Batalhas, foto, regras, temporadas e equipe:** em andamento. Os scripts `sql/05_batalhas_equipe.sql` e `sql/06_regras_temporadas.sql` foram executados e conferidos no Supabase. As telas foram construídas e testadas localmente; falta o teste com uma conta real (incluindo upload da foto) e a publicação. Modo de pontuação: **somente colocação final**.
 - Etapas 5 a 9: não iniciadas.
 
 ## Feito
@@ -109,7 +109,20 @@
 - [x] Arthur rodou o `05` em 08/12/2026; conferência: `tabelas = 2`, `politicas = 3`, `funcoes = 12`, `bucket_publico = true`, `politicas_fotos = 4`.
 - [x] Arthur rodou o `06` em 08/12/2026; conferência: `tabelas = 3`, `politicas = 4`, `funcoes = 6`, `indice_uma_aberta = 1`, `trigger_temporadas = 1`. Todas as suposições foram confirmadas.
 - [x] Conferir tabelas, RPCs e políticas pela API real; falta testar upload e leitura da foto com uma conta de equipe.
-- [ ] Telas do painel, regras, temporadas, equipe e aba Batalhas do admin.
+- [x] `js/core/batalhas.js`: validação de batalha, foto, regras e temporada; payloads; rótulos; URL pública da foto; checklist e temporada aberta.
+- [x] `js/telas/painel.js` e `painel-html.js`: “Minhas batalhas” com foto, cidade, papel, estado e atalho para criar.
+- [x] `js/telas/batalha-form.js`, `batalha-nova.js` e `batalha-editar.js`: criar e editar com frequência “outra”, foto opcional, prévia e validação.
+- [x] `js/telas/batalha.js` e `batalha-html.js`: resumo, checklist (foto e pontos), foto (enviar/trocar/remover), excluir e restaurar.
+- [x] `js/telas/batalha-regras.js` e `batalha-regras-html.js`: twolalas, pré-fase, cinco critérios de desempate e chaves de 8/16 sem valores padrão.
+- [x] `js/telas/batalha-temporadas.js` e `batalha-temporadas-html.js`: criar, renomear, encerrar e reabrir, com uma aberta por vez.
+- [x] `js/telas/batalha-equipe.js` e `batalha-equipe-html.js`: listar, adicionar, remover e transferir responsabilidade.
+- [x] Aba Batalhas do admin em `admin.js`, `admin-html.js` e `admin-batalha-html.js`: busca, responsável, desativar/reativar, restaurar e painel de transferência.
+- [x] Rotas da etapa 4 registradas em `js/app.js`; CSP com a imagem do Supabase; CSS atualizado para `?v=20261208b`.
+- [x] 74 testes em `node --test`, todos passando.
+- [x] Conferência visual com dados fictícios em `tmp/` (fora do Git) em 360px e 1296px: painel, criar, resumo, editar, regras, temporadas, equipe e aba Batalhas do admin.
+- [x] Formulário conferido no navegador com eventos reais: “outra” mostra/oculta a explicação, prévia da foto aparece, campos vazios apontam erro e um envio válido chega ao manipulador.
+- [ ] Testar os fluxos reais com a conta de Arthur: criar batalha, subir/trocar/remover foto, salvar regras, criar/encerrar/reabrir temporada, adicionar/remover co-organizador e transferir pelo admin.
+- [ ] Publicar no GitHub Pages somente depois do “ok” de Arthur.
 
 ### Verificações no Supabase real (08/12/2026)
 
@@ -129,6 +142,20 @@
 - Ainda falta testar no Supabase real: upload e leitura da foto com uma conta de equipe (o bucket e as políticas já existem).
 - Suposições do 06 confirmadas por Arthur em 08/12/2026: pontos por twolala obrigatórios e sem padrão; pré-fase só com o aviso de twolala; desempate com os cinco critérios, todos obrigatórios e sem repetir; checklist de pontos completo quando pelo menos uma chave está inteira; enviar `null` numa chave apaga as fases dela; nenhuma temporada é criada automaticamente; temporada encerrada precisa ser reaberta para renomear.
 
+### Verificações locais das telas (08/12/2026)
+
+- `node --test`: 74 testes passando (os 58 anteriores mais os novos de batalhas, HTML das telas e painel de transferência).
+- Preview em `tmp/` com dados fictícios: `painel`, `nova`, `batalha`, `editar`, `regras`, `temporadas`, `equipe` e `admin` (aba Batalhas), em 360px e 1296px.
+- Em 360px: sem rolagem horizontal; abas do admin e das telas de batalha ajustadas para caber; desempate em uma coluna; campos e botões com pelo menos 44px.
+- Em 1296px: painel e telas de batalha em colunas; cartões não esticam mais para preencher a linha; admin com busca, foto pequena e cartões de batalha alinhados.
+- Correção: `[hidden]` agora usa `display: none !important`, porque o `display: grid` das classes mostrava a prévia da foto vazia e a chave de 16 MCs mesmo ocultas.
+- Correção: o botão nativo de escolher arquivo foi estilizado para o tema escuro.
+- Formulário de batalha montado no navegador: “Outra frequência” mostra a explicação e “Semanal” oculta e limpa o campo; um PNG de teste mostrou a prévia via `blob:`; o envio vazio marcou nome, cidade, endereço e frequência; o envio válido entregou os valores e o arquivo ao manipulador.
+- Painel de transferência da aba Batalhas: o botão abre o painel e o Cancelar fecha e esvazia; os cliques usam delegação porque o painel e os botões são criados depois da montagem.
+- Batalha excluída: a página fica somente leitura (sem abas, sem trocar foto, sem editar ou gerenciar equipe); só o administrador vê a restauração.
+- App em `http://localhost:8080/`: carrega sem erro no console; `#/painel` sem sessão redireciona para `#/entrar?destino=%2Fpainel`.
+- Ainda não testado com sessão real: criar/editar, upload no bucket, leitura da foto pública, salvar regras, temporadas, equipe e transferência pelo admin.
+
 ## Pendente
 
 - [x] Arthur testar **Revogar** e **Liberar** na conta “Teste Diagnostico”.
@@ -137,6 +164,9 @@
 - [x] Testar a senha provisória (`99_senha_provisoria.sql`).
 - [x] Apagar as contas fictícias e limpar a auditoria de teste.
 - [x] Publicar a etapa 3 no GitHub Pages em 08/12/2026.
+- [ ] Arthur testar a etapa 4 com a conta dele: criar batalha, enviar/trocar/remover foto, salvar regras, criar/encerrar/reabrir temporada, adicionar/remover co-organizador e transferir pelo admin.
+- [ ] Conferir o upload e a leitura real da foto no bucket `batalhas` com uma conta de equipe.
+- [ ] Publicar a etapa 4 no GitHub Pages somente depois do “ok” de Arthur.
 
 ## Decisões já tomadas (não perguntar de novo)
 
@@ -178,7 +208,6 @@
 
 ## Próximo passo
 
-1. Construir as telas da etapa 4 na ordem: painel “Minhas batalhas”, criar/editar batalha, checklist (foto e pontos), regras, temporadas, equipe e aba Batalhas do admin.
-2. Testar cada tela com `node --test` e no navegador em 360px e 1296px.
-3. Liberar a exibição da foto no CSP (`img-src`) e testar upload/leitura com uma conta de equipe.
-4. Atualizar o `PROGRESSO.md` a cada parte e commitar localmente; só publicar com o “ok” de Arthur.
+1. Arthur testar os fluxos reais da etapa 4 com a conta dele e enviar o resultado de cada tela.
+2. Corrigir o que aparecer e repetir os testes.
+3. Publicar no GitHub Pages somente com o “ok” de Arthur.

@@ -1,3 +1,4 @@
+import { rotuloDia, urlFoto } from '../core/batalhas.js';
 import { formatarData, normalizarBusca, rotuloPapel } from '../core/formato.js';
 import { escaparHtml } from '../ui/componentes.js';
 
@@ -92,27 +93,109 @@ function cartaoUsuario(perfil) {
   `;
 }
 
-export function renderizarAdmin({ perfis = [], aba = 'pendentes' } = {}) {
+function cartaoBatalhaAdmin(batalha, responsavel) {
+  const foto = urlFoto(batalha.foto_path);
+  const excluida = Boolean(batalha.excluida_em);
+  const situacao = excluida
+    ? '<span class="selo selo--demo">Excluída</span>'
+    : batalha.ativa
+      ? '<span class="selo selo--verde">Ativa</span>'
+      : '<span class="selo selo--demo">Desativada</span>';
+
+  let acoes = '';
+  if (excluida) {
+    acoes = `
+      <button
+        class="botao botao--principal botao--pequeno"
+        type="button"
+        data-batalha-restaurar="${escaparHtml(batalha.id)}"
+        data-nome="${escaparHtml(batalha.nome)}"
+      >Restaurar</button>
+    `;
+  } else {
+    acoes = `
+      <button
+        class="botao botao--${batalha.ativa ? 'perigo' : 'principal'} botao--pequeno"
+        type="button"
+        data-batalha-${batalha.ativa ? 'desativar' : 'reativar'}="${escaparHtml(batalha.id)}"
+        data-nome="${escaparHtml(batalha.nome)}"
+      >${batalha.ativa ? 'Desativar' : 'Reativar'}</button>
+      <button
+        class="botao botao--fantasma botao--pequeno"
+        type="button"
+        data-batalha-transferir="${escaparHtml(batalha.id)}"
+        data-nome="${escaparHtml(batalha.nome)}"
+      >Transferir responsabilidade</button>
+    `;
+  }
+
+  return `
+    <article
+      class="cartao admin-item"
+      data-busca="${escaparHtml(normalizarBusca(`${batalha.nome} ${batalha.cidade} ${responsavel?.nome ?? ''} ${responsavel?.email ?? ''}`))}"
+    >
+      <div class="admin-item__topo">
+        <div class="admin-batalha__identidade">
+          ${foto ? `<img class="admin-batalha__foto" src="${escaparHtml(foto)}" alt="" loading="lazy">` : ''}
+          <div>
+            <h2 class="admin-item__nome">${escaparHtml(batalha.nome)}</h2>
+            <p class="admin-item__email">
+              ${escaparHtml(batalha.cidade)}
+              <span aria-hidden="true">·</span>
+              ${escaparHtml(rotuloDia(batalha.dia_semana))}
+            </p>
+          </div>
+        </div>
+        ${situacao}
+      </div>
+      <dl class="admin-item__dados">
+        <div>
+          <dt>Responsável</dt>
+          <dd>
+            ${responsavel
+              ? `${escaparHtml(responsavel.nome)} (${escaparHtml(responsavel.email)})`
+              : 'Conta não encontrada'}
+          </dd>
+        </div>
+        <div>
+          <dt>Criada em</dt>
+          <dd>${escaparHtml(formatarData(batalha.criado_em))}</dd>
+        </div>
+      </dl>
+      <div class="admin-item__acoes">
+        <a class="botao botao--fantasma botao--pequeno" href="#/batalhas/${escaparHtml(batalha.id)}">
+          Abrir
+        </a>
+        ${acoes}
+      </div>
+      <div class="admin-batalha__transferir" data-painel-transferir="${escaparHtml(batalha.id)}" hidden></div>
+    </article>
+  `;
+}
+
+export function renderizarAdmin({ perfis = [], batalhas = [], aba = 'pendentes' } = {}) {
   const pendentes = perfis.filter((perfil) => perfil.papel === 'pendente');
   const usuarios = perfis.filter((perfil) => perfil.papel !== 'pendente');
+  const perfisPorId = new Map(perfis.map((perfil) => [perfil.id, perfil]));
 
-  const painel = aba === 'pendentes'
-    ? `
-      <section aria-labelledby="titulo-pendentes">
-        <h2 class="sr-only" id="titulo-pendentes">Contas pendentes</h2>
-        ${
-          pendentes.length
-            ? `<div class="admin__lista">${pendentes.map(cartaoPendente).join('')}</div>`
-            : `
-              <div class="estado">
-                <p class="estado__titulo">Nenhuma conta pendente</p>
-                <p class="estado__texto">Quando alguém se cadastrar, a conta aparece aqui para você aprovar ou recusar.</p>
-              </div>
-            `
-        }
-      </section>
-    `
-    : `
+  let painel = `
+    <section aria-labelledby="titulo-pendentes">
+      <h2 class="sr-only" id="titulo-pendentes">Contas pendentes</h2>
+      ${
+        pendentes.length
+          ? `<div class="admin__lista">${pendentes.map(cartaoPendente).join('')}</div>`
+          : `
+            <div class="estado">
+              <p class="estado__titulo">Nenhuma conta pendente</p>
+              <p class="estado__texto">Quando alguém se cadastrar, a conta aparece aqui para você aprovar ou recusar.</p>
+            </div>
+          `
+      }
+    </section>
+  `;
+
+  if (aba === 'usuarios') {
+    painel = `
       <section aria-labelledby="titulo-usuarios">
         <h2 class="sr-only" id="titulo-usuarios">Usuários</h2>
         ${
@@ -147,6 +230,46 @@ export function renderizarAdmin({ perfis = [], aba = 'pendentes' } = {}) {
         }
       </section>
     `;
+  }
+
+  if (aba === 'batalhas') {
+    painel = `
+      <section aria-labelledby="titulo-batalhas">
+        <h2 class="sr-only" id="titulo-batalhas">Batalhas</h2>
+        ${batalhas.length
+          ? `
+            <div class="campo admin__busca">
+              <label class="campo__rotulo" for="admin-busca-batalhas">Buscar por nome, cidade ou responsável</label>
+              <input
+                class="campo__controle"
+                id="admin-busca-batalhas"
+                type="search"
+                placeholder="Nome, cidade ou responsável"
+                autocomplete="off"
+                maxlength="120"
+                data-busca-batalhas
+              >
+            </div>
+            <div class="admin__lista" data-lista-batalhas>
+              ${batalhas.map((batalha) => cartaoBatalhaAdmin(
+                batalha,
+                perfisPorId.get(batalha.responsavel_id)
+              )).join('')}
+            </div>
+            <div class="estado" data-vazio-batalhas hidden>
+              <p class="estado__titulo">Nenhuma batalha encontrada</p>
+              <p class="estado__texto">Tente outro nome, cidade ou responsável.</p>
+            </div>
+          `
+          : `
+            <div class="estado">
+              <p class="estado__titulo">Nenhuma batalha ainda</p>
+              <p class="estado__texto">As batalhas criadas pelos organizadores aparecem aqui.</p>
+            </div>
+          `}
+      </section>
+    `;
+  }
 
   return `
     <div class="secao admin">
@@ -156,7 +279,7 @@ export function renderizarAdmin({ perfis = [], aba = 'pendentes' } = {}) {
             <span class="selo selo--neon">Administração</span>
             <h1 class="admin__titulo">Painel do administrador</h1>
             <p class="admin__texto">
-              Libere contas pendentes, acompanhe usuários e revogue organizadores.
+              Libere contas, acompanhe usuários, revogue organizadores e gerencie as batalhas.
             </p>
           </div>
           <a class="botao botao--fantasma botao--pequeno" href="#/painel">Painel do organizador</a>
@@ -173,6 +296,11 @@ export function renderizarAdmin({ perfis = [], aba = 'pendentes' } = {}) {
             href="#/admin?aba=usuarios"
             ${aba === 'usuarios' ? 'aria-current="page"' : ''}
           >Usuários (${usuarios.length})</a>
+          <a
+            class="aba"
+            href="#/admin?aba=batalhas"
+            ${aba === 'batalhas' ? 'aria-current="page"' : ''}
+          >Batalhas (${batalhas.length})</a>
         </nav>
 
         <div class="admin__painel">

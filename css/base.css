@@ -242,6 +242,10 @@ ol {
   border: 0;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 @media (max-width: 640px) {
   .topo__interno,
   .rodape__interno,

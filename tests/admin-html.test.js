@@ -37,6 +37,42 @@ const PERFIS = [
   }
 ];
 
+const BATALHAS = [
+  {
+    id: 'id-ativa',
+    nome: 'Batalha <Ativa>',
+    cidade: 'São Paulo & Cia',
+    dia_semana: 'sexta',
+    ativa: true,
+    excluida_em: null,
+    responsavel_id: 'id-organizador',
+    foto_path: 'id-ativa/foto 1.jpg',
+    criado_em: '2026-12-08T12:00:00Z'
+  },
+  {
+    id: 'id-desativada',
+    nome: 'Batalha Desativada',
+    cidade: 'Campinas',
+    dia_semana: null,
+    ativa: false,
+    excluida_em: null,
+    responsavel_id: 'id-organizador',
+    foto_path: null,
+    criado_em: '2026-12-07T12:00:00Z'
+  },
+  {
+    id: 'id-excluida',
+    nome: 'Batalha Excluída',
+    cidade: 'Santos',
+    dia_semana: 'sabado',
+    ativa: false,
+    excluida_em: '2026-12-08T13:00:00Z',
+    responsavel_id: 'id-admin',
+    foto_path: null,
+    criado_em: '2026-12-06T12:00:00Z'
+  }
+];
+
 test('aba de pendentes mostra contas e ações de aprovar/recusar', () => {
   const html = renderizarAdmin({ perfis: PERFIS, aba: 'pendentes' });
 
@@ -90,4 +126,55 @@ test('não injeta HTML vindo do banco', () => {
   assert.doesNotMatch(html, /<script>alert\(1\)<\/script>/);
   assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
   assert.match(html, /&lt;b&gt;Batalha&lt;\/b&gt;/);
+});
+
+test('aba de batalhas mostra responsável, foto, cidade e ações', () => {
+  const html = renderizarAdmin({ perfis: PERFIS, batalhas: BATALHAS, aba: 'batalhas' });
+
+  assert.match(html, /Batalhas \(3\)/);
+  assert.match(html, /aria-current="page"[^>]*>Batalhas/);
+  assert.match(html, /data-busca-batalhas/);
+  assert.match(html, /data-lista-batalhas/);
+  assert.match(html, /Batalha &lt;Ativa&gt;/);
+  assert.match(html, /São Paulo &amp; Cia/);
+  assert.match(html, /Sexta-feira/);
+  assert.match(html, /Sem dia fixo/);
+  assert.match(html, /Carla Organizadora \(carla@exemplo\.com\)/);
+  assert.match(html, /admin-batalha__foto/);
+  assert.match(html, /foto%201\.jpg/);
+  assert.match(html, /data-batalha-desativar="id-ativa"/);
+  assert.match(html, /data-batalha-reativar="id-desativada"/);
+  assert.match(html, /data-batalha-transferir="id-ativa"/);
+  assert.match(html, /data-batalha-restaurar="id-excluida"/);
+  assert.match(html, /data-painel-transferir="id-ativa"/);
+  assert.match(html, /#\/batalhas\/id-ativa/);
+  assert.doesNotMatch(html, /data-busca-usuarios/);
+});
+
+test('aba de batalhas vazia mostra estado claro', () => {
+  const html = renderizarAdmin({ perfis: PERFIS, batalhas: [], aba: 'batalhas' });
+
+  assert.match(html, /Nenhuma batalha ainda/);
+  assert.match(html, /As batalhas criadas pelos organizadores aparecem aqui/);
+  assert.doesNotMatch(html, /data-busca-batalhas/);
+});
+
+test('aba de batalhas não injeta HTML e lida com responsável ausente', () => {
+  const html = renderizarAdmin({
+    perfis: PERFIS,
+    batalhas: [
+      {
+        ...BATALHAS[0],
+        nome: '<img src=x onerror=alert(1)>',
+        cidade: '<b>Cidade</b>',
+        responsavel_id: 'id-inexistente'
+      }
+    ],
+    aba: 'batalhas'
+  });
+
+  assert.doesNotMatch(html, /<img src=x onerror=alert\(1\)>/);
+  assert.match(html, /&lt;img src=x onerror=alert\(1\)&gt;/);
+  assert.match(html, /&lt;b&gt;Cidade&lt;\/b&gt;/);
+  assert.match(html, /Conta não encontrada/);
 });

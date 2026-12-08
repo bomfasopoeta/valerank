@@ -1,31 +1,40 @@
+import { mensagemErroAuth } from '../core/validacao-auth.js';
 import { obterEstado } from '../estado.js';
-import { resumoPerfil } from '../ui/perfil.js';
-import { layoutAuth } from './auth-layout.js';
+import { recarregarRota } from '../router.js';
+import { supabase } from '../supabase.js';
+import { escaparHtml } from '../ui/componentes.js';
+import { renderizarPainel } from './painel-html.js';
+
+function telaErro(erro) {
+  return `
+    <div class="secao painel">
+      <div class="secao__interno">
+        <div class="estado estado--erro" role="alert">
+          <p class="estado__titulo">Não foi possível carregar suas batalhas</p>
+          <p class="estado__texto">${escaparHtml(mensagemErroAuth(erro))}</p>
+          <button class="botao botao--fantasma" type="button" data-acao="recarregar">
+            Tentar de novo
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+}
 
 export const telaPainel = {
-  titulo: 'Painel do organizador — ValeRANK',
-  render() {
+  titulo: 'Minhas batalhas — ValeRANK',
+  async render() {
     const { perfil } = obterEstado();
     const ehAdmin = perfil?.papel === 'admin';
 
-    return layoutAuth({
-      selo: ehAdmin ? 'Administrador' : 'Organizador',
-      titulo: 'Painel do organizador',
-      texto: ehAdmin
-        ? 'Seu acesso de administrador está ativo. A criação de batalhas, temporadas e edições entra na etapa 4.'
-        : 'Seu acesso de organizador está liberado. A criação de batalhas, temporadas e edições entra na etapa 4.',
-      conteudo: `
-        ${ehAdmin ? `
-          <div class="nota nota--aviso">
-            Enquanto o painel do organizador não chega, use o painel do administrador para liberar contas e revogar organizadores.
-          </div>
-        ` : ''}
-        ${resumoPerfil(perfil)}
-        <div class="formulario__acoes">
-          ${ehAdmin ? '<a class="botao botao--principal botao--bloco" href="#/admin">Painel do administrador</a>' : ''}
-          <a class="botao botao--fantasma botao--bloco" href="#/conta">Minha conta</a>
-        </div>
-      `
+    const { data, error } = await supabase.rpc('minhas_batalhas');
+    if (error) return telaErro(error);
+
+    return renderizarPainel({ batalhas: data ?? [], ehAdmin });
+  },
+  montar(container) {
+    container.querySelector('[data-acao="recarregar"]')?.addEventListener('click', () => {
+      recarregarRota();
     });
   }
 };

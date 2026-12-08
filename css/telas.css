@@ -743,6 +743,46 @@
   font-size: 0.82rem;
 }
 
+.admin-batalha__identidade {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.admin-batalha__foto {
+  flex: 0 0 auto;
+  width: 3.4rem;
+  height: 3.4rem;
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  object-fit: cover;
+}
+
+.admin-batalha__transferir {
+  margin-top: 1rem;
+}
+
+.admin-batalha__transferir-caixa {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.9rem;
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.admin-batalha__transferir-texto {
+  color: var(--texto-suave);
+  font-size: 0.88rem;
+}
+
+.admin-batalha__transferir-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
 .botao--perigo {
   border-color: rgba(255, 92, 92, 0.5);
   background: rgba(255, 92, 92, 0.1);
@@ -794,6 +834,374 @@
   margin-top: 0.5rem;
 }
 
+/* ---------------------------------------------------------------
+   Batalhas, regras, temporadas e equipe (etapa 4)
+   --------------------------------------------------------------- */
+
+.painel,
+.batalha,
+.batalha-form {
+  padding-block: var(--esp-7);
+}
+
+.painel__topo,
+.batalha-form__topo,
+.batalha__topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.painel__titulo,
+.batalha-form__titulo,
+.batalha__titulo {
+  margin-top: 0.75rem;
+  font-size: clamp(1.6rem, 4vw, 2.4rem);
+  font-weight: 900;
+  letter-spacing: -0.05em;
+  line-height: 1.05;
+}
+
+.painel__texto,
+.batalha-form__texto,
+.batalha__texto {
+  max-width: 42rem;
+  margin-top: 0.5rem;
+  color: var(--texto-suave);
+  font-size: 0.95rem;
+}
+
+.painel__acoes,
+.batalha__topo-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.painel__lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.painel__nota {
+  margin-top: 1.5rem;
+  color: var(--texto-fraco);
+  font-size: 0.82rem;
+}
+
+.batalha-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.batalha-card__foto {
+  display: block;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background:
+    linear-gradient(135deg, rgba(245, 255, 0, 0.07), rgba(57, 255, 20, 0.04)),
+    #101010;
+}
+
+.batalha-card__foto img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform var(--transicao-lenta);
+}
+
+.batalha-card:hover .batalha-card__foto img {
+  transform: scale(1.03);
+}
+
+.batalha-card__sem-foto {
+  display: grid;
+  height: 100%;
+  place-items: center;
+  color: var(--texto-fraco);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.batalha-card__corpo {
+  display: grid;
+  gap: 0.4rem;
+  padding: 1rem;
+}
+
+.batalha-card__topo {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.batalha-card__nome {
+  font-size: 1.08rem;
+  font-weight: 850;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.batalha-card__nome a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.batalha-card__nome a:hover {
+  color: var(--amarelo);
+}
+
+.batalha-card__meta,
+.batalha-card__desde {
+  color: var(--texto-fraco);
+  font-size: 0.84rem;
+}
+
+.batalha-card__acoes {
+  margin-top: 0.5rem;
+}
+
+.batalha-form__cartao {
+  margin-top: 1.5rem;
+  padding: clamp(1rem, 3vw, 1.5rem);
+}
+
+.formulario__grade {
+  display: grid;
+  gap: 1rem;
+}
+
+.formulario__acoes--linha {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.campo--largo {
+  grid-column: 1 / -1;
+}
+
+.campo__controle--area {
+  min-height: 7.5rem;
+  padding: 0.8rem 1rem;
+  resize: vertical;
+}
+
+.campo__controle--arquivo {
+  min-height: 48px;
+  padding: 0.45rem 0.55rem;
+  color: var(--texto-suave);
+}
+
+.campo__controle--arquivo::file-selector-button {
+  margin-right: 0.6rem;
+  padding: 0.45rem 0.8rem;
+  border: 1px solid var(--borda-forte);
+  border-radius: 9px;
+  background: var(--superficie-2);
+  color: var(--texto);
+  font: inherit;
+  font-weight: 750;
+  cursor: pointer;
+  transition:
+    border-color var(--transicao),
+    background var(--transicao);
+}
+
+.campo__controle--arquivo::file-selector-button:hover {
+  border-color: var(--amarelo);
+  background: var(--superficie-3);
+}
+
+.foto-previa {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.foto-previa__imagem {
+  max-width: 100%;
+  max-height: 14rem;
+  border-radius: 12px;
+  object-fit: cover;
+}
+
+.batalha__abas {
+  margin-top: 1.5rem;
+}
+
+.batalha__grade {
+  display: grid;
+  align-items: start;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.batalha__bloco {
+  display: grid;
+  align-content: start;
+  gap: 0.9rem;
+  padding: 1.25rem;
+}
+
+.batalha__subtitulo {
+  font-size: 1.05rem;
+  font-weight: 850;
+  letter-spacing: -0.02em;
+}
+
+.batalha__imagem {
+  width: 100%;
+  max-height: 20rem;
+  border-radius: 14px;
+  object-fit: cover;
+}
+
+.batalha__sem-foto {
+  display: grid;
+  min-height: 11rem;
+  place-items: center;
+  gap: 0.25rem;
+  padding: 1rem;
+  border: 1px dashed var(--borda-forte);
+  border-radius: 14px;
+  background:
+    linear-gradient(135deg, rgba(245, 255, 0, 0.06), rgba(57, 255, 20, 0.03)),
+    #101010;
+  text-align: center;
+}
+
+.batalha__sem-foto-texto {
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+.batalha__sem-foto-dica {
+  color: var(--texto-fraco);
+  font-size: 0.8rem;
+}
+
+.checklist {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.checklist__item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.checklist__item--ok {
+  border-color: rgba(57, 255, 20, 0.3);
+  background: rgba(57, 255, 20, 0.05);
+}
+
+.checklist__marca {
+  display: grid;
+  flex: 0 0 auto;
+  width: 1.6rem;
+  height: 1.6rem;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--superficie-3);
+  color: var(--texto-fraco);
+  font-weight: 900;
+  line-height: 1;
+}
+
+.checklist__item--ok .checklist__marca {
+  background: rgba(57, 255, 20, 0.16);
+  color: var(--verde);
+}
+
+.checklist__texto {
+  display: grid;
+  gap: 0.1rem;
+  font-size: 0.9rem;
+}
+
+.checklist__texto span {
+  color: var(--texto-fraco);
+  font-size: 0.82rem;
+}
+
+.batalha__atalhos,
+.batalha__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.batalha__dados {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.75rem;
+}
+
+.batalha__dados dt {
+  color: var(--texto-fraco);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.batalha__dados dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 0.92rem;
+}
+
+.batalha__descricao {
+  color: var(--texto-suave);
+  font-size: 0.92rem;
+  line-height: 1.6;
+  white-space: pre-line;
+}
+
+.batalha__vazio {
+  color: var(--texto-fraco);
+  font-size: 0.88rem;
+}
+
+.batalha__perigo {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  padding: 1.25rem;
+  border-color: rgba(255, 92, 92, 0.25);
+}
+
+@media (min-width: 720px) {
+  .formulario__grade {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 900px) {
+  .batalha__grade {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 640px) {
   .admin__topo {
     flex-direction: column;
@@ -803,11 +1211,371 @@
     width: 100%;
   }
 
+  .admin .aba,
+  .batalha__abas .aba,
+  .regras__abas .aba,
+  .temporadas__abas .aba,
+  .equipe__abas .aba {
+    padding-inline: 0.55rem;
+    font-size: 0.82rem;
+  }
+
   .admin-item__acoes .botao {
     flex: 1 1 auto;
   }
 
   .dialogo__acoes .botao {
+    flex: 1 1 auto;
+  }
+
+  .painel__topo,
+  .batalha-form__topo,
+  .batalha__topo {
+    flex-direction: column;
+  }
+
+  .painel__acoes,
+  .batalha__topo-acoes {
+    width: 100%;
+  }
+
+  .painel__acoes .botao,
+  .batalha__topo-acoes .botao,
+  .batalha-form__topo .botao {
+    width: 100%;
+  }
+
+  .batalha__acoes .botao,
+  .formulario__acoes--linha .botao {
+    flex: 1 1 auto;
+  }
+}
+
+/* Regras de pontuação */
+
+.regras {
+  padding-block: var(--esp-7);
+}
+
+.regras__topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.regras__titulo {
+  margin-top: 0.75rem;
+  font-size: clamp(1.6rem, 4vw, 2.4rem);
+  font-weight: 900;
+  letter-spacing: -0.05em;
+  line-height: 1.05;
+}
+
+.regras__texto {
+  max-width: 42rem;
+  margin-top: 0.5rem;
+  color: var(--texto-suave);
+  font-size: 0.95rem;
+}
+
+.regras__abas {
+  margin-top: 1.5rem;
+}
+
+.regras__cartao {
+  margin-top: 1.5rem;
+  padding: clamp(1rem, 3vw, 1.5rem);
+}
+
+.regras__grupo {
+  display: grid;
+  min-width: 0;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 1rem;
+  border: 1px solid var(--borda);
+  border-radius: 14px;
+}
+
+.regras__legenda {
+  padding: 0 0.35rem;
+  color: var(--amarelo);
+  font-size: 0.78rem;
+  font-weight: 850;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.regras__check {
+  align-self: end;
+}
+
+.regras__chaves {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.regras__lista-chaves {
+  display: grid;
+  gap: 1rem;
+}
+
+.regras__chave {
+  display: grid;
+  gap: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--borda);
+}
+
+.regras__subtitulo {
+  font-size: 0.95rem;
+  font-weight: 850;
+  letter-spacing: -0.01em;
+}
+
+.formulario__grade--tres {
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+}
+
+.formulario__grade--cinco {
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+}
+
+@media (max-width: 640px) {
+  .regras__topo {
+    flex-direction: column;
+  }
+
+  .regras__topo .botao {
+    width: 100%;
+  }
+
+  .formulario__grade--cinco {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Temporadas */
+
+.temporadas {
+  padding-block: var(--esp-7);
+}
+
+.temporadas__topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.temporadas__titulo {
+  margin-top: 0.75rem;
+  font-size: clamp(1.6rem, 4vw, 2.4rem);
+  font-weight: 900;
+  letter-spacing: -0.05em;
+  line-height: 1.05;
+}
+
+.temporadas__texto {
+  max-width: 42rem;
+  margin-top: 0.5rem;
+  color: var(--texto-suave);
+  font-size: 0.95rem;
+}
+
+.temporadas__abas {
+  margin-top: 1.5rem;
+}
+
+.temporadas__conteudo {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.temporadas__gerenciar {
+  display: grid;
+  gap: 0.5rem;
+  padding: 1.25rem;
+}
+
+.temporadas__subtitulo {
+  font-size: 1.05rem;
+  font-weight: 850;
+  letter-spacing: -0.02em;
+}
+
+.temporadas__lista {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.temporada-item {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+}
+
+.temporada-item__topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.temporada-item__nome {
+  font-size: 1.05rem;
+  font-weight: 850;
+  letter-spacing: -0.02em;
+}
+
+.temporada-item__datas {
+  color: var(--texto-fraco);
+  font-size: 0.82rem;
+}
+
+.temporada-item__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.temporada-item__aviso {
+  color: var(--texto-fraco);
+  font-size: 0.82rem;
+}
+
+.temporadas__nota {
+  margin-top: 1.5rem;
+  color: var(--texto-fraco);
+  font-size: 0.82rem;
+}
+
+@media (max-width: 640px) {
+  .temporadas__topo {
+    flex-direction: column;
+  }
+
+  .temporadas__topo .botao {
+    width: 100%;
+  }
+}
+
+/* Equipe da batalha */
+
+.equipe {
+  padding-block: var(--esp-7);
+}
+
+.equipe__topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.equipe__titulo {
+  margin-top: 0.75rem;
+  font-size: clamp(1.6rem, 4vw, 2.4rem);
+  font-weight: 900;
+  letter-spacing: -0.05em;
+  line-height: 1.05;
+}
+
+.equipe__texto {
+  max-width: 42rem;
+  margin-top: 0.5rem;
+  color: var(--texto-suave);
+  font-size: 0.95rem;
+}
+
+.equipe__abas {
+  margin-top: 1.5rem;
+}
+
+.equipe__lista {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+.equipe-item {
+  display: grid;
+  gap: 0.6rem;
+  padding: 1rem 1.25rem;
+}
+
+.equipe-item__topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.equipe-item__nome {
+  font-size: 1.05rem;
+  font-weight: 850;
+  letter-spacing: -0.02em;
+}
+
+.equipe-item__email {
+  margin-top: 0.1rem;
+  overflow-wrap: anywhere;
+  color: var(--texto-fraco);
+  font-size: 0.86rem;
+}
+
+.equipe-item__desde {
+  color: var(--texto-fraco);
+  font-size: 0.82rem;
+}
+
+.equipe-item__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.equipe-item__aviso {
+  color: var(--texto-fraco);
+  font-size: 0.82rem;
+}
+
+.equipe__adicionar {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  padding: 1.25rem;
+}
+
+.equipe__subtitulo {
+  font-size: 1.05rem;
+  font-weight: 850;
+  letter-spacing: -0.02em;
+}
+
+.equipe__nota {
+  margin-top: 1.5rem;
+  color: var(--texto-fraco);
+  font-size: 0.82rem;
+}
+
+@media (max-width: 640px) {
+  .equipe__topo {
+    flex-direction: column;
+  }
+
+  .equipe__topo .botao {
+    width: 100%;
+  }
+
+  .equipe-item__acoes .botao {
     flex: 1 1 auto;
   }
 }
