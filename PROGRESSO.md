@@ -3,7 +3,7 @@
 ## Estado atual
 
 - **Etapa 2 — Base do front-end, visual e conexão com o Supabase:** concluída e publicada em 07/12/2026 em `https://bomfasopoeta.github.io/valerank/`.
-- **Etapa 3 — Login, liberação, permissões e painel do administrador:** concluída, testada no banco real e publicada em 08/12/2026 na mesma URL. Scripts SQL rodados; contas fictícias removidas.
+- **Etapa 3 — Login, liberação, permissões e painel do administrador:** concluída, testada no banco real e publicada em 08/12/2026 na mesma URL. Scripts SQL rodados; contas fictícias removidas; site publicado validado por Arthur.
 - Etapas 4 a 9: não iniciadas.
 
 ## Feito
@@ -98,7 +98,7 @@
 - `99_senha_provisoria.sql` testado na conta “Teste Fluxo”: o login com a senha provisória passou e a senha anterior foi recusada; o perfil continuou `organizador`.
 - Limpeza feita em 08/12/2026: as duas contas fictícias foram apagadas no painel e a auditoria de teste foi removida. Restaram 1 conta, 1 perfil (admin) e 0 linhas de auditoria; os logins das contas de teste passaram a ser recusados.
 - Publicação em 08/12/2026: push para `main` (commit `8acf949`); o site em `https://bomfasopoeta.github.io/valerank/` já serve a etapa 3. Conferido no navegador: `#/entrar` e `#/cadastro` renderizam, um login inválido chega ao Supabase e mostra “E-mail ou senha incorretos”, sem erro de CSP.
-- Nenhuma pendência da etapa 3.
+- Nenhuma pendência da etapa 3. Arthur validou o site publicado em 08/12/2026.
 
 ## Pendente
 
