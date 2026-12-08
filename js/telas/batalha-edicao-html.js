@@ -1,14 +1,15 @@
 import {
+  anotarEstrutura,
   FORMATOS_CHAVE,
   FORMATOS_LADO,
   limitesLadosChave,
-  listarPerdedoresDisponiveis,
   rotuloFase,
   rotuloFormatoChave,
   rotuloFormatoLado
 } from '../core/edicao.js';
 import { formatarData, formatarDataSimples } from '../core/formato.js';
 import { escaparHtml } from '../ui/componentes.js';
+import { renderizarChave } from './batalha-edicao-chave-html.js';
 
 const PASSOS = [
   { numero: 1, rotulo: 'Cabeçalho' },
@@ -446,316 +447,214 @@ export function renderizarListaLados({ lados = [], mcs = [] } = {}) {
     .join('');
 }
 
-function passo4({ batalha, edicao, lados, confrontos, mcs }) {
-  const limite = limitesLadosChave(edicao.tamanho_chave, edicao.formato_chave);
-  const quantidade = lados.length;
-  const dentroDoLimite = quantidade >= limite.minimo && quantidade <= limite.maximo;
+function passo4({
+  batalha,
+  edicao,
+  lados = [],
+  confrontos = [],
+  mcs = [],
+  configChave = null
+}) {
+  const tamanhoChave = Number(edicao.tamanho_chave);
+  const formato = edicao.formato_chave;
+  const preConfrontos = confrontos.filter((confronto) => confronto.fase === 'pre').length;
+  const preAtual = preConfrontos || Number(configChave?.quantidadePreFase) || 0;
+  const ladosAtual = Number(configChave?.quantidadeLados) || lados.length;
+  const maxPre = limitesLadosChave(tamanhoChave, 'pre-fase').maximo - tamanhoChave;
+  const limitesRepescagem = limitesLadosChave(tamanhoChave, 'repescagem');
+  const anotados = confrontos.length
+    ? (confrontos.some((confronto) => Array.isArray(confronto.origem))
+      ? confrontos
+      : anotarEstrutura(confrontos, {
+        tamanhoChave,
+        formatoChave: formato,
+        quantidadeLados: ladosAtual || null
+      }))
+    : [];
+  const montada = anotados.length > 0;
+  const resumoFormato = [
+    rotuloFormatoChave(formato),
+    `chave de ${tamanhoChave}`,
+    formato === 'pre-fase'
+      ? `${preAtual} confronto${preAtual === 1 ? '' : 's'} de pré-fase`
+      : '',
+    formato === 'repescagem'
+      ? `${ladosAtual} lado${ladosAtual === 1 ? '' : 's'}`
+      : ''
+  ].filter(Boolean).join(' · ');
 
   return `
-    <div class="edicao__cartoes">
-      <section class="cartao edicao__cartao" aria-labelledby="titulo-mcs">
-        <h2 class="edicao__subtitulo" id="titulo-mcs">MCs da batalha</h2>
-        <p class="edicao__texto">
-          ${mcs.length} MC${mcs.length === 1 ? '' : 's'} cadastrado${mcs.length === 1 ? '' : 's'}.
-          Cadastre quem ainda falta sem sair da tela.
-        </p>
+    <p class="formulario__erro" data-erro-chave hidden></p>
 
-        <ul class="edicao-mcs">
-          ${mcs.map((mc) => `
-            <li class="edicao-mcs__item">
-              <strong>${escaparHtml(mc.nome)}</strong>
-              ${Array.isArray(mc.apelidos) && mc.apelidos.length
-                ? `<span class="edicao-mcs__apelidos">${escaparHtml(mc.apelidos.join(', '))}</span>`
-                : ''}
-            </li>
-          `).join('')}
-        </ul>
-
-        <form class="formulario edicao__form-mc" novalidate data-form-mc>
-          <div class="formulario__grade formulario__grade--dois">
-            <div class="campo">
-              <label class="campo__rotulo" for="mc_nome">Nome do MC</label>
-              <input class="campo__controle" id="mc_nome" name="nome" type="text" maxlength="80" aria-describedby="mc_nome-erro">
-              <p class="campo__erro" id="mc_nome-erro" data-erro="nome" hidden></p>
-            </div>
-            <div class="campo">
-              <label class="campo__rotulo" for="mc_apelidos">Apelidos (opcional)</label>
-              <input class="campo__controle" id="mc_apelidos" name="apelidos" type="text" maxlength="200" placeholder="Separe por vírgula">
-            </div>
+    ${montada ? `
+      <section class="cartao edicao__cartao" aria-labelledby="titulo-chave">
+        <div class="chave__topo">
+          <div>
+            <h2 class="edicao__subtitulo" id="titulo-chave">Chave e resultados</h2>
+            <p class="edicao__texto">${escaparHtml(resumoFormato)}</p>
           </div>
-          <div class="formulario__acoes formulario__acoes--linha">
-            <button class="botao botao--fantasma botao--pequeno" type="submit" data-acao="salvar-mc">
-              Cadastrar MC
-            </button>
-          </div>
-        </form>
-      </section>
-
-      <section class="cartao edicao__cartao" aria-labelledby="titulo-lados">
-        <h2 class="edicao__subtitulo" id="titulo-lados">Lados da edição</h2>
-        <p class="edicao__texto">
-          ${quantidade} lado${quantidade === 1 ? '' : 's'}.
-          O formato ${escaparHtml(rotuloFormatoChave(edicao.formato_chave))} com chave de ${escaparHtml(edicao.tamanho_chave)}
-          pede de ${limite.minimo} a ${limite.maximo}.
-          ${dentroDoLimite ? '' : ' Ajuste a quantidade antes de gerar a chave.'}
-        </p>
-
-        <div class="edicao-lados" data-lista-lados>
-          ${renderizarListaLados({ lados, mcs })}
+          <button
+            class="botao botao--perigo botao--pequeno"
+            type="button"
+            data-acao="recomecar-chave"
+          >Recomeçar chave</button>
         </div>
 
-        <form class="formulario edicao__form-lado" novalidate data-form-lado>
-          <div class="campo">
-            <label class="campo__rotulo" for="lado_nome">Nome do lado (opcional)</label>
-            <input class="campo__controle" id="lado_nome" name="lado_nome" type="text" maxlength="80">
-          </div>
-          <div class="formulario__grade formulario__grade--tres">
-            ${Array.from({ length: Number(edicao.tamanho_lado) }, (_, indice) => `
-              <div class="campo">
-                <label class="campo__rotulo" for="lado_mc_${indice + 1}">MC ${indice + 1}</label>
-                <select class="campo__controle" id="lado_mc_${indice + 1}" name="lado_mc_${indice + 1}">
-                  <option value="">Escolha</option>
-                  ${mcs.map((mc) => `
-                    <option value="${escaparHtml(mc.id)}">${escaparHtml(mc.nome)}</option>
-                  `).join('')}
-                </select>
-              </div>
-            `).join('')}
-          </div>
-          <p class="campo__erro" data-erro="lado" hidden></p>
-          <div class="formulario__acoes formulario__acoes--linha">
-            <button class="botao botao--fantasma botao--pequeno" type="submit" data-acao="adicionar-lado">
-              Adicionar lado
-            </button>
-          </div>
-        </form>
-
-        <div class="edicao__acoes-chave">
-          <button class="botao botao--principal" type="button" data-acao="salvar-lados">
-            Salvar lados
-          </button>
-          ${confrontos.length
-            ? `
-              <button class="botao botao--perigo botao--pequeno" type="button" data-acao="apagar-chave">
-                Apagar chave
-              </button>
-              <a class="botao botao--principal" href="${urlEdicao(batalha.id, edicao.id, 5)}">
-                Ir para os resultados
-              </a>
-            `
-            : `
-              <div class="campo edicao__campo-sorteio">
-                <label class="campo__rotulo" for="modo_sorteio">Como montar a chave</label>
-                <select class="campo__controle" id="modo_sorteio" name="modo_sorteio">
-                  <option value="sorteio">Sortear os confrontos</option>
-                  <option value="ordem">Manter a ordem dos lados</option>
-                </select>
-              </div>
-              <button class="botao botao--principal" type="button" data-acao="gerar-chave">
-                Gerar chave
-              </button>
-            `}
-        </div>
-        <p class="formulario__erro" data-erro-chave hidden></p>
-      </section>
-    </div>
-  `;
-}
-
-function confrontoCompleto(confronto) {
-  return Boolean(confronto?.lados?.[0] && confronto?.lados?.[1]);
-}
-
-function cartaoConfronto({ confronto, indice, mcsPorId, ladosPorId, disponiveis, edicao }) {
-  const nome = (id) => (id ? rotuloDoLado(ladosPorId.get(id), mcsPorId) : 'Vaga aberta');
-  const completo = confrontoCompleto(confronto);
-  const concluido = Boolean(confronto.vencedor);
-  const faltando = confronto.lados.filter((id) => !id).length;
-
-  const cabecalho = `
-    <div class="confronto__topo">
-      <h3 class="confronto__titulo">Confronto ${indice + 1}</h3>
-      ${concluido ? '<span class="selo selo--verde">Concluído</span>' : ''}
-    </div>
-  `;
-
-  if (!completo) {
-    if (confronto.repescagem && faltando > 0) {
-      const indicesAbertos = confronto.lados
-        .map((id, posicao) => (id ? null : posicao))
-        .filter((posicao) => posicao !== null);
-
-      return `
-        <article class="confronto confronto--aberto" data-confronto-id="${escaparHtml(confronto.id)}">
-          ${cabecalho}
-          <p class="confronto__aviso">
-            ${faltando === 1 ? 'Vaga de repescagem' : 'Vagas de repescagem'}:
-            escolha ${faltando === 1 ? 'quem perdeu e volta' : 'quem perdeu e volta em cada vaga'} para a chave.
+        <details class="chave__mcs">
+          <summary>MCs cadastrados (${mcs.length})</summary>
+          <p class="campo__dica">
+            Digite um nome novo em qualquer espaço para cadastrar o MC na hora.
           </p>
-          ${confronto.lados.some(Boolean)
-            ? `<p class="confronto__aviso">
-                Já ${confronto.lados.filter(Boolean).length === 1 ? 'está' : 'estão'} na chave:
-                <strong>${escaparHtml(confronto.lados.filter(Boolean).map((id) => nome(id)).join(' + '))}</strong>
-              </p>`
-            : ''}
-          ${disponiveis.length === 0
-            ? '<p class="confronto__aviso">Aguardando os resultados da primeira fase para saber quem pode voltar.</p>'
-            : indicesAbertos.map((indiceVaga, posicao) => `
-              <div class="campo">
-                <label class="campo__rotulo" for="repescagem_${escaparHtml(confronto.id)}_${indiceVaga}">
-                  ${faltando === 1 ? 'Quem entra nesta vaga?' : `Quem entra na vaga ${posicao + 1}?`}
-                </label>
-                <select
-                  class="campo__controle"
-                  id="repescagem_${escaparHtml(confronto.id)}_${indiceVaga}"
-                  name="repescagem_${escaparHtml(confronto.id)}_${indiceVaga}"
-                  data-repescagem="${escaparHtml(confronto.id)}"
-                  data-indice="${indiceVaga}"
-                >
-                  <option value="">Escolha</option>
-                  ${disponiveis.map((item) => `
-                    <option value="${escaparHtml(item.ladoId)}">
-                      ${escaparHtml(rotuloDoLado(ladosPorId.get(item.ladoId), mcsPorId))}${item.ausente ? ' (faltou em W.O.)' : ''}
-                    </option>
-                  `).join('')}
-                </select>
-              </div>
-            `).join('')}
-        </article>
-      `;
-    }
+          ${mcs.length
+            ? `
+              <ul class="edicao-mcs">
+                ${mcs.map((mc) => `
+                  <li class="edicao-mcs__item">
+                    <strong>${escaparHtml(mc.nome)}</strong>
+                    ${Array.isArray(mc.apelidos) && mc.apelidos.length
+                      ? `<span class="edicao-mcs__apelidos">${escaparHtml(mc.apelidos.join(', '))}</span>`
+                      : ''}
+                  </li>
+                `).join('')}
+              </ul>
+            `
+            : '<p class="edicao__vazio">Nenhum MC cadastrado ainda.</p>'}
+        </details>
 
-    return `
-      <article class="confronto confronto--espera" data-confronto-id="${escaparHtml(confronto.id)}">
-        ${cabecalho}
-        <p class="confronto__aviso">Aguardando os vencedores da fase anterior.</p>
-      </article>
-    `;
-  }
+        <form class="formulario" novalidate data-form-chave>
+          <div data-chave>
+            ${renderizarChave({ edicao, confrontos: anotados, lados, mcs })}
+          </div>
 
-  return `
-    <article class="confronto ${concluido ? 'confronto--concluido' : ''}" data-confronto-id="${escaparHtml(confronto.id)}">
-      ${cabecalho}
-      <div class="confronto__lados">
-        ${confronto.lados.map((ladoId, posicao) => {
-          return `
-            <div class="confronto__lado ${confronto.vencedor === ladoId ? 'confronto__lado--vencedor' : ''}">
-              <label class="confronto__escolha">
-                <input
-                  class="confronto__radio"
-                  type="radio"
-                  name="vencedor_${escaparHtml(confronto.id)}"
-                  value="${escaparHtml(ladoId)}"
-                  ${confronto.vencedor === ladoId ? 'checked' : ''}
-                >
-                <span class="confronto__nome">${escaparHtml(nome(ladoId))}</span>
-              </label>
-              <span class="confronto__placar">
-                <label class="confronto__placar-rotulo" for="placar_${escaparHtml(confronto.id)}_${posicao}">Gols</label>
-                <input
-                  class="campo__controle confronto__gols"
-                  id="placar_${escaparHtml(confronto.id)}_${posicao}"
-                  name="placar_${escaparHtml(confronto.id)}_${posicao}"
-                  data-lado="${escaparHtml(ladoId)}"
-                  type="number"
-                  inputmode="numeric"
-                  min="0"
-                  step="1"
-                  value="${escaparHtml(confronto.placar?.[ladoId] ?? '')}"
-                >
-              </span>
+          <div class="formulario__acoes formulario__acoes--linha">
+            <button class="botao botao--principal" type="submit" data-acao="salvar-chave">
+              Salvar chave e resultados
+            </button>
+            <a class="botao botao--fantasma" href="${urlEdicao(batalha.id, edicao.id, 5)}">
+              Conferir chave
+            </a>
+          </div>
+        </form>
+      </section>
+    ` : `
+      <section class="cartao edicao__cartao" aria-labelledby="titulo-montar-chave">
+        <h2 class="edicao__subtitulo" id="titulo-montar-chave">Montar a chave</h2>
+        <p class="edicao__texto">
+          ${escaparHtml(resumoFormato)}. Monte a chave e preencha os espaços com os MCs.
+        </p>
+
+        <form class="formulario" novalidate data-form-setup-chave>
+          ${formato === 'pre-fase' ? `
+            <div class="campo">
+              <label class="campo__rotulo" for="quantidade_pre_fase">Confrontos de pré-fase</label>
+              <input
+                class="campo__controle"
+                id="quantidade_pre_fase"
+                name="quantidade_pre_fase"
+                type="number"
+                inputmode="numeric"
+                min="1"
+                max="${maxPre}"
+                step="1"
+                value="${preAtual || 1}"
+              >
+              <p class="campo__dica">
+                Informe quantos confrontos aconteceram antes da chave principal. Cada vencedor
+                entra em um espaço da chave.
+              </p>
             </div>
-          `;
-        }).join('')}
-      </div>
+          ` : ''}
 
-      <div class="confronto__opcoes">
-        <div class="campo confronto__rounds">
-          <label class="campo__rotulo" for="rounds_${escaparHtml(confronto.id)}">Rounds</label>
-          <select
-            class="campo__controle"
-            id="rounds_${escaparHtml(confronto.id)}"
-            name="rounds_${escaparHtml(confronto.id)}"
-          >
-            ${opcoes([
-              { valor: 3, rotulo: '3 rounds' },
-              { valor: 5, rotulo: '5 rounds' }
-            ], confronto.rounds ?? edicao.rounds)}
-          </select>
-        </div>
+          ${formato === 'repescagem' ? `
+            <div class="campo">
+              <label class="campo__rotulo" for="quantidade_lados">Lados na chave</label>
+              <input
+                class="campo__controle"
+                id="quantidade_lados"
+                name="quantidade_lados"
+                type="number"
+                inputmode="numeric"
+                min="${limitesRepescagem.minimo}"
+                max="${limitesRepescagem.maximo}"
+                step="1"
+                value="${ladosAtual || limitesRepescagem.minimo}"
+              >
+              <p class="campo__dica">
+                A repescagem desta chave aceita de ${limitesRepescagem.minimo} a
+                ${limitesRepescagem.maximo} lados. As vagas que faltam são preenchidas por quem perdeu.
+              </p>
+            </div>
+          ` : ''}
 
-        <label class="campo__check">
-          <input
-            type="checkbox"
-            name="wo_${escaparHtml(confronto.id)}"
-            data-wo="${escaparHtml(confronto.id)}"
-            ${confronto.wo ? 'checked' : ''}
-          >
-          <span>Foi W.O.</span>
-        </label>
+          ${formato === 'direta' ? `
+            <p class="edicao__texto">
+              A chave direta usa exatamente ${tamanhoChave} lados, sem pré-fase e sem repescagem.
+            </p>
+          ` : ''}
 
-        <div class="campo confronto__ausente" data-campo-ausente="${escaparHtml(confronto.id)}" ${confronto.wo ? '' : 'hidden'}>
-          <label class="campo__rotulo" for="ausente_${escaparHtml(confronto.id)}">Quem faltou?</label>
-          <select
-            class="campo__controle"
-            id="ausente_${escaparHtml(confronto.id)}"
-            name="ausente_${escaparHtml(confronto.id)}"
-          >
-            <option value="">Escolha</option>
-            ${confronto.lados.map((ladoId) => `
-              <option value="${escaparHtml(ladoId)}" ${confronto.ausente === ladoId ? 'selected' : ''}>
-                ${escaparHtml(nome(ladoId))}
-              </option>
-            `).join('')}
-          </select>
-        </div>
-      </div>
-    </article>
+          <div class="formulario__acoes formulario__acoes--linha">
+            <button class="botao botao--principal" type="submit" data-acao="montar-chave">
+              Montar chave
+            </button>
+          </div>
+        </form>
+      </section>
+    `}
   `;
 }
 
-function passo5({ batalha, edicao, lados, confrontos, mcs }) {
-  const mcsPorId = new Map(mcs.map((mc) => [mc.id, mc]));
-  const ladosPorId = new Map(lados.map((lado) => [lado.id, lado]));
-  const disponiveis = listarPerdedoresDisponiveis(confrontos);
-  const faseAnterior = { valor: null };
+function passo5({
+  batalha,
+  edicao,
+  lados = [],
+  confrontos = [],
+  mcs = [],
+  configChave = null
+}) {
+  const tamanhoChave = Number(edicao.tamanho_chave);
+  const formato = edicao.formato_chave;
+  const ladosAtual = Number(configChave?.quantidadeLados) || lados.length;
+  const anotados = confrontos.length
+    ? (confrontos.some((confronto) => Array.isArray(confronto.origem))
+      ? confrontos
+      : anotarEstrutura(confrontos, {
+        tamanhoChave,
+        formatoChave: formato,
+        quantidadeLados: ladosAtual || null
+      }))
+    : [];
+  const semVencedor = anotados.filter((confronto) => !confronto.vencedor);
 
   return `
-    <form class="formulario" novalidate data-form-passo="5">
-      <div class="nota">
-        Escolha o vencedor de cada confronto. Ao salvar, ele avança sozinho para a fase seguinte.
-        ${edicao.formato_chave === 'repescagem'
-          ? 'As vagas de repescagem aparecem quando os perdedores da primeira fase já têm resultado.'
-          : ''}
-      </div>
+    <section class="cartao edicao__cartao" aria-labelledby="titulo-conferencia">
+      <h2 class="edicao__subtitulo" id="titulo-conferencia">Conferência da chave</h2>
+      <p class="edicao__texto">
+        Confira o chaveamento e os resultados registrados. Para corrigir algo, volte à chave.
+      </p>
 
-      <div class="edicao__confrontos">
-        ${confrontos.map((confronto, indice) => {
-          const cabecalhoFase = confronto.fase !== faseAnterior.valor
-            ? `<h2 class="edicao__fase">${escaparHtml(rotuloFase(confronto.fase))}</h2>`
-            : '';
-          faseAnterior.valor = confronto.fase;
-          return `${cabecalhoFase}${cartaoConfronto({
-            confronto,
-            indice,
-            mcsPorId,
-            ladosPorId,
-            disponiveis,
-            edicao
-          })}`;
-        }).join('')}
-      </div>
+      ${renderizarChave({
+        edicao,
+        confrontos: anotados,
+        lados,
+        mcs,
+        somenteLeitura: true
+      })}
 
-      <p class="formulario__erro" data-erro-geral hidden></p>
+      ${anotados.length === 0
+        ? ''
+        : (semVencedor.length === 0
+          ? '<p class="nota">Todos os confrontos estão decididos.</p>'
+          : `<p class="nota nota--aviso">Faltam ${semVencedor.length} resultado${semVencedor.length === 1 ? '' : 's'} para fechar a chave.</p>`)}
 
       <div class="formulario__acoes formulario__acoes--linha">
-        <button class="botao botao--principal" type="submit" data-acao="salvar-resultados">
-          Salvar resultados
-        </button>
-        <a class="botao botao--fantasma" href="${urlEdicao(batalha.id, edicao.id, 4)}">Voltar aos participantes</a>
-        <a class="botao botao--fantasma" href="${urlEdicao(batalha.id, edicao.id, 6)}">Ir para a revisão</a>
+        <a class="botao botao--fantasma" href="${urlEdicao(batalha.id, edicao.id, 4)}">
+          Voltar à chave
+        </a>
+        <a class="botao botao--principal" href="${urlEdicao(batalha.id, edicao.id, 6)}">
+          Ir para a revisão
+        </a>
       </div>
-    </form>
+    </section>
   `;
 }
 
@@ -842,8 +741,8 @@ function passo6({ batalha, edicao, lados, mcs, resumo, pontos, erroPontos = null
             <ul class="edicao__pendencias">
               ${resumo.pendencias.map((pendencia) => `<li>${escaparHtml(pendencia)}</li>`).join('')}
             </ul>
-            <a class="botao botao--fantasma botao--pequeno" href="${urlEdicao(batalha.id, edicao.id, 5)}">
-              Voltar aos resultados
+            <a class="botao botao--fantasma botao--pequeno" href="${urlEdicao(batalha.id, edicao.id, 4)}">
+              Voltar à chave
             </a>
           </section>
         `}
@@ -912,8 +811,8 @@ const SUBTITULOS = {
   1: 'Número, data e temporada da edição.',
   2: 'Formato do lado, rounds, tamanho da chave e tipo de chaveamento.',
   3: 'Edição especial, W.O. e como os pontos extras funcionam.',
-  4: 'Cadastre os MCs e monte os lados antes de gerar a chave.',
-  5: 'Resultado de cada confronto. O vencedor avança sozinho.',
+  4: 'Monte a chave e lance os resultados de cada confronto.',
+  5: 'Confira a chave e os resultados antes de revisar.',
   6: 'Confira campeão, pontos e twolalas antes de publicar.'
 };
 

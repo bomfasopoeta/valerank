@@ -1237,8 +1237,21 @@ begin
   v_qtd_confrontos := jsonb_array_length(v_confrontos);
 
   if v_qtd_lados = 0 and v_qtd_confrontos > 0 then
-    raise exception 'Monte os lados antes dos confrontos.'
-      using errcode = '22023';
+    -- A estrutura inicial da chave pode ser salva sem lados: os espaços
+    -- ficam nulos até o organizador digitar os MCs. Se algum confronto já
+    -- trouxer um lado, aí sim os lados precisam existir.
+    if exists (
+      select 1
+      from jsonb_array_elements(v_confrontos) as c(elem)
+      where jsonb_typeof(elem -> 'lados') = 'array'
+        and (
+          jsonb_typeof(elem -> 'lados' -> 0) is distinct from 'null'
+          or jsonb_typeof(elem -> 'lados' -> 1) is distinct from 'null'
+        )
+    ) then
+      raise exception 'Monte os lados antes dos confrontos.'
+        using errcode = '22023';
+    end if;
   end if;
 
   if v_qtd_confrontos > 0 then

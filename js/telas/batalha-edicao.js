@@ -1,11 +1,13 @@
 import {
-  gerarConfrontosDaChave,
+  anotarEstrutura,
   limitesLadosChave,
-  montarChaveamento,
   montarEntradaPontuacao,
+  montarEstruturaChave,
   montarSnapshotRegras,
   pendenciasSnapshot,
+  resultadoDoConfronto,
   resumoPublicacao,
+  rotuloFase,
   sincronizarVencedores,
   sugerirNumeroEdicao,
   validarEdicao,
@@ -33,7 +35,7 @@ import {
   limparErros,
   mostrarErroGeral
 } from '../ui/formulario.js';
-import { renderizarEdicao, renderizarListaLados, textoLimites } from './batalha-edicao-html.js';
+import { renderizarEdicao, textoLimites } from './batalha-edicao-html.js';
 
 const CHAVE_NOVA = 'valerank:edicao-nova';
 
@@ -231,8 +233,19 @@ export const telaBatalhaEdicao = {
 
     const edicao = novo ? null : carregado.edicao;
     const lados = novo ? [] : carregado.lados;
-    const confrontos = novo ? [] : carregado.confrontos;
     const mcs = novo ? [] : carregado.mcs;
+    const configChave = novo ? null : lerConfigChave(edicao.id);
+    let confrontos = novo ? [] : carregado.confrontos;
+
+    if (edicao && confrontos.length) {
+      confrontos = confrontos.some((confronto) => Array.isArray(confronto.origem))
+        ? confrontos
+        : anotarEstrutura(confrontos, {
+          tamanhoChave: edicao.tamanho_chave,
+          formatoChave: edicao.formato_chave,
+          quantidadeLados: Number(configChave?.quantidadeLados) || lados.length || null
+        });
+    }
 
     let dados = {
       passo,
@@ -243,6 +256,7 @@ export const telaBatalhaEdicao = {
       lados,
       confrontos,
       mcs,
+      configChave,
       resumo: { podePublicar: false, pendencias: [] },
       pontos: null
     };
@@ -259,8 +273,7 @@ export const telaBatalhaEdicao = {
       ...dados,
       novo,
       lados: [...lados],
-      confrontos: [...confrontos],
-      ladosMudou: false
+      confrontos: [...confrontos]
     };
 
     return renderizarEdicao(dados);
@@ -299,12 +312,6 @@ async function salvarComBotao({ form, botao, payload, texto = 'Salvando…', aoC
 function erroNoFormulario(form, mensagem) {
   mostrarErroGeral(form, mensagem);
   toast(mensagem, 'erro');
-}
-
-function redesenharLados(container) {
-  const alvo = container.querySelector('[data-lista-lados]');
-  if (!alvo) return;
-  alvo.innerHTML = renderizarListaLados({ lados: atual.lados, mcs: atual.mcs });
 }
 
 function ligarDicaFormato(form) {
@@ -692,176 +699,547 @@ function erroChave(container, mensagem) {
   toast(mensagem, 'erro');
 }
 
+// ----- Chave visual do passo 4 -----
+
+const LETRAS_SEM_ACENTO = Object.freeze({
+  á: 'a', à: 'a', â: 'a', ã: 'a', ä: 'a',
+  é: 'e', è: 'e', ê: 'e', ë: 'e',
+  í: 'i', ì: 'i', î: 'i', ï: 'i',
+  ó: 'o', ò: 'o', ô: 'o', õ: 'o', ö: 'o',
+  ú: 'u', ù: 'u', û: 'u', ü: 'u',
+  ç: 'c', ñ: 'n'
+});
+
+function normalizarNomeMc(valor) {
+  return String(valor ?? '')
+    .toLowerCase()
+    .replace(/[áàâãäéèêëíìîïóòôõöúùûüçñ]/g, (letra) => LETRAS_SEM_ACENTO[letra] ?? letra)
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function lerConfigChave(edicaoId) {
+  if (!edicaoId) return null;
+  try {
+    const bruto = sessionStorage.getItem(`valerank:chave:${edicaoId}`);
+    return bruto ? JSON.parse(bruto) : null;
+  } catch {
+    return null;
+  }
+}
+
+function salvarConfigChave(edicaoId, config) {
+  if (!edicaoId) return;
+  try {
+    sessionStorage.setItem(`valerank:chave:${edicaoId}`, JSON.stringify(config));
+  } catch {
+    // Sem sessionStorage, a chave continua salva no banco.
+  }
+}
+
+function apagarConfigChave(edicaoId) {
+  if (!edicaoId) return;
+  try {
+    sessionStorage.removeItem(`valerank:chave:${edicaoId}`);
+  } catch {
+    // Nada a fazer.
+  }
+}
+
+function chaveDosIntegrantes(integrantes = []) {
+  return [...integrantes].map(String).sort().join('|');
+}
+
+function obterOuCriarLado({ lados, integrantes }) {
+  const chave = chaveDosIntegrantes(integrantes);
+  const existente = lados.find(
+    (lado) => chaveDosIntegrantes(lado.integrantes ?? []) === chave
+  );
+  if (existente) return existente;
+
+  const lado = {
+    id: crypto.randomUUID(),
+    nome: null,
+    ordem: lados.length + 1,
+    integrantes: [...integrantes]
+  };
+  lados.push(lado);
+  return lado;
+}
+
+async function resolverMcs(nomes) {
+  const mapa = new Map();
+  for (const mc of atual.mcs) {
+    mapa.set(normalizarNomeMc(mc.nome), mc);
+  }
+
+  const ids = [];
+
+  for (const nome of nomes) {
+    const limpo = String(nome ?? '').trim();
+    const normalizado = normalizarNomeMc(limpo);
+
+    if (normalizado.length < 2) {
+      throw new Error('O nome do MC precisa ter pelo menos 2 letras ou números.');
+    }
+
+    let mc = mapa.get(normalizado);
+
+    if (!mc) {
+      const { data, error } = await salvarMc({
+        batalhaId: atual.batalha.id,
+        nome: limpo
+      });
+
+      if (error) {
+        if (error.code === '23505') {
+          const recarregado = await carregarMcS(atual.batalha.id);
+          if (recarregado.erro) throw recarregado.erro;
+          atual.mcs = recarregado.mcs;
+          mapa.clear();
+          for (const item of atual.mcs) {
+            mapa.set(normalizarNomeMc(item.nome), item);
+          }
+          mc = mapa.get(normalizado);
+          if (!mc) throw error;
+        } else {
+          throw error;
+        }
+      } else {
+        mc = { id: data, nome: limpo, apelidos: [] };
+        atual.mcs.push(mc);
+        mapa.set(normalizado, mc);
+      }
+    }
+
+    ids.push(mc.id);
+  }
+
+  if (new Set(ids).size !== ids.length) {
+    throw new Error('Há MC repetido no mesmo lado.');
+  }
+
+  return ids;
+}
+
+async function preencherSlots(form, confrontos, edicao) {
+  const tamanhoLado = Number(edicao.tamanho_lado) || 1;
+
+  for (const confronto of confrontos) {
+    const origens = Array.isArray(confronto.origem)
+      ? confronto.origem
+      : (confronto.fase === 'pre' || confronto.fase === 'primeira'
+        ? (confronto.repescagem ? ['repescagem', 'repescagem'] : ['livre', 'livre'])
+        : ['vencedor', 'vencedor']);
+
+    for (let indice = 0; indice < 2; indice += 1) {
+      const origem = origens[indice] ?? 'livre';
+
+      if (origem !== 'livre' && origem !== 'repescagem') continue;
+
+      const nomes = [];
+      for (let mcIndice = 0; mcIndice < tamanhoLado; mcIndice += 1) {
+        const input = form.querySelector(
+          `[data-mc-slot="${confronto.id}:${indice}:${mcIndice}"]`
+        );
+        nomes.push(input?.value.trim() ?? '');
+      }
+
+      if (nomes.every((nome) => !nome)) {
+        confronto.lados[indice] = null;
+        continue;
+      }
+
+      if (nomes.some((nome) => !nome)) {
+        throw new Error(
+          `Preencha os ${tamanhoLado} MCs do lado ${indice + 1} do confronto ${confronto.ordem}.`
+        );
+      }
+
+      const integrantes = await resolverMcs(nomes);
+      const lado = obterOuCriarLado({ lados: atual.lados, integrantes });
+      confronto.lados[indice] = lado.id;
+    }
+  }
+}
+
+function lerResultadoDoFormulario(form, confronto) {
+  const wo = Boolean(form.querySelector(`[data-wo="${confronto.id}"]`)?.checked);
+  const ausenteIndice = form.querySelector(`[data-ausente="${confronto.id}"]`)?.value ?? '';
+
+  if (wo) {
+    const [primeiro, segundo] = confronto.lados;
+    if (!primeiro || !segundo) {
+      return { erro: 'Preencha os dois lados antes de marcar W.O.' };
+    }
+    if (ausenteIndice !== '0' && ausenteIndice !== '1') {
+      return { erro: 'Diga quem faltou no W.O.' };
+    }
+
+    const indice = Number(ausenteIndice);
+    return {
+      vencedor: confronto.lados[1 - indice],
+      placar: {},
+      wo: true,
+      ausente: confronto.lados[indice]
+    };
+  }
+
+  const placar = {};
+  for (let indice = 0; indice < 2; indice += 1) {
+    const ladoId = confronto.lados[indice];
+    if (!ladoId) continue;
+    const input = form.querySelector(`[data-placar="${confronto.id}:${indice}"]`);
+    const bruto = input?.value.trim() ?? '';
+    if (bruto !== '') placar[ladoId] = Number(bruto);
+  }
+
+  const resultado = resultadoDoConfronto({ lados: confronto.lados, placar });
+  if (resultado.erro) return { erro: resultado.erro };
+
+  return {
+    vencedor: resultado.vencedor,
+    placar,
+    wo: false,
+    ausente: null
+  };
+}
+
+function validarRepescagem(confrontos) {
+  const jogaramNormal = new Set();
+  const vencedores = new Set();
+
+  for (const confronto of confrontos) {
+    if (confronto.fase !== 'primeira' || confronto.repescagem) continue;
+    for (const ladoId of confronto.lados ?? []) {
+      if (!ladoId) continue;
+      jogaramNormal.add(ladoId);
+      if (confronto.vencedor === ladoId) vencedores.add(ladoId);
+    }
+  }
+
+  const usados = new Set();
+
+  for (const confronto of confrontos) {
+    if (confronto.fase !== 'primeira' || !confronto.repescagem) continue;
+    const origens = Array.isArray(confronto.origem)
+      ? confronto.origem
+      : ['repescagem', 'repescagem'];
+
+    for (let indice = 0; indice < 2; indice += 1) {
+      if (origens[indice] !== 'repescagem') continue;
+      const ladoId = confronto.lados[indice];
+      if (!ladoId) continue;
+
+      if (!jogaramNormal.has(ladoId)) {
+        return 'Um dos lados escolhidos para a repescagem não jogou a primeira fase.';
+      }
+      if (vencedores.has(ladoId)) {
+        return 'Um dos lados escolhidos para a repescagem venceu a primeira fase e não pode voltar.';
+      }
+      if (usados.has(ladoId)) {
+        return 'O mesmo lado não pode voltar em duas vagas de repescagem.';
+      }
+      usados.add(ladoId);
+    }
+  }
+
+  return null;
+}
+
+function validarLadosRepetidos(confrontos) {
+  const porFase = new Map();
+
+  for (const confronto of confrontos) {
+    const [primeiro, segundo] = confronto.lados ?? [];
+    if (primeiro && primeiro === segundo) {
+      return `O confronto ${confronto.ordem} tem o mesmo lado dos dois lados.`;
+    }
+
+    if (confronto.fase === 'primeira' && confronto.repescagem) continue;
+
+    const vistos = porFase.get(confronto.fase) ?? new Set();
+    for (const ladoId of confronto.lados ?? []) {
+      if (!ladoId) continue;
+      if (vistos.has(ladoId)) {
+        return `O mesmo lado aparece duas vezes na ${rotuloFase(confronto.fase)}.`;
+      }
+      vistos.add(ladoId);
+    }
+    porFase.set(confronto.fase, vistos);
+  }
+
+  return null;
+}
+
+function montarLadosUsados(confrontos) {
+  const porId = new Map(atual.lados.map((lado) => [lado.id, lado]));
+  const usados = new Map();
+
+  for (const confronto of confrontos) {
+    for (const ladoId of confronto.lados ?? []) {
+      if (!ladoId) continue;
+      const lado = porId.get(ladoId);
+      if (!lado) {
+        throw new Error('Um lado da chave não foi encontrado. Recomece a chave.');
+      }
+      usados.set(ladoId, lado);
+    }
+  }
+
+  return [...usados.values()].map((lado, indice) => ({
+    ...lado,
+    ordem: indice + 1
+  }));
+}
+
+function ligarControlesChave(form) {
+  const atualizarPlacar = (input, wo) => {
+    if (!input) return;
+    if (wo) {
+      input.disabled = true;
+      return;
+    }
+    const origem = input.dataset.origem;
+    const temLado = input.dataset.temLado === '1';
+    input.disabled = !(origem === 'livre' || origem === 'repescagem' || temLado);
+  };
+
+  form.querySelectorAll('[data-wo]').forEach((caixa) => {
+    const id = caixa.dataset.wo;
+    const atualizar = () => {
+      const bloco = form.querySelector(`[data-campo-ausente="${id}"]`);
+      if (bloco) bloco.hidden = !caixa.checked;
+      form.querySelectorAll(`[data-placar^="${id}:"]`).forEach((input) => {
+        if (caixa.checked) input.value = '';
+        atualizarPlacar(input, caixa.checked);
+      });
+    };
+
+    caixa.addEventListener('change', atualizar);
+    atualizar();
+  });
+}
+
+function ligarRotulosAusente(form) {
+  const atualizar = (confrontoId) => {
+    const select = form.querySelector(`[data-ausente="${confrontoId}"]`);
+    if (!select) return;
+
+    for (const opcao of select.querySelectorAll('option[value="0"], option[value="1"]')) {
+      const indice = Number(opcao.value);
+      const nomes = [...form.querySelectorAll(
+        `[data-mc-slot^="${confrontoId}:${indice}:"]`
+      )]
+        .map((input) => input.value.trim())
+        .filter(Boolean);
+
+      opcao.textContent = nomes.length ? nomes.join(' + ') : `Lado ${indice + 1}`;
+    }
+  };
+
+  form.querySelectorAll('[data-mc-slot]').forEach((input) => {
+    const [confrontoId] = input.dataset.mcSlot.split(':');
+    input.addEventListener('input', () => atualizar(confrontoId));
+  });
+}
+
 function montarPasso4(container, params) {
   const edicao = atual.edicao;
+  const formSetup = container.querySelector('[data-form-setup-chave]');
 
-  const formMc = container.querySelector('[data-form-mc]');
-  formMc?.addEventListener('submit', async (evento) => {
+  formSetup?.addEventListener('submit', async (evento) => {
     evento.preventDefault();
-    const campoNome = formMc.elements.namedItem('nome');
-    const alvoErro = formMc.querySelector('[data-erro="nome"]');
-    if (alvoErro) {
-      alvoErro.textContent = '';
-      alvoErro.hidden = true;
-    }
-
-    const nome = campoNome?.value.trim() ?? '';
-    if (nome.length < 2 || nome.length > 80) {
-      if (alvoErro) {
-        alvoErro.textContent = 'O nome precisa ter de 2 a 80 caracteres.';
-        alvoErro.hidden = false;
-      }
-      campoNome?.focus();
-      return;
-    }
-
-    const apelidos = (formMc.elements.namedItem('apelidos')?.value ?? '')
-      .split(',')
-      .map((item) => item.trim())
-      .filter(Boolean);
-
-    const botao = formMc.querySelector('[data-acao="salvar-mc"]');
-    definirCarregando(botao, true, 'Salvando…');
-    try {
-      const { error } = await salvarMc({ batalhaId: params.id, nome, apelidos });
-      if (error) throw error;
-      toast('MC cadastrado.', 'sucesso');
-      await recarregarRota();
-    } catch (erro) {
-      console.error('[ValeRANK] Falha ao cadastrar o MC.', erro);
-      const mensagem = mensagemErroAuth(erro);
-      if (alvoErro) {
-        alvoErro.textContent = mensagem;
-        alvoErro.hidden = false;
-      }
-      toast(mensagem, 'erro');
-      definirCarregando(botao, false);
-    }
-  });
-
-  const formLado = container.querySelector('[data-form-lado]');
-  formLado?.addEventListener('submit', (evento) => {
-    evento.preventDefault();
-    const alvoErro = formLado.querySelector('[data-erro="lado"]');
-    const mostrar = (mensagem) => {
-      if (alvoErro) {
-        alvoErro.textContent = mensagem;
-        alvoErro.hidden = false;
-      }
-    };
-    if (alvoErro) alvoErro.hidden = true;
-
-    const nome = (formLado.elements.namedItem('lado_nome')?.value ?? '').trim();
-    const integrantes = [];
-    for (let indice = 1; indice <= Number(edicao.tamanho_lado); indice += 1) {
-      integrantes.push(formLado.elements.namedItem(`lado_mc_${indice}`)?.value ?? '');
-    }
-
-    if (integrantes.some((id) => !id)) {
-      mostrar('Escolha todos os MCs do lado.');
-      return;
-    }
-    if (new Set(integrantes).size !== integrantes.length) {
-      mostrar('Há MC repetido no mesmo lado.');
-      return;
-    }
-
-    const usados = new Set(atual.lados.flatMap((lado) => lado.integrantes));
-    if (integrantes.some((id) => usados.has(id))) {
-      mostrar('Um dos MCs já está em outro lado.');
-      return;
-    }
-
-    atual.lados.push({
-      id: crypto.randomUUID(),
-      nome: nome || null,
-      ordem: atual.lados.length + 1,
-      integrantes
-    });
-    atual.ladosMudou = true;
-    redesenharLados(container);
-    formLado.reset();
-  });
-
-  container.querySelector('[data-lista-lados]')?.addEventListener('click', (evento) => {
-    const botao = evento.target.closest('[data-acao]');
-    if (!botao) return;
-
-    const acao = botao.dataset.acao;
-    const indice = atual.lados.findIndex((lado) => lado.id === botao.dataset.id);
-    if (indice < 0) return;
-
-    if (acao === 'remover-lado') {
-      atual.lados.splice(indice, 1);
-    } else if (acao === 'subir-lado' && indice > 0) {
-      [atual.lados[indice - 1], atual.lados[indice]] = [atual.lados[indice], atual.lados[indice - 1]];
-    } else if (acao === 'descer-lado' && indice < atual.lados.length - 1) {
-      [atual.lados[indice], atual.lados[indice + 1]] = [atual.lados[indice + 1], atual.lados[indice]];
-    } else {
-      return;
-    }
-
-    atual.lados.forEach((lado, posicao) => {
-      lado.ordem = posicao + 1;
-    });
-    atual.ladosMudou = true;
-    redesenharLados(container);
-  });
-
-  container.querySelector('[data-acao="salvar-lados"]')?.addEventListener('click', async (evento) => {
     limparErroChave(container);
 
-    if (atual.lados.length > 0) {
-      const erros = validarParticipantes(atual.lados, {
-        tamanhoLado: Number(edicao.tamanho_lado)
-      });
-      if (Object.keys(erros).length) {
-        erroChave(container, Object.values(erros).join(' '));
+    const tamanhoChave = Number(edicao.tamanho_chave);
+    const formato = edicao.formato_chave;
+    let quantidadePreFase = 0;
+    let quantidadeLados = null;
+
+    if (formato === 'pre-fase') {
+      quantidadePreFase = lerInteiro(
+        formSetup.elements.namedItem('quantidade_pre_fase')?.value
+      );
+      const maximo = limitesLadosChave(tamanhoChave, 'pre-fase').maximo - tamanhoChave;
+
+      if (quantidadePreFase === null || quantidadePreFase < 1 || quantidadePreFase > maximo) {
+        erroChave(container, `Informe de 1 a ${maximo} confrontos de pré-fase.`);
+        return;
+      }
+    } else if (formato === 'repescagem') {
+      quantidadeLados = lerInteiro(
+        formSetup.elements.namedItem('quantidade_lados')?.value
+      );
+      const limites = limitesLadosChave(tamanhoChave, 'repescagem');
+
+      if (
+        quantidadeLados === null
+        || quantidadeLados < limites.minimo
+        || quantidadeLados > limites.maximo
+      ) {
+        erroChave(
+          container,
+          `A repescagem desta chave aceita de ${limites.minimo} a ${limites.maximo} lados.`
+        );
         return;
       }
     }
 
-    const tinhaChave = atual.confrontos.length > 0;
-    const confrontos = atual.ladosMudou ? [] : atual.confrontos;
-    const botao = evento.currentTarget;
-    definirCarregando(botao, true, 'Salvando…');
+    let estrutura;
+    try {
+      estrutura = montarEstruturaChave({
+        tamanhoChave,
+        formatoChave: formato,
+        quantidadePreFase,
+        quantidadeLados,
+        rounds: edicao.rounds
+      });
+    } catch (erro) {
+      erroChave(container, erro.message);
+      return;
+    }
+
+    if (atual.confrontos.length > 0) {
+      const ok = await confirmar({
+        titulo: 'Montar a chave de novo?',
+        texto: 'Os confrontos, os lados e os resultados atuais são apagados. Os MCs continuam cadastrados.',
+        rotuloConfirmar: 'Montar de novo',
+        perigoso: true
+      });
+      if (!ok) return;
+    }
+
+    const botao = formSetup.querySelector('[data-acao="montar-chave"]');
+    definirCarregando(botao, true, 'Montando…');
 
     try {
       const { error } = await salvarEdicao({
         batalhaId: params.id,
         edicaoId: edicao.id,
         versao: edicao.versao,
-        payload: montarPayload({ edicao, lados: atual.lados, confrontos })
+        payload: montarPayload({
+          edicao,
+          lados: [],
+          confrontos: estrutura
+        })
       });
       if (error) throw error;
-      toast(
-        atual.ladosMudou && tinhaChave
-          ? 'Lados salvos. A chave foi apagada; gere de novo.'
-          : 'Lados salvos.',
-        'sucesso'
-      );
+
+      salvarConfigChave(edicao.id, {
+        tamanhoChave,
+        formatoChave: formato,
+        quantidadePreFase,
+        quantidadeLados
+      });
+
+      toast('Chave montada.', 'sucesso');
       await recarregarRota();
     } catch (erro) {
-      console.error('[ValeRANK] Falha ao salvar os lados.', erro);
-      const mensagem = mensagemErroAuth(erro);
-      erroChave(container, mensagem);
+      console.error('[ValeRANK] Falha ao montar a chave.', erro);
+      erroChave(container, mensagemErroAuth(erro));
       definirCarregando(botao, false);
     }
   });
 
-  container.querySelector('[data-acao="gerar-chave"]')?.addEventListener('click', async (evento) => {
+  container.querySelector('[data-acao="recomecar-chave"]')?.addEventListener(
+    'click',
+    async (evento) => {
+      const ok = await confirmar({
+        titulo: 'Recomeçar a chave?',
+        texto: 'Os confrontos, os lados e os resultados desta chave são apagados. Os MCs continuam cadastrados.',
+        rotuloConfirmar: 'Recomeçar',
+        perigoso: true
+      });
+      if (!ok) return;
+
+      const botao = evento.currentTarget;
+      definirCarregando(botao, true, 'Apagando…');
+
+      try {
+        const { error } = await salvarEdicao({
+          batalhaId: params.id,
+          edicaoId: edicao.id,
+          versao: edicao.versao,
+          payload: montarPayload({ edicao, lados: [], confrontos: [] })
+        });
+        if (error) throw error;
+
+        apagarConfigChave(edicao.id);
+        toast('Chave apagada.', 'sucesso');
+        await recarregarRota();
+      } catch (erro) {
+        console.error('[ValeRANK] Falha ao apagar a chave.', erro);
+        erroChave(container, mensagemErroAuth(erro));
+        definirCarregando(botao, false);
+      }
+    }
+  );
+
+  const form = container.querySelector('[data-form-chave]');
+  if (!form) return;
+
+  ligarControlesChave(form);
+  ligarRotulosAusente(form);
+
+  form.addEventListener('submit', async (evento) => {
+    evento.preventDefault();
     limparErroChave(container);
 
-    const limite = limitesLadosChave(edicao.tamanho_chave, edicao.formato_chave);
-    if (atual.lados.length < limite.minimo || atual.lados.length > limite.maximo) {
+    const confrontos = atual.confrontos.map((confronto) => ({
+      ...confronto,
+      lados: [confronto.lados?.[0] ?? null, confronto.lados?.[1] ?? null],
+      placar: { ...(confronto.placar ?? {}) }
+    }));
+
+    try {
+      await preencherSlots(form, confrontos, edicao);
+    } catch (erro) {
+      erroChave(container, mensagemErroAuth(erro));
+      return;
+    }
+
+    for (const confronto of confrontos) {
+      const resultado = lerResultadoDoFormulario(form, confronto);
+      if (resultado.erro) {
+        erroChave(
+          container,
+          `Confronto ${confronto.ordem} (${rotuloFase(confronto.fase)}): ${resultado.erro}`
+        );
+        return;
+      }
+
+      confronto.vencedor = resultado.vencedor;
+      confronto.placar = resultado.placar;
+      confronto.wo = resultado.wo;
+      confronto.ausente = resultado.ausente;
+      confronto.rounds = Number(confronto.rounds ?? edicao.rounds);
+      confronto.twolala = null;
+    }
+
+    const sincronizados = sincronizarVencedores({ edicao, confrontos });
+
+    const incompleto = sincronizados
+      .filter((confronto) => confronto.fase === 'pre' || confronto.fase === 'primeira')
+      .find((confronto) => !confronto.lados[0] || !confronto.lados[1]);
+
+    if (incompleto) {
       erroChave(
         container,
-        `Este formato pede de ${limite.minimo} a ${limite.maximo} lados. Você tem ${atual.lados.length}.`
+        `Preencha os dois lados do confronto ${incompleto.ordem} da ${rotuloFase(incompleto.fase)}.`
       );
       return;
     }
 
-    const erros = validarParticipantes(atual.lados, {
+    let lados;
+    try {
+      lados = montarLadosUsados(sincronizados);
+    } catch (erro) {
+      erroChave(container, erro.message);
+      return;
+    }
+
+    const erros = validarParticipantes(lados, {
       tamanhoLado: Number(edicao.tamanho_lado)
     });
     if (Object.keys(erros).length) {
@@ -869,164 +1247,40 @@ function montarPasso4(container, params) {
       return;
     }
 
-    const modo = container.querySelector('#modo_sorteio')?.value ?? 'sorteio';
-    let chave;
-    try {
-      chave = montarChaveamento(edicao, atual.lados, { embaralhar: modo === 'sorteio' });
-    } catch (erro) {
-      erroChave(container, erro.message);
+    const erroRepescagem = validarRepescagem(sincronizados);
+    if (erroRepescagem) {
+      erroChave(container, erroRepescagem);
       return;
     }
 
-    const confrontos = gerarConfrontosDaChave({ chave, rounds: edicao.rounds });
-    const botao = evento.currentTarget;
-    definirCarregando(botao, true, 'Gerando…');
-
-    try {
-      const { error } = await salvarEdicao({
-        batalhaId: params.id,
-        edicaoId: edicao.id,
-        versao: edicao.versao,
-        payload: montarPayload({ edicao, lados: atual.lados, confrontos })
-      });
-      if (error) throw error;
-      toast('Chave gerada.', 'sucesso');
-      irPara(params.id, edicao.id, 5);
-    } catch (erro) {
-      console.error('[ValeRANK] Falha ao gerar a chave.', erro);
-      const mensagem = mensagemErroAuth(erro);
-      erroChave(container, mensagem);
-      definirCarregando(botao, false);
-    }
-  });
-
-  container.querySelector('[data-acao="apagar-chave"]')?.addEventListener('click', async (evento) => {
-    const botao = evento.currentTarget;
-    const ok = await confirmar({
-      titulo: 'Apagar a chave?',
-      texto: 'Os confrontos e os resultados já lançados são apagados. Os lados continuam.',
-      rotuloConfirmar: 'Apagar chave',
-      perigoso: true
-    });
-    if (!ok) return;
-
-    definirCarregando(botao, true, 'Apagando…');
-    try {
-      const { error } = await salvarEdicao({
-        batalhaId: params.id,
-        edicaoId: edicao.id,
-        versao: edicao.versao,
-        payload: montarPayload({ edicao, lados: atual.lados, confrontos: [] })
-      });
-      if (error) throw error;
-      toast('Chave apagada.', 'sucesso');
-      await recarregarRota();
-    } catch (erro) {
-      console.error('[ValeRANK] Falha ao apagar a chave.', erro);
-      const mensagem = mensagemErroAuth(erro);
-      erroChave(container, mensagem);
-      definirCarregando(botao, false);
-    }
-  });
-}
-
-function montarPasso5(container, params) {
-  const form = container.querySelector('[data-form-passo="5"]');
-  if (!form) return;
-
-  form.querySelectorAll('[data-wo]').forEach((caixa) => {
-    caixa.addEventListener('change', () => {
-      const bloco = form.querySelector(`[data-campo-ausente="${caixa.dataset.wo}"]`);
-      if (bloco) bloco.hidden = !caixa.checked;
-    });
-  });
-
-  const selectsRepescagem = [...form.querySelectorAll('[data-repescagem]')];
-  const sincronizarRepescagem = () => {
-    const escolhidos = new Set(selectsRepescagem.map((select) => select.value).filter(Boolean));
-    for (const select of selectsRepescagem) {
-      for (const opcao of select.options) {
-        if (!opcao.value) continue;
-        opcao.disabled = escolhidos.has(opcao.value) && select.value !== opcao.value;
-      }
-    }
-  };
-  selectsRepescagem.forEach((select) => select.addEventListener('change', sincronizarRepescagem));
-  sincronizarRepescagem();
-
-  form.addEventListener('submit', async (evento) => {
-    evento.preventDefault();
-    limparErroGeral(form);
-
-    const edicao = atual.edicao;
-    const confrontos = atual.confrontos.map((confronto) => {
-      const selectsRepescagem = [
-        ...form.querySelectorAll(`[data-repescagem="${confronto.id}"]`)
-      ].filter((select) => select.value);
-
-      if (selectsRepescagem.length > 0) {
-        const lados = [...confronto.lados];
-        for (const select of selectsRepescagem) {
-          lados[Number(select.dataset.indice)] = select.value;
-        }
-        return { ...confronto, lados };
-      }
-
-      if (!confronto.lados[0] || !confronto.lados[1]) return confronto;
-
-      const vencedor = form.querySelector(`input[name="vencedor_${confronto.id}"]:checked`)?.value ?? null;
-      const placar = {};
-      confronto.lados.forEach((ladoId, indice) => {
-        const valor = form.querySelector(`[name="placar_${confronto.id}_${indice}"]`)?.value ?? '';
-        if (valor !== '') placar[ladoId] = Number(valor);
-      });
-      const rounds = Number(
-        form.querySelector(`[name="rounds_${confronto.id}"]`)?.value ?? edicao.rounds
-      );
-      const wo = Boolean(form.querySelector(`[name="wo_${confronto.id}"]`)?.checked);
-      const ausente = wo
-        ? (form.querySelector(`[name="ausente_${confronto.id}"]`)?.value || null)
-        : null;
-
-      return { ...confronto, vencedor, placar, rounds, wo, ausente };
-    });
-
-    for (const confronto of confrontos) {
-      if (confronto.wo && !confronto.ausente) {
-        erroNoFormulario(form, 'Diga quem faltou no W.O. de um confronto.');
-        return;
-      }
-      if (confronto.wo && confronto.vencedor && confronto.ausente === confronto.vencedor) {
-        erroNoFormulario(form, 'Quem faltou no W.O. não pode ser o vencedor.');
-        return;
-      }
-      for (const valor of Object.values(confronto.placar ?? {})) {
-        if (!Number.isInteger(valor) || valor < 0) {
-          erroNoFormulario(form, 'Os gols do placar precisam ser números inteiros, zero ou mais.');
-          return;
-        }
-      }
+    const erroRepetido = validarLadosRepetidos(sincronizados);
+    if (erroRepetido) {
+      erroChave(container, erroRepetido);
+      return;
     }
 
-    const sincronizados = sincronizarVencedores({ edicao, confrontos });
-    const botao = form.querySelector('[data-acao="salvar-resultados"]');
+    const botao = form.querySelector('[data-acao="salvar-chave"]');
     definirCarregando(botao, true, 'Salvando…');
 
     try {
-      const { error } = await salvarEdicao({
+      const { data, error } = await salvarEdicao({
         batalhaId: params.id,
         edicaoId: edicao.id,
         versao: edicao.versao,
-        payload: montarPayload({ edicao, lados: atual.lados, confrontos: sincronizados })
+        payload: montarPayload({
+          edicao,
+          lados,
+          confrontos: sincronizados
+        })
       });
       if (error) throw error;
-      toast('Resultados salvos.', 'sucesso');
+
+      atual.edicao.versao = data?.versao ?? atual.edicao.versao;
+      toast('Chave e resultados salvos.', 'sucesso');
       await recarregarRota();
     } catch (erro) {
-      console.error('[ValeRANK] Falha ao salvar os resultados.', erro);
-      const mensagem = mensagemErroAuth(erro);
-      mostrarErroGeral(form, mensagem);
-      toast(mensagem, 'erro');
+      console.error('[ValeRANK] Falha ao salvar a chave.', erro);
+      erroChave(container, mensagemErroAuth(erro));
       definirCarregando(botao, false);
     }
   });
@@ -1116,7 +1370,7 @@ function montarExistente(container, params) {
   else if (atual.passo === 2) montarPasso2(container, params);
   else if (atual.passo === 3) montarPasso3(container, params);
   else if (atual.passo === 4) montarPasso4(container, params);
-  else if (atual.passo === 5) montarPasso5(container, params);
+  else if (atual.passo === 5) return;
   else montarPasso6(container, params);
 }
 

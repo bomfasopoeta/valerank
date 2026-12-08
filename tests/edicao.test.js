@@ -1,15 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  anotarEstrutura,
+  ehTwolalaConfronto,
   fasesDaChave,
   gerarConfrontosDaChave,
   limitesLadosChave,
   listarPerdedoresDisponiveis,
   montarChaveamento,
   montarEntradaPontuacao,
+  montarEstruturaChave,
   montarSnapshotRegras,
   pendenciasSnapshot,
   preencherRepescagemDaEdicao,
+  resultadoDoConfronto,
   resumoPublicacao,
   sincronizarVencedores,
   sugerirNumeroEdicao,
@@ -537,4 +541,298 @@ test('fecha todos os formatos de chave e calcula a pontua��o', () => {
     assert.equal(pontos.campeaoId, 'L1');
     assert.equal(pontos.ranking.length, caso.quantidade);
   }
+});
+
+test('monta a estrutura vazia da chave direta', () => {
+  let contador = 0;
+  const estrutura = montarEstruturaChave({
+    tamanhoChave: 8,
+    formatoChave: 'direta',
+    criarId: () => `c-${++contador}`
+  });
+
+  assert.equal(estrutura.length, 7);
+  const primeira = estrutura.filter((item) => item.fase === 'primeira');
+  const semifinal = estrutura.filter((item) => item.fase === 'semifinal');
+  const final = estrutura.filter((item) => item.fase === 'final');
+
+  assert.equal(primeira.length, 4);
+  assert.equal(semifinal.length, 2);
+  assert.equal(final.length, 1);
+  assert.ok(primeira.every((item) => item.origem.join('|') === 'livre|livre'));
+  assert.ok(semifinal.every((item) => item.origem.join('|') === 'vencedor|vencedor'));
+  assert.deepEqual(semifinal[0].links, [primeira[0].id, primeira[1].id]);
+  assert.deepEqual(final[0].links, [semifinal[0].id, semifinal[1].id]);
+});
+
+test('monta pr�-fase com a quantidade informada e liga os vencedores', () => {
+  let contador = 0;
+  const estrutura = montarEstruturaChave({
+    tamanhoChave: 8,
+    formatoChave: 'pre-fase',
+    quantidadePreFase: 3,
+    criarId: () => `c-${++contador}`
+  });
+
+  const pre = estrutura.filter((item) => item.fase === 'pre');
+  const primeira = estrutura.filter((item) => item.fase === 'primeira');
+
+  assert.equal(pre.length, 3);
+  assert.equal(primeira.length, 4);
+  assert.deepEqual(
+    primeira.map((item) => item.origem.join('|')),
+    ['pre|livre', 'pre|livre', 'pre|livre', 'livre|livre']
+  );
+  assert.deepEqual(primeira[0].links, [pre[0].id, null]);
+  assert.deepEqual(primeira[1].links, [pre[1].id, null]);
+  assert.deepEqual(primeira[2].links, [pre[2].id, null]);
+});
+
+test('monta pr�-fase com mais confrontos do que vagas diretas', () => {
+  let contador = 0;
+  const estrutura = montarEstruturaChave({
+    tamanhoChave: 8,
+    formatoChave: 'pre-fase',
+    quantidadePreFase: 5,
+    criarId: () => `c-${++contador}`
+  });
+
+  const primeira = estrutura.filter((item) => item.fase === 'primeira');
+  assert.deepEqual(
+    primeira.map((item) => item.origem.join('|')),
+    ['pre|livre', 'pre|livre', 'pre|livre', 'pre|pre']
+  );
+});
+
+test('monta repescagem com as vagas abertas', () => {
+  let contador = 0;
+  const estrutura = montarEstruturaChave({
+    tamanhoChave: 8,
+    formatoChave: 'repescagem',
+    quantidadeLados: 6,
+    criarId: () => `c-${++contador}`
+  });
+
+  const primeira = estrutura.filter((item) => item.fase === 'primeira');
+  assert.equal(primeira.length, 4);
+  assert.deepEqual(
+    primeira.map((item) => item.origem.join('|')),
+    ['livre|livre', 'livre|livre', 'livre|livre', 'repescagem|repescagem']
+  );
+});
+
+test('anota a estrutura dos confrontos j� salvos e traduz os links', () => {
+  const base = montarEstruturaChave({
+    tamanhoChave: 8,
+    formatoChave: 'pre-fase',
+    quantidadePreFase: 3,
+    criarId: (() => {
+      let contador = 0;
+      return () => `s-${++contador}`;
+    })()
+  });
+
+  const persistidos = base.map((item) => ({
+    ...item,
+    id: `p-${item.fase}-${item.ordem}`,
+    links: undefined,
+    origem: undefined
+  }));
+
+  const anotados = anotarEstrutura(persistidos, {
+    tamanhoChave: 8,
+    formatoChave: 'pre-fase'
+  });
+
+  const primeira = anotados.filter((item) => item.fase === 'primeira');
+  assert.deepEqual(
+    primeira.map((item) => item.origem.join('|')),
+    ['pre|livre', 'pre|livre', 'pre|livre', 'livre|livre']
+  );
+  assert.equal(primeira[0].links[0], 'p-pre-1');
+  assert.equal(primeira[1].links[0], 'p-pre-2');
+  assert.equal(primeira[2].links[0], 'p-pre-3');
+});
+
+test('anota a repescagem com 6 lados e duas vagas abertas', () => {
+  const base = montarEstruturaChave({
+    tamanhoChave: 8,
+    formatoChave: 'repescagem',
+    quantidadeLados: 6,
+    criarId: (() => {
+      let contador = 0;
+      return () => `r6-${++contador}`;
+    })()
+  });
+
+  const persistidos = base.map((item) => ({
+    ...item,
+    id: `p-${item.fase}-${item.ordem}`,
+    links: undefined,
+    origem: undefined
+  }));
+
+  const anotados = anotarEstrutura(persistidos, {
+    tamanhoChave: 8,
+    formatoChave: 'repescagem',
+    quantidadeLados: 6
+  });
+
+  const repescagem = anotados.find((item) => item.repescagem);
+  assert.ok(repescagem);
+  assert.deepEqual(repescagem.origem, ['repescagem', 'repescagem']);
+});
+
+test('anota a repescagem com 7 lados e um lado direto', () => {
+  const base = montarEstruturaChave({
+    tamanhoChave: 8,
+    formatoChave: 'repescagem',
+    quantidadeLados: 7,
+    criarId: (() => {
+      let contador = 0;
+      return () => `r7-${++contador}`;
+    })()
+  });
+
+  const persistidos = base.map((item) => ({
+    ...item,
+    id: `p-${item.fase}-${item.ordem}`,
+    links: undefined,
+    origem: undefined
+  }));
+
+  const anotados = anotarEstrutura(persistidos, {
+    tamanhoChave: 8,
+    formatoChave: 'repescagem',
+    quantidadeLados: 7
+  });
+
+  const repescagem = anotados.find((item) => item.repescagem);
+  assert.ok(repescagem);
+  assert.deepEqual(repescagem.origem, ['livre', 'repescagem']);
+});
+
+test('decide o vencedor pelo placar de 0 a 2', () => {
+  assert.deepEqual(
+    resultadoDoConfronto({ lados: ['A', 'B'], placar: { A: 2, B: 0 } }),
+    { vencedor: 'A', erro: null }
+  );
+  assert.deepEqual(
+    resultadoDoConfronto({ lados: ['A', 'B'], placar: { A: 1, B: 2 } }),
+    { vencedor: 'B', erro: null }
+  );
+  assert.deepEqual(
+    resultadoDoConfronto({ lados: ['A', 'B'], placar: {} }),
+    { vencedor: null, erro: null }
+  );
+});
+
+test('recusa placar incompleto, fora da faixa ou 2x2', () => {
+  assert.match(
+    resultadoDoConfronto({ lados: ['A', 'B'], placar: { A: 2 } }).erro,
+    /Preencha o placar dos dois lados/
+  );
+  assert.match(
+    resultadoDoConfronto({ lados: ['A', 'B'], placar: { A: 3, B: 0 } }).erro,
+    /de 0 a 2/
+  );
+  assert.match(
+    resultadoDoConfronto({ lados: ['A', 'B'], placar: { A: 2, B: 2 } }).erro,
+    /2x2/
+  );
+  assert.match(
+    resultadoDoConfronto({ lados: ['A', 'B'], placar: { A: 1, B: 0 } }).erro,
+    /precisa de um lado com 2/
+  );
+});
+
+test('decide o vencedor pelo W.O. e exige quem faltou', () => {
+  assert.deepEqual(
+    resultadoDoConfronto({ lados: ['A', 'B'], wo: true, ausente: 'A' }),
+    { vencedor: 'B', erro: null }
+  );
+  assert.match(
+    resultadoDoConfronto({ lados: ['A', 'B'], wo: true }).erro,
+    /quem faltou/i
+  );
+});
+
+test('twolala � 2x0 em 3 rounds e respeita o W.O.', () => {
+  assert.equal(
+    ehTwolalaConfronto({ lados: ['A', 'B'], placar: { A: 2, B: 0 } }),
+    true
+  );
+  assert.equal(
+    ehTwolalaConfronto({ lados: ['A', 'B'], placar: { A: 2, B: 1 } }),
+    false
+  );
+  assert.equal(
+    ehTwolalaConfronto({ lados: ['A', 'B'], placar: { A: 2, B: 0 }, rounds: 5 }),
+    false
+  );
+  assert.equal(
+    ehTwolalaConfronto(
+      { lados: ['A', 'B'], wo: true },
+      { woComoTwolala: true }
+    ),
+    true
+  );
+  assert.equal(
+    ehTwolalaConfronto(
+      { lados: ['A', 'B'], wo: true },
+      { woComoTwolala: false }
+    ),
+    false
+  );
+});
+
+test('liga cada vencedor da pré-fase ao espaço certo da chave principal', () => {
+  const estrutura = montarEstruturaChave({
+    tamanhoChave: 8,
+    formatoChave: 'pre-fase',
+    quantidadePreFase: 3,
+    criarId: (() => {
+      let contador = 0;
+      return () => `estrutura-pre-${++contador}`;
+    })()
+  });
+
+  const anotada = anotarEstrutura(estrutura, {
+    tamanhoChave: 8,
+    formatoChave: 'pre-fase'
+  });
+
+  const pre = anotada
+    .filter((confronto) => confronto.fase === 'pre')
+    .sort((a, b) => a.ordem - b.ordem);
+  pre[0].lados = ['A', 'B'];
+  pre[0].vencedor = 'A';
+  pre[1].lados = ['C', 'D'];
+  pre[1].vencedor = 'C';
+  pre[2].lados = ['E', 'F'];
+  pre[2].vencedor = 'E';
+
+  const sincronizada = sincronizarVencedores({
+    edicao: { tamanho_chave: 8, formato_chave: 'pre-fase' },
+    confrontos: anotada
+  });
+
+  const primeira = sincronizada
+    .filter((confronto) => confronto.fase === 'primeira')
+    .sort((a, b) => a.ordem - b.ordem);
+
+  for (const confronto of primeira) {
+    confronto.origem.forEach((origem, indice) => {
+      if (origem !== 'pre') return;
+      const fonte = pre.find((item) => item.id === confronto.links[indice]);
+      assert.ok(fonte, `link do espaço ${indice} deveria existir`);
+      assert.equal(confronto.lados[indice], fonte.vencedor);
+    });
+  }
+
+  const livre = primeira.find(
+    (confronto) => confronto.origem.every((origem) => origem === 'livre')
+  );
+  assert.ok(livre);
+  assert.deepEqual(livre.lados, [null, null]);
 });

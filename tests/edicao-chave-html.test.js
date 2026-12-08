@@ -1,0 +1,135 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { montarEstruturaChave } from '../js/core/edicao.js';
+import { renderizarChave } from '../js/telas/batalha-edicao-chave-html.js';
+
+const EDICAO = {
+  id: 'edicao-1',
+  tamanho_lado: 1,
+  rounds: 3,
+  tamanho_chave: 8,
+  formato_chave: 'direta',
+  wo_como_twolala: false
+};
+
+const MCS = [
+  { id: 'mc-1', nome: 'MC Um', apelidos: [] },
+  { id: 'mc-2', nome: 'MC Dois', apelidos: [] }
+];
+
+const LADOS = [
+  { id: 'lado-1', nome: 'Lado A', integrantes: ['mc-1'] },
+  { id: 'lado-2', nome: 'Lado B', integrantes: ['mc-2'] }
+];
+
+const CONFRONTO = {
+  id: 'confronto-1',
+  fase: 'primeira',
+  ordem: 1,
+  repescagem: false,
+  lados: ['lado-1', 'lado-2'],
+  vencedor: 'lado-1',
+  placar: { 'lado-1': 2, 'lado-2': 0 },
+  rounds: 3,
+  wo: false,
+  ausente: null,
+  origem: ['livre', 'livre'],
+  links: [null, null]
+};
+
+function comContador() {
+  let contador = 0;
+  return () => `teste-${++contador}`;
+}
+
+test('renderiza a chave editável com espaços, placar e W.O.', () => {
+  const html = renderizarChave({
+    edicao: EDICAO,
+    confrontos: [CONFRONTO],
+    lados: LADOS,
+    mcs: MCS
+  });
+
+  assert.match(html, /Primeira fase/);
+  assert.match(html, /Confronto 1/);
+  assert.match(html, /data-mc-slot="confronto-1:0:0"/);
+  assert.match(html, /data-mc-slot="confronto-1:1:0"/);
+  assert.match(html, /data-placar="confronto-1:0"/);
+  assert.match(html, /data-placar="confronto-1:1"/);
+  assert.match(html, /data-wo="confronto-1"/);
+  assert.match(html, /Twolala/);
+});
+
+test('renderiza a conferência somente leitura sem campos de edição', () => {
+  const html = renderizarChave({
+    edicao: EDICAO,
+    confrontos: [CONFRONTO],
+    lados: LADOS,
+    mcs: MCS,
+    somenteLeitura: true
+  });
+
+  assert.doesNotMatch(html, /data-mc-slot/);
+  assert.doesNotMatch(html, /data-wo=/);
+  assert.match(html, /Decidido/);
+  assert.match(html, /MC Um/);
+});
+
+test('mostra a pré-fase antes da chave principal', () => {
+  const estrutura = montarEstruturaChave({
+    tamanhoChave: 8,
+    formatoChave: 'pre-fase',
+    quantidadePreFase: 3,
+    criarId: comContador()
+  });
+
+  const html = renderizarChave({
+    edicao: { ...EDICAO, formato_chave: 'pre-fase' },
+    confrontos: estrutura,
+    lados: [],
+    mcs: []
+  });
+
+  assert.match(html, /Pré-fase/);
+  assert.match(html, /Chave principal/);
+  assert.match(html, /Vencedor da pré-fase/);
+});
+
+test('mostra as vagas de repescagem', () => {
+  const estrutura = montarEstruturaChave({
+    tamanhoChave: 8,
+    formatoChave: 'repescagem',
+    quantidadeLados: 6,
+    criarId: comContador()
+  });
+
+  const html = renderizarChave({
+    edicao: { ...EDICAO, formato_chave: 'repescagem' },
+    confrontos: estrutura,
+    lados: [],
+    mcs: []
+  });
+
+  assert.match(html, /Repescado/);
+  assert.match(html, /data-mc-slot=/);
+  assert.match(html, /Quem perdeu a primeira fase/);
+});
+
+test('mostra quem faltou no W.O. na conferência', () => {
+  const html = renderizarChave({
+    edicao: { ...EDICAO, wo_como_twolala: true },
+    confrontos: [{
+      ...CONFRONTO,
+      placar: {},
+      wo: true,
+      ausente: 'lado-2'
+    }],
+    lados: LADOS,
+    mcs: MCS,
+    somenteLeitura: true
+  });
+
+  assert.match(html, /W\.O\./);
+  assert.match(html, /faltou Lado B \(MC Dois\)/);
+  assert.match(html, /Twolala/);
+});

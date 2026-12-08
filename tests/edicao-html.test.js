@@ -90,10 +90,19 @@ test('renderiza os seis passos do assistente sem quebrar', () => {
 
   assert.match(renderizarEdicao(base(2)), /Formato e chave/);
   assert.match(renderizarEdicao(base(3)), /Edição especial e W\.O\./);
-  assert.match(renderizarEdicao(base(4)), /MCs da batalha/);
-  assert.match(renderizarEdicao(base(4)), /Lados da edição/);
-  assert.match(renderizarEdicao(base(5)), /Primeira fase/);
-  assert.match(renderizarEdicao(base(5)), /Salvar resultados/);
+
+  const passo4 = renderizarEdicao(base(4));
+  assert.match(passo4, /Chave e resultados/);
+  assert.match(passo4, /Primeira fase/);
+  assert.match(passo4, /Confronto 1/);
+  assert.match(passo4, /Salvar chave e resultados/);
+  assert.match(passo4, /MCs cadastrados/);
+
+  const passo5 = renderizarEdicao(base(5));
+  assert.match(passo5, /Conferência da chave/);
+  assert.match(passo5, /Primeira fase/);
+  assert.match(passo5, /Decidido/);
+  assert.match(passo5, /Voltar à chave/);
 
   const passo6 = renderizarEdicao(base(6));
   assert.match(passo6, /Resumo da edição/);
@@ -101,6 +110,38 @@ test('renderiza os seis passos do assistente sem quebrar', () => {
   assert.match(passo6, /Temporada 2026/);
   assert.match(passo6, /8 · Direta/);
   assert.match(passo6, /Falta decidir a final\./);
+});
+
+test('mostra a montagem da chave quando ainda não há confrontos', () => {
+  const html = renderizarEdicao({
+    ...base(4),
+    confrontos: [],
+    configChave: { quantidadePreFase: 0, quantidadeLados: null }
+  });
+
+  assert.match(html, /Montar a chave/);
+  assert.match(html, /Montar chave/);
+  assert.match(html, /chave de 8/);
+});
+
+test('pede a quantidade de pré-fase e de lados da repescagem', () => {
+  const preFase = renderizarEdicao({
+    ...base(4),
+    edicao: { ...EDICAO, formato_chave: 'pre-fase' },
+    confrontos: [],
+    configChave: { quantidadePreFase: 3 }
+  });
+  assert.match(preFase, /Confrontos de pré-fase/);
+  assert.match(preFase, /value="3"/);
+
+  const repescagem = renderizarEdicao({
+    ...base(4),
+    edicao: { ...EDICAO, formato_chave: 'repescagem' },
+    confrontos: [],
+    configChave: { quantidadeLados: 6 }
+  });
+  assert.match(repescagem, /Lados na chave/);
+  assert.match(repescagem, /value="6"/);
 });
 
 test('mostra campeão e tabela de pontos na edição publicada', () => {

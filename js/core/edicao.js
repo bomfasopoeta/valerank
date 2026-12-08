@@ -491,6 +491,323 @@ export function gerarConfrontosDaChave({ chave, rounds = 3, criarId } = {}) {
   return lista;
 }
 
+/**
+ * Monta a estrutura vazia da chave para o organizador preencher.
+ *
+ * Diferente de `gerarConfrontosDaChave`, aqui os lados começam nulos: o
+ * organizador escolhe ou digita os MCs direto nos espaços do chaveamento.
+ *
+ * `origem` diz de onde cada espaço vem:
+ * - `livre`: o organizador preenche;
+ * - `pre`: vem do vencedor de um confronto de pré-fase;
+ * - `vencedor`: vem do vencedor de um confronto anterior;
+ * - `repescagem`: vaga aberta preenchida por quem perdeu.
+ *
+ * `links` guarda o id do confronto que alimenta cada espaço (quando houver).
+ */
+export function montarEstruturaChave({
+  tamanhoChave,
+  formatoChave,
+  quantidadePreFase = 0,
+  quantidadeLados = null,
+  rounds = 3,
+  criarId
+} = {}) {
+  const chave = Number(tamanhoChave);
+  const formato = formatoChave;
+  const gerarId = typeof criarId === 'function'
+    ? criarId
+    : () => globalThis.crypto.randomUUID();
+
+  if (![8, 16].includes(chave)) {
+    throw new Error('A chave principal só pode ter 8 ou 16 lados.');
+  }
+
+  if (!['direta', 'pre-fase', 'repescagem'].includes(formato)) {
+    throw new Error('Escolha o formato do chaveamento.');
+  }
+
+  let totalLados = chave;
+
+  if (formato === 'pre-fase') {
+    const pre = inteiro(quantidadePreFase);
+    const maximo = limitesLadosChave(chave, 'pre-fase').maximo - chave;
+
+    if (pre === null || pre < 1 || pre > maximo) {
+      throw new Error(`Informe de 1 a ${maximo} confrontos de pré-fase.`);
+    }
+
+    totalLados = chave + pre;
+  } else if (formato === 'repescagem') {
+    const lados = inteiro(quantidadeLados);
+    const limites = limitesLadosChave(chave, 'repescagem');
+
+    if (lados === null || lados < limites.minimo || lados > limites.maximo) {
+      throw new Error(
+        `A repescagem desta chave aceita de ${limites.minimo} a ${limites.maximo} lados.`
+      );
+    }
+
+    totalLados = lados;
+  }
+
+  const placeholders = Array.from({ length: totalLados }, (_, indice) => ({
+    id: `__vaga_${indice + 1}`
+  }));
+
+  const gerada = gerarChaveamento(placeholders, {
+    tamanhoChave: chave,
+    formato,
+    ordem: placeholders.map((item) => item.id),
+    embaralhar: false
+  });
+
+  const ids = new Map();
+  for (const confronto of [...gerada.preFase, ...gerada.principal]) {
+    ids.set(confronto.id, gerarId());
+  }
+
+  const base = (confronto, origem, links) => ({
+    id: ids.get(confronto.id),
+    fase: confronto.fase,
+    ordem: Number(confronto.confronto),
+    repescagem: Boolean(confronto.repescagem),
+    lados: [null, null],
+    vencedor: null,
+    placar: {},
+    rounds: Number(rounds) === 5 ? 5 : 3,
+    wo: false,
+    ausente: null,
+    twolala: null,
+    origem,
+    links
+  });
+
+  const preFase = gerada.preFase.map((confronto) => base(
+    confronto,
+    ['livre', 'livre'],
+    [null, null]
+  ));
+
+  const principal = gerada.principal.map((confronto) => {
+    const origem = [];
+    const links = [];
+
+    for (const vaga of confronto.vagas ?? []) {
+      if (vaga?.tipo === 'repescagem') {
+        origem.push('repescagem');
+        links.push(null);
+      } else if (vaga?.tipo === 'vencedor') {
+        origem.push(gerada.preFase.some((pre) => pre.id === vaga.ref) ? 'pre' : 'vencedor');
+        links.push(ids.get(vaga.ref) ?? null);
+      } else {
+        origem.push('livre');
+        links.push(null);
+      }
+    }
+
+    while (origem.length < 2) origem.push('livre');
+    while (links.length < 2) links.push(null);
+
+    return base(confronto, origem, links);
+  });
+
+  return [...preFase, ...principal];
+}
+
+/**
+ * Anotação de emergência quando a estrutura não pôde ser reconstruída.
+ * Mantém as fases seguintes como somente leitura e trata a repescagem pelo
+ * que dá para inferir dos lados já salvos.
+ */
+function anotarSemEstrutura(lista) {
+  const ladosNormais = new Set();
+  for (const confronto of lista) {
+    if (confronto.fase !== 'primeira' || confronto.repescagem) continue;
+    for (const lado of confronto.lados ?? []) {
+      if (lado) ladosNormais.add(idDoLado(lado));
+    }
+  }
+
+  return lista.map((confronto) => {
+    if (confronto.fase === 'pre') {
+      return { ...confronto, origem: ['livre', 'livre'], links: [null, null] };
+    }
+
+    if (confronto.fase === 'primeira' && confronto.repescagem) {
+      const temLadoDireto = (confronto.lados ?? []).some(
+        (lado) => lado && !ladosNormais.has(idDoLado(lado))
+      );
+      return {
+        ...confronto,
+        origem: temLadoDireto ? ['livre', 'repescagem'] : ['repescagem', 'repescagem'],
+        links: [null, null]
+      };
+    }
+
+    if (confronto.fase === 'primeira') {
+      return { ...confronto, origem: ['livre', 'livre'], links: [null, null] };
+    }
+
+    return { ...confronto, origem: ['vencedor', 'vencedor'], links: [null, null] };
+  });
+}
+
+/**
+ * Acrescenta `origem` e `links` aos confrontos já salvos, para a tela saber
+ * quais espaços são editáveis e quais vêm de fases anteriores.
+ */
+export function anotarEstrutura(
+  confrontos = [],
+  { tamanhoChave, formatoChave, quantidadeLados = null } = {}
+) {
+  const lista = Array.isArray(confrontos) ? confrontos : [];
+  const chave = Number(tamanhoChave);
+
+  const preFase = lista.filter((confronto) => confronto.fase === 'pre');
+  const primeira = lista.filter((confronto) => confronto.fase === 'primeira');
+  const abertas = primeira.reduce((total, confronto) => (
+    total + (confronto.repescagem
+      ? (confronto.lados ?? []).filter((lado) => !lado).length
+      : 0)
+  ), 0);
+
+  const quantidadePreFase = preFase.length;
+  const ladosInformados = Number(quantidadeLados);
+  const quantidadeLadosRepescagem = formatoChave === 'repescagem'
+    ? (Number.isInteger(ladosInformados) && ladosInformados > 0
+      ? ladosInformados
+      : chave - abertas)
+    : null;
+
+  let estrutura;
+  try {
+    estrutura = montarEstruturaChave({
+      tamanhoChave: chave,
+      formatoChave,
+      quantidadePreFase,
+      quantidadeLados: quantidadeLadosRepescagem,
+      rounds: lista[0]?.rounds ?? 3,
+      criarId: (() => {
+        let contador = 0;
+        return () => `__estrutura_${++contador}`;
+      })()
+    });
+  } catch {
+    return anotarSemEstrutura(lista);
+  }
+
+  const meta = new Map(estrutura.map((confronto) => [
+    `${confronto.fase}:${confronto.ordem}`,
+    confronto
+  ]));
+  const chavePorId = new Map(estrutura.map((confronto) => [
+    confronto.id,
+    `${confronto.fase}:${confronto.ordem}`
+  ]));
+  const idPersistido = new Map(lista.map((confronto) => [
+    `${confronto.fase}:${confronto.ordem}`,
+    confronto.id
+  ]));
+
+  return lista.map((confronto) => {
+    const referencia = meta.get(`${confronto.fase}:${confronto.ordem}`);
+    if (!referencia) return confronto;
+    return {
+      ...confronto,
+      origem: [...referencia.origem],
+      links: referencia.links.map((id) => (
+        id ? idPersistido.get(chavePorId.get(id)) ?? null : null
+      ))
+    };
+  });
+}
+
+/**
+ * Decide o vencedor de um confronto a partir do placar ou do W.O.
+ *
+ * Devolve `{ vencedor, erro }`:
+ * - sem placar, devolve vencedor nulo e nenhum erro (rascunho);
+ * - placar incompleto ou inválido, devolve erro;
+ * - W.O., o vencedor é o lado que não faltou.
+ */
+export function resultadoDoConfronto({
+  lados = [],
+  placar = {},
+  wo = false,
+  ausente = null
+} = {}) {
+  const [primeiro, segundo] = (Array.isArray(lados) ? lados : []).map(idDoLado);
+
+  if (!primeiro || !segundo) {
+    return { vencedor: null, erro: null };
+  }
+
+  if (wo) {
+    const ausenteId = ausente == null ? '' : idDoLado(ausente);
+    if (!ausenteId) {
+      return { vencedor: null, erro: 'Diga quem faltou no W.O.' };
+    }
+    if (ausenteId !== primeiro && ausenteId !== segundo) {
+      return {
+        vencedor: null,
+        erro: 'Quem faltou no W.O. precisa ser um dos lados do confronto.'
+      };
+    }
+    return {
+      vencedor: ausenteId === primeiro ? segundo : primeiro,
+      erro: null
+    };
+  }
+
+  const valores = [primeiro, segundo].map((id) => {
+    const bruto = placar?.[id];
+    if (bruto === undefined || bruto === null || bruto === '') return null;
+    return Number(bruto);
+  });
+
+  const preenchidos = valores.filter((valor) => valor !== null);
+  if (preenchidos.length === 0) return { vencedor: null, erro: null };
+  if (preenchidos.length === 1) {
+    return { vencedor: null, erro: 'Preencha o placar dos dois lados.' };
+  }
+
+  if (valores.some((valor) => !Number.isInteger(valor) || valor < 0 || valor > 2)) {
+    return { vencedor: null, erro: 'O placar de cada lado vai de 0 a 2.' };
+  }
+
+  const [a, b] = valores;
+  if (a === 2 && b === 2) {
+    return { vencedor: null, erro: 'Um confronto não pode terminar 2x2.' };
+  }
+  if (a === 2) return { vencedor: primeiro, erro: null };
+  if (b === 2) return { vencedor: segundo, erro: null };
+
+  return {
+    vencedor: null,
+    erro: 'O confronto precisa de um lado com 2 para definir o vencedor.'
+  };
+}
+
+/**
+ * Diz se o confronto conta como twolala (2x0 em 3 rounds).
+ * No W.O., vale a regra da edição (`wo_como_twolala`).
+ */
+export function ehTwolalaConfronto(
+  { lados = [], placar = {}, rounds = 3, wo = false } = {},
+  { woComoTwolala = false } = {}
+) {
+  if (Number(rounds) !== 3) return false;
+  if (wo) return Boolean(woComoTwolala);
+
+  const [primeiro, segundo] = (Array.isArray(lados) ? lados : []).map(idDoLado);
+  if (!primeiro || !segundo) return false;
+
+  const a = Number(placar?.[primeiro]);
+  const b = Number(placar?.[segundo]);
+  return (a === 2 && b === 0) || (b === 2 && a === 0);
+}
+
 function faseSeguinte(fase, tamanhoChave) {
   if (fase === 'primeira') return Number(tamanhoChave) === 16 ? 'segunda' : 'semifinal';
   if (fase === 'segunda') return 'semifinal';
@@ -540,26 +857,46 @@ export function sincronizarVencedores({ edicao = {}, confrontos = [] } = {}) {
 
   if (pre.length > 0) {
     const primeira = porFase('primeira');
-    const jogaramPre = new Set();
-    for (const confronto of pre) {
-      for (const lado of confronto.lados) {
-        if (lado) jogaramPre.add(lado);
-      }
-    }
+    const comLinks = primeira.some(
+      (confronto) => Array.isArray(confronto.origem) && Array.isArray(confronto.links)
+    );
 
-    const vagas = [];
-    for (const confronto of primeira) {
-      confronto.lados.forEach((lado, indice) => {
-        if (lado === null || jogaramPre.has(lado)) {
-          vagas.push({ confronto, indice });
+    if (comLinks) {
+      for (const confronto of pre) {
+        for (const alvo of primeira) {
+          const origens = alvo.origem ?? [];
+          const links = alvo.links ?? [];
+          const indice = origens.findIndex(
+            (origem, posicao) => origem === 'pre' && links[posicao] === confronto.id
+          );
+          if (indice >= 0) {
+            alvo.lados[indice] = confronto.vencedor ?? null;
+            break;
+          }
         }
+      }
+    } else {
+      const jogaramPre = new Set();
+      for (const confronto of pre) {
+        for (const lado of confronto.lados) {
+          if (lado) jogaramPre.add(lado);
+        }
+      }
+
+      const vagas = [];
+      for (const confronto of primeira) {
+        confronto.lados.forEach((lado, indice) => {
+          if (lado === null || jogaramPre.has(lado)) {
+            vagas.push({ confronto, indice });
+          }
+        });
+      }
+
+      pre.forEach((confronto, indice) => {
+        const vaga = vagas[indice];
+        if (vaga) vaga.confronto.lados[vaga.indice] = confronto.vencedor ?? null;
       });
     }
-
-    pre.forEach((confronto, indice) => {
-      const vaga = vagas[indice];
-      if (vaga) vaga.confronto.lados[vaga.indice] = confronto.vencedor ?? null;
-    });
   }
 
   for (const fase of ['primeira', 'segunda', 'semifinal', 'final']) {
