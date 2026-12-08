@@ -168,6 +168,7 @@ export function renderizarBatalha({ batalha, status = null, perfilId = null, ehA
             <a class="aba" href="#/batalhas/${escaparHtml(batalha.id)}" aria-current="page">Resumo</a>
             <a class="aba" href="#/batalhas/${escaparHtml(batalha.id)}/regras">Regras</a>
             <a class="aba" href="#/batalhas/${escaparHtml(batalha.id)}/temporadas">Temporadas</a>
+            <a class="aba" href="#/batalhas/${escaparHtml(batalha.id)}/edicoes">Edições</a>
             <a class="aba" href="#/batalhas/${escaparHtml(batalha.id)}/equipe">Equipe</a>
           </nav>
         `}

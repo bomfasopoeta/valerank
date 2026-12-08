@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { formatarData, normalizarBusca, rotuloPapel } from '../js/core/formato.js';
+import { formatarData, formatarDataSimples, normalizarBusca, rotuloPapel } from '../js/core/formato.js';
 
 test('normaliza busca sem acentos e maiúsculas', () => {
   assert.equal(normalizarBusca('  Carla Organizadora  '), 'carla organizadora');
@@ -20,4 +20,11 @@ test('formata datas válidas e inválidas', () => {
   assert.match(formatarData('2026-12-07T12:00:00Z'), /^\d{2}\/\d{2}\/\d{4}$/);
   assert.equal(formatarData(null), '—');
   assert.equal(formatarData('não é data'), '—');
+});
+
+test('formata data simples sem voltar um dia', () => {
+  assert.equal(formatarDataSimples('2026-12-08'), '08/12/2026');
+  assert.equal(formatarDataSimples('2026-01-01'), '01/01/2026');
+  assert.equal(formatarDataSimples(null), '—');
+  assert.match(formatarDataSimples('2026-12-08T12:00:00Z'), /^\d{2}\/\d{2}\/\d{4}$/);
 });

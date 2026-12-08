@@ -6,7 +6,7 @@
 - **Etapa 3 — Login, liberação, permissões e painel do administrador:** concluída, testada no banco real e publicada em 08/12/2026 na mesma URL. Scripts SQL rodados; contas fictícias removidas; site publicado validado por Arthur.
 - **Etapa 4 — Batalhas, foto, regras, temporadas e equipe:** concluída, testada no banco real e publicada em 08/12/2026 na mesma URL. Os scripts `sql/05_batalhas_equipe.sql` e `sql/06_regras_temporadas.sql` foram executados e conferidos no Supabase. Todas as telas e fluxos foram testados por Arthur, incluindo excluir e restaurar. Modo de pontuação: **somente colocação final**.
 - **Etapa 5 — Motor de pontuação e chaveamento:** concluída, testada e publicada em 08/12/2026 na mesma URL. O motor é puro, sem tela, usa chave explícita de 8 ou 16 com direta/pré-fase/repescagem, cobre de 6 a 26 lados e o caso da seção 7.3.
-- **Etapa 6 — Registro de edição:** em andamento em 08/12/2026; núcleo puro pronto e testado, faltam banco e telas.
+- **Etapa 6 — Registro de edição:** em andamento em 08/12/2026; núcleo, banco e telas prontos e testados localmente. Falta Arthur rodar de novo o SQL alterado, testar o fluxo no navegador e autorizar a publicação.
 - Etapas 7 a 9: não iniciadas.
 
 ## Feito
@@ -202,16 +202,18 @@
 
 Plano em partes:
 1. Núcleo puro `js/core/edicao.js` — concluído.
-2. Banco `sql/07_edicoes_confrontos.sql` — escrito; falta Arthur rodar no Supabase.
-3. Telas (lista, assistente, resultados e publicação) — pendente.
-4. Testes com Supabase simulado e teste real — pendente.
+2. Banco `sql/07_edicoes_confrontos.sql` — rodado por Arthur; alterado depois para aceitar lados nulos no rascunho, precisa ser rodado de novo.
+3. Telas (lista, assistente, resultados e publicação) — concluídas localmente.
+4. Testes locais — concluídos; teste real no navegador pendente.
 
 - [x] `js/core/edicao.js`: valida número, data, temporada, formato do lado, lados por confronto, rounds, chave 8/16, formato direta/pré-fase/repescagem, edição especial (multiplicador ou bônus), WO e somente registro; valida participantes e MC repetido; monta a chave; lista os perdedores disponíveis para repescagem; preenche as vagas; monta a entrada do motor de pontuação e o resumo de publicação.
-- [x] Testes: 9 novos em `tests/edicao.test.js`; total 117 passando.
+- [x] Testes do núcleo, da simulação de chave e das telas: `tests/edicao.test.js`, `tests/formato.test.js` e `tests/edicao-html.test.js`; total **131 testes passando** em 08/12/2026.
 - [x] SQL das tabelas `mcs`, `edicoes`, `edicao_fases`, `edicao_lados`, `edicao_lado_mcs` e `confrontos`, com RLS, índices, auditoria e RPCs `salvar_mc`, `salvar_edicao`, `publicar_edicao` e `excluir_edicao`.
-- [ ] Arthur rodar `sql/07_edicoes_confrontos.sql` no SQL Editor do Supabase.
-- [ ] Telas e integração com o Supabase.
-- [ ] Teste real e publicação com o “ok” de Arthur.
+- [x] Arthur rodar `sql/07_edicoes_confrontos.sql` no SQL Editor do Supabase em 08/12/2026; conferência final com as 10 colunas `true`.
+- [x] Telas: lista de edições, assistente de 6 passos (cabeçalho, formato, especial e W.O., participantes, resultados e revisão), visão da edição publicada e cartão de resumo.
+- [x] Integração com o Supabase: `js/dados/edicao.js`, rotas em `js/app.js`, aba “Edições” nas telas da batalha, CSS e versão `?v=20261208d`.
+- [ ] Arthur rodar de novo o SQL alterado (lados nulos no rascunho).
+- [ ] Teste real no navegador e publicação com o “ok” de Arthur.
 
 Decisões desta parte:
 - O assistente padrão usa **2 lados por confronto**; 3 lados fica para o modo livre, porque o gerador de chave atual é de 2 lados. A RPC recusa 3 lados nesta versão.
@@ -221,6 +223,14 @@ Decisões desta parte:
 - A versão da edição (`versao`) impede sobrescrita silenciosa; publicar duas vezes devolve o estado atual sem duplicar.
 - Edição publicada não é editada nem excluída nesta etapa; a correção com recálculo fica para a etapa de ranking.
 - `edicao_fases` guarda a cópia dos pontos usados (primeira, semifinal, vice, campeão e, na chave de 16, segunda); os confrontos usam as fases do chaveamento (pré, primeira, segunda, semifinal, final).
+
+### Verificações locais da etapa 6 (08/12/2026)
+
+- `node --test`: **131 testes passando**, incluindo a simulação dos 10 formatos de chave (direta 8/16, pré-fase 9/16→8 e 17/26→16, repescagem 6/7→8 e 11/15→16) e a renderização dos seis passos do assistente e da lista de edições.
+- `node --check` passou em todos os arquivos alterados.
+- A simulação fechou todos os formatos com campeão definido e calculou a pontuação.
+- Corrigidos os botões “Apagar chave” e “Excluir rascunho” para capturar o botão antes do `await` do diálogo, evitando o mesmo problema de `currentTarget` da etapa 4.
+- Ainda não testado no navegador com o Supabase real; depende de Arthur rodar de novo o SQL alterado.
 
 ## Pendente
 
@@ -235,8 +245,9 @@ Decisões desta parte:
 - [x] Conferir o upload e a leitura real da foto no bucket `batalhas` com uma conta de equipe: foto pública respondeu `200` com `image/png`.
 - [x] Publicar a etapa 4 no GitHub Pages em 08/12/2026, depois do “ok” de Arthur.
 - [x] Publicar a etapa 5 no GitHub Pages em 08/12/2026, depois do “ok” de Arthur.
-- [ ] Integrar o motor ao registro de edição na etapa 6.
-- [ ] Etapa 6: Arthur rodar o SQL `07_edicoes_confrontos.sql`; depois montar as telas do registro de edição e testar com dados fictícios.
+- [x] Integrar o motor ao registro de edição na etapa 6 (telas e controlador prontos localmente).
+- [ ] Etapa 6: Arthur rodar de novo o `sql/07_edicoes_confrontos.sql` (a versão final aceita lados nulos no rascunho) e testar o fluxo no navegador.
+- [ ] Etapa 6: publicar no GitHub Pages só depois do “ok” de Arthur.
 
 ## Decisões já tomadas (não perguntar de novo)
 
@@ -288,5 +299,6 @@ Decisões desta parte:
 
 ## Próximo passo
 
-1. Escrever `sql/07_edicoes_confrontos.sql` com as tabelas, RLS e RPC de salvar/publicar.
-2. Depois do SQL rodado por Arthur, montar as telas do registro de edição e testar com dados fictícios antes de publicar.
+1. Arthur rodar de novo `sql/07_edicoes_confrontos.sql` no SQL Editor do Supabase (é seguro repetir).
+2. Testar no navegador: criar rascunho, cadastrar MCs, montar lados, gerar chave (direta/pré-fase/repescagem), lançar resultados, preencher repescagem e publicar.
+3. Publicar no GitHub Pages somente depois do “ok” de Arthur.

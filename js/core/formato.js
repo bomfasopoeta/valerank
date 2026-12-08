@@ -27,3 +27,12 @@ export function formatarData(valor) {
     year: 'numeric'
   }).format(data);
 }
+
+// Datas sem hora (colunas `date` do banco) vêm como AAAA-MM-DD.
+// Interpretar com `new Date` usaria UTC e poderia voltar um dia no Brasil.
+export function formatarDataSimples(valor) {
+  if (!valor) return '—';
+  const partes = String(valor).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!partes) return formatarData(valor);
+  return `${partes[3]}/${partes[2]}/${partes[1]}`;
+}

@@ -231,6 +231,8 @@ export function listarPerdedoresDisponiveis(confrontos = []) {
     if (confronto?.fase !== 'primeira' || confronto.repescagem) continue;
 
     const vencedor = idDoLado(confronto.vencedor);
+    if (!vencedor) continue;
+
     const ausente = confronto.ausente == null ? '' : idDoLado(confronto.ausente);
 
     for (const lado of confronto.lados ?? []) {
@@ -390,6 +392,32 @@ export function fasesDaChave(tamanhoChave) {
 }
 
 /**
+ * Quantidade de lados aceita pelo formato, para orientar a tela.
+ * Repete a regra do núcleo do chaveamento (chave de 8 ou 16).
+ */
+export function limitesLadosChave(tamanhoChave, formato) {
+  const chave = Number(tamanhoChave);
+
+  if (formato === 'direta') {
+    return { minimo: chave, maximo: chave };
+  }
+
+  if (formato === 'pre-fase') {
+    return { minimo: chave + 1, maximo: chave === 8 ? 16 : 26 };
+  }
+
+  if (formato === 'repescagem') {
+    let minimo = 2;
+    while (minimo < chave && chave - minimo > Math.floor(minimo / 2)) {
+      minimo += 1;
+    }
+    return { minimo, maximo: chave - 1 };
+  }
+
+  return { minimo: 0, maximo: 0 };
+}
+
+/**
  * Monta o snapshot das regras para a chave escolhida.
  * Recebe a linha de `regras` e as linhas de `regras_fases` da batalha.
  */
@@ -446,9 +474,11 @@ export function gerarConfrontosDaChave({ chave, rounds = 3, criarId } = {}) {
       fase: confronto.fase,
       ordem: Number(confronto.confronto),
       repescagem: Boolean(confronto.repescagem),
-      lados: (confronto.vagas ?? []).map((vaga) => (
-        vaga?.tipo === 'lado' ? idDoLado(vaga.ref) : null
-      )),
+      lados: (confronto.vagas ?? []).map((vaga) => {
+        if (typeof vaga === 'string') return idDoLado(vaga);
+        if (vaga?.tipo === 'lado') return idDoLado(vaga.ref);
+        return null;
+      }),
       vencedor: null,
       placar: {},
       rounds: Number(rounds) === 5 ? 5 : 3,

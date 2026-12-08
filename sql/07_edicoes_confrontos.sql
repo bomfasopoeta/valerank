@@ -1604,11 +1604,8 @@ begin
         using errcode = '22023';
     end if;
 
-    if not v_repescagem and (v_lado1 is null or v_lado2 is null) then
-      raise exception 'Só um confronto de repescagem pode ter vaga aberta.'
-        using errcode = '22023';
-    end if;
-
+    -- Rascunho pode ter vaga aberta em qualquer confronto: o vencedor da fase
+    -- anterior ainda não foi decidido. Publicar é que exige tudo preenchido.
     if v_confronto ? 'vencedor'
       and jsonb_typeof(v_confronto -> 'vencedor') <> 'null' then
       if jsonb_typeof(v_confronto -> 'vencedor') <> 'string'

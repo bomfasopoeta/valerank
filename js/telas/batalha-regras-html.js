@@ -74,6 +74,7 @@ export function renderizarRegras({
           <a class="aba" href="#/batalhas/${escaparHtml(batalha.id)}">Resumo</a>
           <a class="aba" href="#/batalhas/${escaparHtml(batalha.id)}/regras" aria-current="page">Regras</a>
           <a class="aba" href="#/batalhas/${escaparHtml(batalha.id)}/temporadas">Temporadas</a>
+          <a class="aba" href="#/batalhas/${escaparHtml(batalha.id)}/edicoes">Edições</a>
           <a class="aba" href="#/batalhas/${escaparHtml(batalha.id)}/equipe">Equipe</a>
         </nav>
 

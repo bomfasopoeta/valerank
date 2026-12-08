@@ -1,0 +1,161 @@
+import { supabase } from '../supabase.js';
+
+export const ORDEM_FASES = Object.freeze(['pre', 'primeira', 'segunda', 'semifinal', 'final']);
+
+export function ordenarConfrontos(confrontos = []) {
+  return [...confrontos].sort((a, b) => {
+    const faseA = ORDEM_FASES.indexOf(a.fase);
+    const faseB = ORDEM_FASES.indexOf(b.fase);
+    if (faseA !== faseB) return faseA - faseB;
+    return Number(a.ordem) - Number(b.ordem);
+  });
+}
+
+export async function carregarEdicoes(batalhaId) {
+  const [edicoesResp, temporadasResp] = await Promise.all([
+    supabase
+      .from('edicoes')
+      .select('id, numero, data, status, tamanho_chave, formato_chave, tamanho_lado, temporada_id, versao, especial, especial_nome, publicada_em')
+      .eq('batalha_id', batalhaId)
+      .order('numero', { ascending: false }),
+    supabase
+      .from('temporadas')
+      .select('id, nome, encerrada_em')
+      .eq('batalha_id', batalhaId)
+      .order('criado_em', { ascending: false })
+  ]);
+
+  if (edicoesResp.error) return { erro: edicoesResp.error };
+  if (temporadasResp.error) return { erro: temporadasResp.error };
+
+  return {
+    edicoes: edicoesResp.data ?? [],
+    temporadas: temporadasResp.data ?? []
+  };
+}
+
+export async function carregarMcS(batalhaId) {
+  const { data, error } = await supabase
+    .from('mcs')
+    .select('id, nome, apelidos')
+    .eq('batalha_id', batalhaId)
+    .order('nome');
+
+  if (error) return { erro: error };
+  return { mcs: data ?? [] };
+}
+
+export async function carregarEdicao(edicaoId) {
+  const { data: edicao, error } = await supabase
+    .from('edicoes')
+    .select('*')
+    .eq('id', edicaoId)
+    .maybeSingle();
+
+  if (error) return { erro: error };
+  if (!edicao) {
+    return { erro: { message: 'Edição não encontrada.', status: 404 } };
+  }
+
+  const [fasesResp, ladosResp, vinculosResp, confrontosResp] = await Promise.all([
+    supabase
+      .from('edicao_fases')
+      .select('*')
+      .eq('edicao_id', edicaoId)
+      .order('ordem'),
+    supabase
+      .from('edicao_lados')
+      .select('*')
+      .eq('edicao_id', edicaoId)
+      .order('ordem'),
+    supabase
+      .from('edicao_lado_mcs')
+      .select('lado_id, mc_id')
+      .eq('edicao_id', edicaoId),
+    supabase
+      .from('confrontos')
+      .select('*')
+      .eq('edicao_id', edicaoId)
+  ]);
+
+  const erro = fasesResp.error || ladosResp.error || vinculosResp.error || confrontosResp.error;
+  if (erro) return { erro };
+
+  const integrantesPorLado = new Map();
+  for (const vinculo of vinculosResp.data ?? []) {
+    if (!integrantesPorLado.has(vinculo.lado_id)) integrantesPorLado.set(vinculo.lado_id, []);
+    integrantesPorLado.get(vinculo.lado_id).push(vinculo.mc_id);
+  }
+
+  const lados = (ladosResp.data ?? []).map((lado) => ({
+    ...lado,
+    integrantes: integrantesPorLado.get(lado.id) ?? []
+  }));
+
+  const confrontos = ordenarConfrontos((confrontosResp.data ?? []).map((confronto) => ({
+    ...confronto,
+    lados: [confronto.lado_1_id ?? null, confronto.lado_2_id ?? null],
+    vencedor: confronto.vencedor_id ?? null,
+    ausente: confronto.ausente_id ?? null
+  })));
+
+  return {
+    edicao,
+    fases: fasesResp.data ?? [],
+    lados,
+    confrontos
+  };
+}
+
+export async function carregarContextoRegras(batalhaId) {
+  const [regrasResp, fasesResp, temporadasResp] = await Promise.all([
+    supabase.from('regras').select('*').eq('batalha_id', batalhaId).maybeSingle(),
+    supabase.from('regras_fases').select('chave, fase, pontos').eq('batalha_id', batalhaId),
+    supabase
+      .from('temporadas')
+      .select('id, nome, encerrada_em')
+      .eq('batalha_id', batalhaId)
+      .order('criado_em', { ascending: false })
+  ]);
+
+  const erro = regrasResp.error || fasesResp.error || temporadasResp.error;
+  if (erro) return { erro };
+
+  return {
+    regras: regrasResp.data,
+    fases: fasesResp.data ?? [],
+    temporadas: temporadasResp.data ?? []
+  };
+}
+
+export async function salvarMc({ batalhaId, mcId = null, nome, apelidos = [] }) {
+  return supabase.rpc('salvar_mc', {
+    p_batalha_id: batalhaId,
+    p_mc_id: mcId,
+    p_nome: nome,
+    p_apelidos: apelidos
+  });
+}
+
+export async function salvarEdicao({ batalhaId, edicaoId = null, versao = null, payload }) {
+  return supabase.rpc('salvar_edicao', {
+    p_batalha_id: batalhaId,
+    p_edicao_id: edicaoId,
+    p_versao: versao,
+    p_payload: payload
+  });
+}
+
+export async function publicarEdicao({ edicaoId, versao }) {
+  return supabase.rpc('publicar_edicao', {
+    p_edicao_id: edicaoId,
+    p_versao: versao
+  });
+}
+
+export async function excluirEdicao({ edicaoId, confirmacao }) {
+  return supabase.rpc('excluir_edicao', {
+    p_edicao_id: edicaoId,
+    p_confirmacao: confirmacao
+  });
+}

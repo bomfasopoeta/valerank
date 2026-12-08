@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   fasesDaChave,
   gerarConfrontosDaChave,
+  limitesLadosChave,
   listarPerdedoresDisponiveis,
   montarChaveamento,
   montarEntradaPontuacao,
@@ -176,6 +177,18 @@ test('lista os perdedores que ainda podem ser repescados', () => {
   ]);
 });
 
+test('nÃ£o lista perdedores de confronto ainda sem vencedor', () => {
+  const confrontos = [
+    { id: 'p1-1', fase: 'primeira', lados: ['A', 'B'], vencedor: null, repescagem: false },
+    { id: 'p1-2', fase: 'primeira', lados: ['C', 'D'], vencedor: 'C', repescagem: false }
+  ];
+
+  assert.deepEqual(
+    listarPerdedoresDisponiveis(confrontos).map((item) => item.ladoId),
+    ['D']
+  );
+});
+
 test('preenche a repescagem somente com quem estÃ¡ na lista', () => {
   const chave = montarChaveamento(
     { tamanho_chave: 8, formato_chave: 'repescagem', lados_por_confronto: 2 },
@@ -333,7 +346,9 @@ test('gera confrontos com ids novos e vagas de vencedor nulas', () => {
   });
 
   assert.equal(confrontos.length, 10);
-  assert.equal(confrontos.filter((item) => item.fase === 'pre').length, 3);
+  const pre = confrontos.filter((item) => item.fase === 'pre');
+  assert.equal(pre.length, 3);
+  assert.ok(pre.every((item) => item.lados.length === 2 && item.lados.every(Boolean)));
   assert.equal(confrontos.filter((item) => item.fase === 'primeira').length, 4);
   assert.ok(confrontos.every((item) => item.rounds === 5));
   assert.ok(confrontos.some((item) => item.lados.includes(null)));
@@ -374,7 +389,7 @@ test('propaga vencedores da chave direta e limpa quem saiu', () => {
   assert.deepEqual(refeitaPorId['f1'].lados, [null, null]);
 });
 
-test('propaga vencedores da pré-fase e da repescagem', () => {
+test('propaga vencedores da prï¿½-fase e da repescagem', () => {
   const edicaoPre = { tamanho_chave: 8, formato_chave: 'pre-fase', lados_por_confronto: 2 };
   const pre = [
     { id: 'pre-1', fase: 'pre', ordem: 1, lados: ['A', 'B'], vencedor: 'A' },
@@ -413,4 +428,113 @@ test('propaga vencedores da pré-fase e da repescagem', () => {
   assert.deepEqual(repPorId['r4'].lados, ['B', 'D']);
   assert.deepEqual(repPorId['s1'].lados, ['A', 'C']);
   assert.deepEqual(repPorId['s2'].lados, ['E', null]);
+});
+
+test('limita os lados de cada formato de chave', () => {
+  assert.deepEqual(limitesLadosChave(8, 'direta'), { minimo: 8, maximo: 8 });
+  assert.deepEqual(limitesLadosChave(16, 'direta'), { minimo: 16, maximo: 16 });
+  assert.deepEqual(limitesLadosChave(8, 'pre-fase'), { minimo: 9, maximo: 16 });
+  assert.deepEqual(limitesLadosChave(16, 'pre-fase'), { minimo: 17, maximo: 26 });
+  assert.deepEqual(limitesLadosChave(8, 'repescagem'), { minimo: 6, maximo: 7 });
+  assert.deepEqual(limitesLadosChave(16, 'repescagem'), { minimo: 11, maximo: 15 });
+});
+
+test('fecha todos os formatos de chave e calcula a pontuaï¿½ï¿½o', () => {
+  const regras = {
+    pontosPorFase: { primeira: 1, segunda: 2, semifinal: 3, vice: 5, campeao: 8 },
+    pontosTwolala: 1,
+    twolalaPreFase: true,
+    desempate: ['pontos', 'twolalas', 'titulos', 'vices', 'participacoes']
+  };
+
+  const casos = [
+    { tamanho_chave: 8, formato_chave: 'direta', quantidade: 8 },
+    { tamanho_chave: 16, formato_chave: 'direta', quantidade: 16 },
+    { tamanho_chave: 8, formato_chave: 'pre-fase', quantidade: 9 },
+    { tamanho_chave: 8, formato_chave: 'pre-fase', quantidade: 16 },
+    { tamanho_chave: 16, formato_chave: 'pre-fase', quantidade: 17 },
+    { tamanho_chave: 16, formato_chave: 'pre-fase', quantidade: 26 },
+    { tamanho_chave: 8, formato_chave: 'repescagem', quantidade: 6 },
+    { tamanho_chave: 8, formato_chave: 'repescagem', quantidade: 7 },
+    { tamanho_chave: 16, formato_chave: 'repescagem', quantidade: 11 },
+    { tamanho_chave: 16, formato_chave: 'repescagem', quantidade: 15 }
+  ];
+
+  for (const caso of casos) {
+    const participantes = lados(caso.quantidade);
+    const edicao = {
+      numero: 1,
+      data: '2026-12-08',
+      temporada_id: 'temp-1',
+      tamanho_lado: 1,
+      lados_por_confronto: 2,
+      rounds: 3,
+      tamanho_chave: caso.tamanho_chave,
+      formato_chave: caso.formato_chave,
+      conta_pontos: true,
+      especial: false,
+      wo_ausente_pontua: null,
+      wo_como_twolala: false,
+      regras_snapshot: regras
+    };
+
+    const chave = montarChaveamento(edicao, participantes, { embaralhar: false });
+    let contador = 0;
+    let confrontos = gerarConfrontosDaChave({
+      chave,
+      rounds: 3,
+      criarId: () => `c-${++contador}`
+    });
+
+    for (let rodada = 0; rodada < 20; rodada += 1) {
+      let mudou = false;
+      const disponiveis = listarPerdedoresDisponiveis(confrontos);
+
+      for (const confronto of confrontos) {
+        if (!confronto.repescagem) continue;
+        for (let indice = 0; indice < 2; indice += 1) {
+          if (confronto.lados[indice]) continue;
+          const item = disponiveis.shift();
+          if (!item) continue;
+          confronto.lados[indice] = item.ladoId;
+          mudou = true;
+        }
+      }
+
+      confrontos = sincronizarVencedores({ edicao, confrontos });
+
+      for (const confronto of confrontos) {
+        if (confronto.lados[0] && confronto.lados[1] && !confronto.vencedor) {
+          confronto.vencedor = confronto.lados[0];
+          mudou = true;
+        }
+      }
+
+      confrontos = sincronizarVencedores({ edicao, confrontos });
+      if (!mudou) break;
+    }
+
+    const vagas = confrontos.reduce((total, confronto) => (
+      total + (confronto.repescagem
+        ? confronto.lados.filter((lado) => !lado).length
+        : 0)
+    ), 0);
+
+    const resumo = resumoPublicacao({
+      edicao,
+      chave: { quantidadeRepescagem: vagas },
+      confrontos,
+      temporadaAberta: true
+    });
+
+    assert.equal(
+      resumo.podePublicar,
+      true,
+      `${caso.formato_chave} de ${caso.quantidade}: ${resumo.pendencias.join(' ')}`
+    );
+
+    const pontos = montarEntradaPontuacao({ edicao, lados: participantes, confrontos });
+    assert.equal(pontos.campeaoId, 'L1');
+    assert.equal(pontos.ranking.length, caso.quantidade);
+  }
 });

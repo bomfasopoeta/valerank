@@ -133,6 +133,7 @@ export function renderizarTemporadas({ batalha, temporadas = [] } = {}) {
           <a class="aba" href="#/batalhas/${escaparHtml(batalha.id)}">Resumo</a>
           <a class="aba" href="#/batalhas/${escaparHtml(batalha.id)}/regras">Regras</a>
           <a class="aba" href="#/batalhas/${escaparHtml(batalha.id)}/temporadas" aria-current="page">Temporadas</a>
+          <a class="aba" href="#/batalhas/${escaparHtml(batalha.id)}/edicoes">Edições</a>
           <a class="aba" href="#/batalhas/${escaparHtml(batalha.id)}/equipe">Equipe</a>
         </nav>
 
