@@ -2,7 +2,7 @@
 
 ## Estado atual
 
-- **Etapa 1 — Plano:** em andamento (plano escrito, aguardando aprovação de Arthur e respostas às dúvidas).
+- **Etapa 1 — Plano:** plano atualizado com as respostas de Arthur; aguardando reativação do Supabase e aprovação. As dúvidas 21 a 25 podem ser respondidas até as etapas 5 a 7.
 - Etapas 2 a 9: não iniciadas.
 
 ## Feito
@@ -10,25 +10,15 @@
 - [x] `PROMPT_ValeRANK.md` copiado para o repositório (fonte da verdade).
 - [x] `AGENTS.md` criado.
 - [x] `PROGRESSO.md` criado.
-- [x] `docs/PLANO-ETAPA-1.md` criado com arquitetura, modelo de dados, telas, segurança, testes e implantação.
+- [x] `docs/PLANO-ETAPA-1.md` criado e atualizado com arquitetura, modelo de dados, telas, segurança, testes e implantação.
+- [x] Respostas de Arthur incorporadas: pontos cheios em dupla/trio/quarteto/quinteto; twolala já incluído no texto; MVP sem ponto; edição especial com "conta pontos"; pré-fase N−P; fechar temporada com rascunho bloqueado; batalhas fictícias autorizadas.
+- [x] `docs/BATALHAS-FICTICIAS.md` criado com três batalhas de demonstração e textos de teste.
 
 ## Pendente na etapa 1
 
-- [ ] Respostas de Arthur às dúvidas 1 a 9 (ver seção 13 do plano). As dúvidas 10 a 20 podem seguir a sugestão e ser confirmadas depois.
-- [ ] Arthur enviar os textos reais de importação (histórico de títulos, ranking de temporada e ranking anual da primeira batalha) e textos de pelo menos duas outras batalhas.
+- [ ] Arthur reativar o projeto Supabase (está pausado).
 - [ ] Aprovação do plano para iniciar a etapa 2.
-
-### Dúvidas bloqueantes (resumo)
-
-1. Vice e MVP de edições especiais: guardar agora ou deixar para depois? (sugestão: depois, mantendo o texto original)
-2. Ranking só de pódio: aceitar como "Top 3"? (sugestão: sim)
-3. Vincular edições históricas a temporadas pelo intervalo? (sugestão: sugerir e confirmar)
-4. Edição especial com "bônus": bônus para todos os participantes ou só para o campeão? (sugestão: todos)
-5. Dupla/trio com divisão: como dividir pontos, twolala e título? (sugestão: pontos iguais, arredondando para baixo; twolala e título cheios)
-6. WO: o interruptor do vencedor vale só no acumulado? (sugestão: sim)
-7. Linha única com pontos e twolalas: como importar twolalas? (sugestão: lista derivada, com aviso)
-8. Dois classificados diretos no mesmo confronto: quem avança? (sugestão: organizador escolhe ou sorteia)
-9. Fechar temporada com rascunho pendente: bloquear? (sugestão: sim)
+- [ ] Dúvidas 21 a 25 (ranking anual, edição "somente registro", MVP, WO e bônus de edição especial) podem ser respondidas até as etapas 5 a 7; se não forem, sigo as sugestões e registro no `PROGRESSO.md`.
 
 ## Decisões já tomadas (não perguntar de novo)
 
@@ -39,10 +29,18 @@
 - Nada vira saldo inicial: importação é só base e registro.
 - Evento sem número conta como título, com número opcional e nome/tipo do evento.
 - `/` não recebe tratamento especial no histórico de títulos.
+- Dupla, trio, quarteto e quinteto: cada integrante recebe pontos cheios (ex.: lado ganha 8, cada MC recebe 8). Sem divisão.
+- Twolala em texto importado já está incluído nos pontos; é informação extra e nunca soma de novo.
+- MVP é menção honrosa, sem ponto; campo opcional na edição registrada no sistema.
+- Edição especial pode contar pontos ou ser somente registro; o organizador escolhe em cada edição.
+- Pré-fase: N lados, P = maior potência de 2 ≤ N, pré-fase = N − P.
+- Fechar temporada com rascunho pendente: bloquear até publicar.
+- Batalhas fictícias autorizadas para demonstração e testes.
 - Textos de teste ficam fora do repositório público ou com nomes fictícios.
 
 ## Próximo passo
 
-1. Arthur responde às dúvidas e envia os textos.
-2. Ajustar o plano conforme as respostas.
-3. Com o "ok", iniciar a etapa 2 (projeto base, visual, conexão com o Supabase e publicação).
+1. Arthur reativa o Supabase.
+2. Arthur dá o "ok" no plano.
+3. As dúvidas 21 a 25 podem ser respondidas agora ou até as etapas 5 a 7; se não forem, sigo as sugestões.
+4. Iniciar a etapa 2: projeto base, visual, conexão com o Supabase e publicação.

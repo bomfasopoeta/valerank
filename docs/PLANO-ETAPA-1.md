@@ -128,6 +128,7 @@ Nada será enviado ao GitHub sem o "ok" de Arthur.
     permissoes/            # testes de RLS com contas fictícias
   docs/
     PLANO-ETAPA-1.md
+    BATALHAS-FICTICIAS.md
     GUIA-ORGANIZADOR.md    # etapa 9
     OPERACAO.md            # backup, restauração, pausa do Supabase
 ```
@@ -270,11 +271,11 @@ Nenhuma informação depende só de cor: posição, status e alertas usam texto 
 
 **`regras`** — uma linha por batalha (regras atuais).
 - `modo_pontuacao`: `colocacao` ou `acumulado`.
-- `bonus_participacao` (padrão 0), `formato_padrao` (`1x1`, `dupla`, `trio`, `outro`), `rounds_padrao` (3 ou 5).
+- `bonus_participacao` (padrão 0), `formato_padrao` (`1x1`, `dupla`, `trio`, `quarteto`, `quinteto`, `outro`), `tamanho_lado` (1 a 5, ou livre em `outro`), `rounds_padrao` (3 ou 5).
 - `ponto_twolala` (padrão 1; aceita 0).
 - `wo_vencedor_pontos` e `wo_ausente_pontos` (nulos até o organizador escolher; obrigatórios para publicar).
 - `wo_como_twolala` (padrão não; nunca em 5 rounds).
-- `integrantes_pontos_cheios` (padrão sim) e `divisao_modo`/`divisao_valor` quando houver divisão.
+- Pontos, twolala e título são **cheios para cada integrante** do lado; não há divisão na primeira versão.
 - `ordem_desempate` (padrão `pontos, twolalas, titulos, vices`; participações é opcional).
 - `atualizado_por`, `atualizado_em`.
 
@@ -286,7 +287,7 @@ Nenhuma informação depende só de cor: posição, status e alertas usam texto 
 **`temporadas`**
 - `id`, `batalha_id`, `nome`, `numero`, `aberta`, `inicio`, `fim`, `origem` (`sistema` ou `importada`), carimbos.
 - Índice único parcial garante no máximo uma aberta por batalha.
-- Encerrada só é corrigida se reaberta; fechar com rascunho pendente é bloqueado ou avisado (ver dúvida 9).
+- Encerrada só é corrigida se reaberta; fechar com rascunho pendente é bloqueado (resposta de Arthur).
 
 **`mcs`**
 - `id`, `batalha_id`, `nome`, `nome_normalizado`, `apelidos`, `usuario_id` (nulo, para o futuro), `ativo`, carimbos.
@@ -294,8 +295,10 @@ Nenhuma informação depende só de cor: posição, status e alertas usam texto 
 - `usuario_id` prepara o futuro vínculo com usuário sem criar o painel do MC agora.
 
 **`edicoes`**
-- `id`, `batalha_id`, `temporada_id`, `numero`, `data`, `formato`, `lados_por_confronto` (2 ou 3), `rounds`, `pre_fase`.
+- `id`, `batalha_id`, `temporada_id`, `numero`, `data`, `formato`, `tamanho_lado`, `lados_por_confronto` (2 ou 3), `rounds`, `pre_fase`.
+- `conta_pontos` (padrão verdadeiro): se falso, a edição é publicada como registro e não entra no cálculo de pontos.
 - `especial`, `especial_nome`, `especial_efeito` (`multiplicador`, `bonus`, `tabela`), `especial_multiplicador`, `especial_bonus`, `especial_tabela`, `especial_afeta_twolala`.
+- `mvp_mc_id` (opcional): menção honrosa da edição, sem ponto.
 - `status` (`rascunho`, `publicada`), `regras_snapshot` (JSONB com regras e fases usadas), `versao` (bloqueio otimista), `publicada_em`, `publicada_por`, carimbos.
 - Único (`batalha_id`, `numero`).
 - `temporada_id` obrigatório: só há edição dentro de temporada.
@@ -306,7 +309,7 @@ Nenhuma informação depende só de cor: posição, status e alertas usam texto 
 
 **`edicao_lados`**
 - `id`, `edicao_id`, `batalha_id`, `nome` (opcional), `ordem`.
-- Um lado é um MC, dupla ou trio.
+- Um lado é um MC, dupla, trio, quarteto, quinteto ou formato livre.
 
 **`edicao_lado_mcs`**
 - `edicao_id`, `lado_id`, `mc_id`, `batalha_id`; PK (`lado_id`, `mc_id`), único (`edicao_id`, `mc_id`).
@@ -515,27 +518,33 @@ O ranking nunca lê um total gravado. Tudo é recalculado a partir desses regist
 - Em confronto de 3 lados não há twolala automático; o organizador marca manualmente.
 - WO como twolala: se a opção da batalha estiver ligada e o confronto for de 3 rounds, o WO conta como twolala; nunca em 5 rounds.
 - O número de twolalas é sempre contado, mesmo quando `ponto_twolala = 0`.
-- O twolala é atribuído a cada MC do lado vencedor (cheio ou dividido, conforme 5.6).
+- O twolala é atribuído a cada MC do lado vencedor, sempre cheio.
+- Em ranking importado, os pontos do texto já incluem o twolala; o sistema guarda twolalas como informação extra e **nunca soma de novo**.
 
-### 5.5 Edição especial
+### 5.5 Edição especial e "somente registro"
 
-Três efeitos possíveis, escolhidos pelo organizador:
+Toda edição tem o interruptor **`conta_pontos`**:
+- **Conta pontos (verdadeiro):** entra no ranking normalmente ou com um dos efeitos especiais abaixo.
+- **Somente registro (falso):** é publicada e aparece no histórico de edições, mas não gera pontos. O impacto em título, vice e participação está na dúvida 22.
+
+Se `conta_pontos` for verdadeiro e a edição for especial, três efeitos possíveis:
 - **Multiplicador:** multiplica os pontos de fase da edição. Um interruptor separado decide se o multiplicador também vale para o ponto extra de twolala. A contagem de twolalas nunca é multiplicada.
-- **Bônus:** valor fixo somado uma vez por MC participante (a confirmar; ver dúvida 4).
+- **Bônus:** valor fixo somado uma vez por MC participante (a confirmar; ver dúvida 25).
 - **Tabela própria:** a edição usa uma tabela de pontos por fase só dela; o restante das regras continua igual.
 
 Exemplo da seção 7.3 com multiplicador 2 e twolala +1:
 - só pontos multiplicados: A = 5×2 + 2 = 12;
 - pontos e bônus de twolala multiplicados: A = (5+2)×2 = 14.
 
-### 5.6 Dupla e trio
+MVP é uma menção honrosa opcional da edição, guardada em `mvp_mc_id`, sem ponto e sem efeito no ranking.
 
-- Padrão: cada integrante recebe pontos, twolala e título cheios.
-- Se o organizador escolher divisão:
-  - os pontos da fase são divididos entre os integrantes;
-  - a forma de divisão será definida na dúvida 5 (sugestão: partes iguais, arredondando para baixo, ou valor fixo por integrante);
-  - twolala e título continuam cheios para cada integrante na sugestão; o organizador poderá confirmar outra regra.
+### 5.6 Dupla, trio, quarteto e quinteto
+
+- Cada integrante recebe os **pontos cheios** do lado. Exemplo: o lado venceu uma fase que vale 8; MC 1, MC 2 e MC 3 recebem 8 cada.
+- Twolala e título também são cheios para cada integrante.
+- Não há divisão de pontos na primeira versão.
 - O ranking é sempre por MC, não por dupla; cada integrante aparece individualmente.
+- Formatos previstos: 1x1, dupla, trio, quarteto, quinteto e "outro" com tamanho livre.
 
 ### 5.7 Desempate e posições
 
@@ -584,7 +593,7 @@ Esses casos viram testes automatizados em `tests/pontuacao.test.js`, com os dois
 - P = maior potência de 2 menor ou igual a N.
 - Pré-fase: N − P confrontos.
 - Classificados diretos: 2P − N.
-- Exemplos: N=8 → P=8, 0 confrontos de pré-fase e 8 diretos; N=11 → P=8, 3 confrontos de pré-fase e 5 diretos; N=17 → P=16, 1 confronto de pré-fase e 15 diretos.
+- Exemplos: N=8 → P=8, 0 confrontos de pré-fase e 8 diretos; N=11 → P=8, 3 confrontos de pré-fase e 5 diretos; N=17 → P=16, 1 confronto de pré-fase e 15 diretos; N=20 → P=16, 4 confrontos de pré-fase e 12 diretos.
 - O sistema mostra a conta e o organizador pode mudar (inclusive desligar a pré-fase e montar manualmente).
 
 **Montagem**
@@ -604,7 +613,7 @@ Esses casos viram testes automatizados em `tests/pontuacao.test.js`, com os dois
 - 3 lados: 1 confronto de pré-fase + 1 classificado direto.
 - 8 lados: quartas, semi, final.
 - 11 lados: 3 confrontos de pré-fase + 5 diretos.
-- 17 lados: 1 confronto de pré-fase + 15 diretos.
+- 20 lados: 4 confrontos de pré-fase + 12 diretos.
 - Testar também que nenhum lado aparece duas vezes e que todos os lados chegam à chave principal.
 
 ### 5.10 Pipeline do ranking
@@ -628,17 +637,24 @@ Esses casos viram testes automatizados em `tests/pontuacao.test.js`, com os dois
 - Ranking vazio: tela de estado vazio, sem tabela quebrada.
 - Temporada sem edição publicada: ranking vazio, mas ajustes podem aparecer (a confirmar; sugestão: sim, ajustes valem mesmo sem edição).
 
+### 5.12 Ranking anual
+
+Arthur explicou que o ranking anual, na prática, é a soma dos pontos de todas as temporadas. Isso conflita com a seção 3 do prompt, que deixa "cálculo automático de ranking anual" fora do escopo da primeira versão. A decisão está na dúvida 21:
+
+- **Opção A (sugestão):** manter fora do escopo na primeira versão e só exibir o histórico anual importado. O modelo já guarda tudo por temporada, então o cálculo pode ser adicionado depois sem migração.
+- **Opção B:** implementar uma aba "Ranking anual calculado" que soma as temporadas registradas no sistema, separada do histórico importado. Nesse caso, temporadas só com ranking importado não entram na soma; a tela avisa que o anual calculado cobre apenas as temporadas registradas.
+
 ## 6. Registro de edição
 
 ### 6.1 Assistente em 7 passos
 
 1. **Número, data e temporada.** Sugerir o próximo número (maior número do sistema + 1; considerar também o maior número histórico importado). Exigir temporada aberta. Mostrar temporada atual.
-2. **Formato e quantidade de lados.** 1x1, dupla, trio ou outro; 2 ou 3 lados por confronto; rounds padrão 3 ou 5.
+2. **Formato e quantidade de lados.** 1x1, dupla, trio, quarteto, quinteto ou outro; 2 ou 3 lados por confronto; rounds padrão 3 ou 5.
 3. **Pré-fase.** Mostrar a conta da seção 5.9 e permitir mudar. Se o organizador desligar, a chave é montada com a próxima potência de 2 acima? (a confirmar; sugestão: exigir quantidade compatível ou usar modo livre).
-4. **Edição especial.** Nome, efeito, valor e se o multiplicador vale para o twolala.
+4. **Edição especial e pontuação.** Nome, se conta pontos ou é somente registro, efeito (multiplicador, bônus ou tabela própria), valor, se o multiplicador vale para o twolala e MVP opcional (sem ponto).
 5. **Participantes e chaveamento.** Cadastrar MC novo sem sair da tela; autocompletar; sorteio ou manual; montar pré-fase e chave principal.
 6. **Resultados.** Botões grandes por confronto, placar, WO, twolala manual em 3 lados. O vencedor avança sozinho. Mudar vencedor avisa e limpa os confrontos seguintes afetados.
-7. **Revisão e publicação.** Mostrar campeão, pontos, twolalas, títulos e avisos. Só entra no ranking ao publicar.
+7. **Revisão e publicação.** Mostrar campeão, pontos, twolalas, títulos, MVP e avisos. Só entra no ranking ao publicar.
 
 ### 6.2 Rascunho e funcionamento offline
 
@@ -705,6 +721,7 @@ Esses casos viram testes automatizados em `tests/pontuacao.test.js`, com os dois
 - Um registro por ano e batalha.
 - Cada métrica tem lista própria, completa ou Top 3.
 - Manter ordem e posições do texto; posição derivada é marcada.
+- **Os pontos do texto são finais:** já incluem o ponto de twolala, quando houver. O sistema não soma twolala de novo. Twolalas ficam como métrica/informação separada.
 - Não somar temporadas; no máximo avisar se o anual for menor que uma temporada.
 - Reimportar pergunta, por métrica, se substitui; métricas que não vieram são preservadas.
 - Vários anos no mesmo texto: separar e confirmar cada um.
@@ -731,10 +748,10 @@ Esses casos viram testes automatizados em `tests/pontuacao.test.js`, com os dois
 - Eventos sem número contam como título e guardam nome/tipo.
 - Listas derivadas (quadro de totais, maiores campeões, sequência) não são importadas; servem de conferência e de lista de nomes oficiais.
 
-### 7.4 Decisões pendentes do parser
+### 7.4 Decisões do parser
 
-- Linha única com pontos e twolalas: como representar a métrica de twolalas (ver dúvida 7).
-- Vice e MVP de edições especiais: guardar agora ou deixar no texto original (dúvida 1).
+- Linha única com pontos e twolalas: os pontos são finais e o twolala é informação extra; não somar. A posição da lista de twolalas, quando criada, é derivada da ordem das linhas e marcada com aviso.
+- Vice e MVP de edições especiais importadas: MVP é menção honrosa sem ponto; na importação, fica no texto original e não bloqueia a primeira versão. Em edição registrada no sistema, o MVP é um campo opcional.
 - Ranking só de pódio: aceitar como Top 3 (dúvida 2).
 - Vínculo de edições a temporadas pelo intervalo (dúvida 3).
 
@@ -827,7 +844,8 @@ Esses casos viram testes automatizados em `tests/pontuacao.test.js`, com os dois
 - **WO:** vencedor recebe/não recebe pontos; ausente recebe/não recebe colocação; nunca twolala em 5 rounds.
 - **Desempate:** pontos, twolalas, títulos, vices, participações; empate total divide posição; posições 1º, 2º, 3º, 3º, 5º.
 - **Chaveamento:** 2, 3, 8, 11 e 17 lados; contagem de pré-fase e byes; nenhum lado duplicado; todos os lados na chave.
-- **Ranking:** edição publicada entra, rascunho não entra; ajuste soma; ranking importado não soma; título histórico só desempata na temporada vinculada.
+- **Ranking:** edição publicada entra, rascunho não entra; edição com `conta_pontos=false` não entra; ajuste soma; ranking importado não soma; título histórico só desempata na temporada vinculada; dupla/trio recebe pontos cheios por integrante.
+- **Importação:** pontos do texto são finais e não recebem twolala de novo; twolalas ficam como métrica separada.
 - **Edição e exclusão:** excluir remove do ranking; editar recalcula; publicar duas vezes não duplica.
 - **Parser:** casos da seção 10.7 e fixtures dos três tipos.
 - **Nomes:** normalização de acentos/caixa/"MC"; `Nando` ≠ `Nandy`; sugestão de grafias parecidas sem unir.
@@ -902,7 +920,7 @@ Nenhuma etapa é considerada pronta sem:
 
 | Etapa | O que eu faço | O que Arthur faz manualmente | Pronta quando |
 |---|---|---|---|
-| 1 | Este plano, `AGENTS.md`, `PROGRESSO.md` e dúvidas | Lê o plano, responde às dúvidas e envia os textos reais | Arthur aprova |
+| 1 | Este plano, `AGENTS.md`, `PROGRESSO.md` e dúvidas | Lê o plano e responde às dúvidas 21 a 25; textos reais podem ficar para antes da etapa 8 | Arthur aprova |
 | 2 | Estrutura base, visual, `config.js`, cliente Supabase, roteador, tela inicial vazia, `.nojekyll` | Confere a confirmação de e-mail desativada no Supabase; autoriza o envio ao GitHub | Site abre no celular dele em `/valerank/` |
 | 3 | Login, cadastro, aguardando, troca de senha, aprovação, papéis, painel do admin e testes de permissão | Cria a própria conta; executa o script do primeiro administrador; testa aprovar uma conta fictícia | Testes de permissão passam |
 | 4 | Batalha, regras, equipe, temporadas, MCs e união de duplicados | Cria uma batalha fictícia e configura tudo sozinho | Um organizador configura tudo sem ajuda |
@@ -914,56 +932,73 @@ Nenhuma etapa é considerada pronta sem:
 
 Cada etapa termina com `PROGRESSO.md` atualizado, commit local e um resumo do que Arthur deve testar. O envio ao GitHub só ocorre com o "ok" dele.
 
-## 13. Dúvidas para Arthur
+## 13. Dúvidas e respostas
 
-As nove primeiras precisam de resposta antes de eu fechar o plano. As demais podem seguir a sugestão e ser confirmadas na etapa correspondente.
+### 13.1 Respondidas por Arthur
+
+| # | Resposta |
+|---|---|
+| 5 | Dupla, trio, quarteto e quinteto: pontos cheios para cada integrante. Exemplo: lado ganha 8, cada MC recebe 8. Sem divisão. |
+| 9 | Fechar temporada com rascunho pendente: bloquear até publicar. |
+| MVP | É menção honrosa, sem ponto. Vou guardar como campo opcional da edição registrada no sistema; a importação de MVP das edições especiais antigas fica para depois. |
+| Twolala | Nos textos prontos, o ponto de twolala já está incluído no valor. Twolala é informação extra e nunca soma de novo. |
+| Pré-fase | Confirmado: N lados, P = maior potência de 2 ≤ N, pré-fase = N − P. Exemplo: 20 lados → 4 pré-fases para fechar 16. |
+| Edição especial | Pode contar pontos ou ser somente registro; o organizador escolhe em cada edição. |
+| Batalhas fictícias | Autorizado criar algumas para demonstração e testes, com textos no formato real. |
+| Supabase | Confirmação de e-mail desativada; projeto **pausado** (precisa reativar antes da etapa 2). |
+| GitHub | Repositório existe e está pronto. |
+
+### 13.2 Podem ser respondidas até as etapas 5 a 7
+
+Nenhuma delas bloqueia a etapa 2. Se Arthur não responder, sigo a sugestão e registro a decisão no `PROGRESSO.md`.
+
+| # | Dúvida | Sugestão | Precisa até |
+|---|---|---|---|
+| 21 | **Ranking anual automático:** a primeira versão calcula a soma das temporadas ou mantém fora do escopo? | Manter fora do escopo na primeira versão e exibir só o histórico anual importado. O modelo já permite adicionar o cálculo depois sem migração. Se você quiser, faço a opção B: aba "Ranking anual calculado" separada do importado. | Etapa 7 |
+| 22 | **Edição "somente registro":** título, vice e participação contam no ranking? | Não contam no cálculo; a edição aparece no histórico com campeão e MVP, mas sem pontos, título, vice ou participação. Se você quiser que o título conte, eu separo os interruptores. | Etapa 5 |
+| 23 | **MVP:** guardar na edição do sistema? | Sim, campo opcional, sem ponto, exibido na página da edição. | Etapa 6 |
+| 24 | **WO:** confirmar a semântica. | No acumulado, o interruptor do vencedor controla os pontos da vitória; na colocação, o vencedor recebe pela fase em que parou. O ausente só recebe colocação se o outro interruptor permitir. Twolala de WO é independente. | Etapa 5 |
+| 25 | **Bônus de edição especial** (quando ela conta pontos): bônus para todos os participantes ou só para o campeão? | Valor fixo para cada MC participante. | Etapa 5 |
+
+### 13.3 Seguem a sugestão, salvo se Arthur discordar
 
 | # | Dúvida | Sugestão |
 |---|---|---|
-| 1 | Vice e MVP das edições especiais: guardar agora ou deixar para depois? | Deixar para depois e manter o texto original; não bloquear a primeira versão. |
-| 2 | Ranking só de pódio: aceitar como lista parcial por métrica e mostrar "Top 3"? | Sim; marcar como parcial e não tratar como lista completa. |
-| 3 | Vincular edições históricas a temporadas pelo intervalo (edição de abertura/final)? | Sugerir o vínculo e pedir confirmação, nunca aplicar sozinho. |
-| 4 | Edição especial com efeito "bônus": bônus para quem? | Valor fixo somado uma vez a cada MC participante da edição; se você preferir só para o campeão, eu ajusto. |
-| 5 | Dupla/trio com divisão: como dividir? | Pontos divididos igualmente, arredondando para baixo; twolala e título continuam cheios para cada integrante. |
-| 6 | WO: o interruptor "vencedor recebe os pontos da fase" vale só no acumulado? | Sim. No acumulado, controla os pontos da vitória; na colocação, o vencedor recebe pela fase em que parou. O ausente só recebe colocação se o outro interruptor permitir. Twolala de WO é independente. |
-| 7 | Linha única (`1º MC Alfa - 42 pts - 7 twolalas`): como importar twolalas? | Importar pontos como lista principal; criar a lista de twolalas na ordem das linhas, marcada como derivada, com aviso. Se você preferir, guardo twolalas só como informação extra, sem ranking. |
-| 8 | Quando dois classificados diretos caem no mesmo confronto (ex.: 11 lados), quem avança? | O organizador escolhe na prévia do sorteio; no sorteio automático, sorteia e registra "classificado sem jogo". |
-| 9 | Fechar temporada com rascunho pendente: bloquear ou avisar? | Bloquear até o rascunho ser publicado ou excluído. |
-| 10 | Confronto de 3 lados: registrar placar? | Só vencedor e twolala manual; os dois perdedores param na mesma fase. Sem placar. |
-| 11 | Batalha desativada: o que o link direto mostra? | Some da busca; o link direto mostra "batalha desativada" sem dados; o admin reativa. |
-| 12 | Numeração de edição: única por batalha? | Sim para edições do sistema; o histórico importado pode repetir e só alerta. O próximo número considera o maior histórico. |
-| 13 | Revogar organizador que é responsável por batalha: bloquear? | Sim, até transferir a responsabilidade; ao revogar, remover co-organizações. |
-| 14 | Formato do "Copiar ranking": posso definir? | Exemplo: `🏆 RANKING — BDP — 4ª TEMPORADA` / `📅 02/12/2026` / `1º MC Alfa — 46 pts — 3 twolalas` / ... |
-| 15 | Busca: só nome e cidade da batalha? | Sim; não buscar MC nem edição na primeira versão. |
-| 16 | Unir MCs que foram parceiros no mesmo lado: permitir? | Permitir se sempre estiveram no mesmo lado; bloquear se apareceram em lados diferentes na mesma edição. |
-| 17 | Temporada com ranking importado e edições do sistema: o que mostrar? | Ranking calculado como principal; ranking importado em bloco separado "Base importada", sem somar. |
-| 18 | Ajuste em temporada sem edição publicada conta no ranking? | Sim; o ajuste pertence à temporada e aparece mesmo sem edição. |
-| 19 | Batalha de demonstração aparece na busca? | Não; acesso por link direto do admin, para não confundir com dados reais. |
-| 20 | Restauração de backup: substituir tudo ou mesclar? | Na etapa 9, restauração completa em projeto vazio, com prévia e confirmação; mesclagem fica para depois. |
+| 2 | Ranking só de pódio: aceitar como "Top 3"? | Sim; marcar como parcial. |
+| 3 | Vincular edições históricas a temporadas pelo intervalo? | Sugerir o vínculo e pedir confirmação. |
+| 8 | Dois classificados diretos no mesmo confronto: quem avança? | O organizador escolhe na prévia; no sorteio automático, sorteia e registra "classificado sem jogo". |
+| 10 | Confronto de 3 lados: registrar placar? | Só vencedor e twolala manual; os dois perdedores param na mesma fase. |
+| 11 | Batalha desativada: o que o link direto mostra? | Some da busca; o link direto mostra "batalha desativada" sem dados. |
+| 12 | Numeração de edição: única por batalha? | Sim para edições do sistema; histórico importado pode repetir e só alerta. |
+| 13 | Revogar organizador responsável: bloquear? | Sim, até transferir a responsabilidade. |
+| 14 | Formato do "Copiar ranking": posso definir? | Exemplo: `🏆 RANKING — BDP — 4ª TEMPORADA` / `📅 02/12/2026` / `1º MC Alfa — 46 pts — 3 twolalas`. |
+| 15 | Busca: só nome e cidade da batalha? | Sim. |
+| 16 | Unir MCs que foram parceiros no mesmo lado? | Permitir se sempre estiveram no mesmo lado; bloquear se em lados diferentes. |
+| 17 | Temporada com ranking importado e edições do sistema: o que mostrar? | Ranking calculado como principal; importado em bloco separado "Base importada". |
+| 18 | Ajuste em temporada sem edição publicada conta? | Sim. |
+| 19 | Batalha de demonstração aparece na busca? | Não; acesso por link direto. |
+| 20 | Restauração de backup: substituir ou mesclar? | Restauração completa em projeto vazio, com prévia e confirmação; mesclagem depois. |
 
 ## 14. Dados que faltam
 
-1. **Textos reais da primeira batalha** (BDP): histórico de títulos, ranking de temporada e ranking anual. O prompt diz que eles não estão no arquivo e pede para solicitar de novo.
-2. **Textos de pelo menos duas outras batalhas**, porque os da primeira seguem o mesmo estilo.
-3. **Confirmação do Supabase:** confirmação de e-mail desativada e projeto ativo (não pausado).
-4. **Confirmação do GitHub:** repositório `bomfasopoeta/valerank` existe e está vazio ou com o que? O envio só ocorre com o "ok".
-5. **E-mail do primeiro administrador:** não deve ficar no repositório público. Arthur executa o script `99_admin_inicial.sql` no SQL Editor, trocando o e-mail no lugar indicado.
-6. **Confirmação do link do Instagram** e do endereço do site (já estão na seção 4.2).
-7. **Decisão sobre os textos de teste:** se o repositório for público, eles ficam fora dele ou com nomes fictícios.
+1. **Textos reais da primeira batalha** (BDP): não são mais bloqueantes para a etapa 2. Arthur autorizou criar batalhas fictícias no formato real; os textos reais serão pedidos antes da etapa 8 para validar o parser.
+2. **Textos de pelo menos duas outras batalhas:** mesma situação; podem vir antes da etapa 8.
+3. **Reativar o projeto Supabase:** Arthur confirmou que está pausado. Antes da etapa 2, entrar no painel do Supabase e usar a opção de restaurar/reativar o projeto.
+4. **E-mail do primeiro administrador:** não deve ficar no repositório público. Na etapa 3, Arthur executa `99_admin_inicial.sql` no SQL Editor, trocando o e-mail no lugar indicado.
+5. **GitHub:** confirmado que o repositório existe e está pronto; o envio continua dependendo do "ok".
+6. **Batalhas fictícias:** eu vou criar 2 ou 3, com formatos diferentes (1x1 com pré-fase, dupla/trio, edição especial sem pontos), usando os formatos de texto da seção 10.
 
 ## 15. Próximos passos imediatos
 
-1. Arthur lê este plano e o `PROGRESSO.md`.
-2. Arthur responde às dúvidas 1 a 9 (as demais podem ficar para depois, seguindo a sugestão).
-3. Arthur envia os textos reais, se possível junto com a resposta; se preferir, pode enviar depois, antes da etapa 8.
-4. Arthur confirma que a confirmação de e-mail do Supabase está desativada e que o projeto não está pausado.
-5. Arthur dá o "ok" no plano.
-6. Eu inicio a etapa 2: estrutura base, visual, conexão com o Supabase e primeira publicação, sem enviar ao GitHub antes do "ok".
+1. Arthur reativa o projeto no painel do Supabase.
+2. Arthur dá o "ok" no plano.
+3. As dúvidas 21 a 25 podem ser respondidas agora ou até as etapas 5 a 7; se não forem, sigo as sugestões e registro no `PROGRESSO.md`.
+4. Eu inicio a etapa 2: estrutura base, visual, conexão com o Supabase e primeira publicação, sem enviar ao GitHub antes do "ok".
 
 ## 16. O que não será feito na primeira versão
 
 - Painel do MC.
-- Cálculo automático de ranking anual.
+- Cálculo automático de ranking anual (depende da dúvida 21; sugestão: fora da primeira versão).
 - Ranking unificado entre batalhas.
 - Pagamentos, anúncios e logo.
 - Login social, SMTP e recuperação de senha por e-mail.
