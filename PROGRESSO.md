@@ -4,7 +4,7 @@
 
 - **Etapa 2 — Base do front-end, visual e conexão com o Supabase:** concluída e publicada em 07/12/2026 em `https://bomfasopoeta.github.io/valerank/`.
 - **Etapa 3 — Login, liberação, permissões e painel do administrador:** concluída, testada no banco real e publicada em 08/12/2026 na mesma URL. Scripts SQL rodados; contas fictícias removidas; site publicado validado por Arthur.
-- **Etapa 4 — Batalhas, foto, regras, temporadas e equipe:** em andamento. Os scripts `sql/05_batalhas_equipe.sql` e `sql/06_regras_temporadas.sql` foram executados e conferidos no Supabase. As telas foram construídas e testadas localmente. O teste real de Arthur passou em criar batalha, foto, regras, temporadas, equipe, aprovação, transferência e desativar/reativar. Excluir falhou por um bug no handler, já corrigido; falta o reteste de excluir/restaurar e a publicação. Modo de pontuação: **somente colocação final**.
+- **Etapa 4 — Batalhas, foto, regras, temporadas e equipe:** em andamento. Os scripts `sql/05_batalhas_equipe.sql` e `sql/06_regras_temporadas.sql` foram executados e conferidos no Supabase. As telas foram construídas e testadas localmente. O teste real de Arthur passou em criar batalha, foto, regras, temporadas, equipe, aprovação, transferência, desativar/reativar, excluir e restaurar. Falta publicar. Modo de pontuação: **somente colocação final**.
 - Etapas 5 a 9: não iniciadas.
 
 ## Feito
@@ -163,6 +163,7 @@
 - Excluir falhou: o botão não demonstrava ação e a batalha continuava ativa. Causa: `evento.currentTarget` vira `null` depois do `await confirmar(...)`; o handler tentava desabilitar o botão e parava antes de chamar a RPC. Corrigido em `js/telas/batalha.js` capturando o botão antes do `await`, nos três handlers: excluir, restaurar e remover foto.
 - Verificado no navegador com Supabase simulado: excluir chama `excluir_batalha`, restaurar chama `restaurar_batalha` e remover foto chama `definir_foto` com `p_path: null` e apaga o arquivo do bucket. Nenhum erro no console; os 74 testes continuam passando.
 - A exclusão grava apenas `excluida_em`; a coluna `ativa` permanece `true` de propósito. A interface e a RLS tratam `excluida_em` como exclusão, então a batalha deve aparecer como “Excluída” depois do reteste.
+- Reteste em 08/12/2026: excluir e restaurar funcionaram na conta real. A batalha excluída apareceu como “Excluída” e voltou ao painel ao ser restaurada. Arthur autorizou prosseguir com a publicação.
 
 ## Pendente
 
@@ -173,7 +174,7 @@
 - [x] Apagar as contas fictícias e limpar a auditoria de teste.
 - [x] Publicar a etapa 3 no GitHub Pages em 08/12/2026.
 - [x] Arthur testou a etapa 4 com a conta dele: criar batalha, enviar foto, salvar regras, criar temporada, adicionar co-organizador, aprovar conta, transferir responsabilidade e desativar/reativar.
-- [ ] Retestar excluir e restaurar depois da correção do handler.
+- [x] Retestar excluir e restaurar depois da correção do handler: passou em 08/12/2026.
 - [ ] Conferir o upload e a leitura real da foto no bucket `batalhas` com uma conta de equipe.
 - [ ] Publicar a etapa 4 no GitHub Pages somente depois do “ok” de Arthur.
 
@@ -217,6 +218,6 @@
 
 ## Próximo passo
 
-1. Arthur testar os fluxos reais da etapa 4 com a conta dele e enviar o resultado de cada tela.
-2. Corrigir o que aparecer e repetir os testes.
-3. Publicar no GitHub Pages somente com o “ok” de Arthur.
+1. Publicar a etapa 4 no GitHub Pages, autorizado por Arthur em 08/12/2026.
+2. Conferir a versão publicada no celular e no computador.
+3. Iniciar a etapa 5 (motor de pontuação e chaveamento), listando o plano antes de implementar.
