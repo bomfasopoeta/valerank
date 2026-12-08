@@ -336,6 +336,42 @@ test('desempate usa a ordem configurada e divide posição no empate', () => {
   assert.deepEqual(empatados.map((mc) => mc.posicao), [1, 1, 3]);
 });
 
+test('repescagem: o perdedor volta, vence e segue na chave', () => {
+  const lados = ['A', 'B', 'C', 'D', 'E', 'F'].map((id) => ({ id, integrantes: [id] }));
+  const resultado = calcularPontuacao({
+    lados,
+    confrontos: [
+      { fase: 'primeira', lados: ['A', 'B'], vencedor: 'A', placar: { A: 2, B: 0 }, rounds: 3 },
+      { fase: 'primeira', lados: ['C', 'D'], vencedor: 'C', placar: { C: 2, D: 1 }, rounds: 3 },
+      { fase: 'primeira', lados: ['E', 'F'], vencedor: 'E', placar: { E: 2, F: 0 }, rounds: 3 },
+      { fase: 'primeira', lados: ['B', 'D'], vencedor: 'B', placar: { B: 2, D: 0 }, rounds: 3, repescagem: true },
+      { fase: 'semifinal', lados: ['A', 'C'], vencedor: 'A', placar: { A: 2, C: 1 }, rounds: 3 },
+      { fase: 'semifinal', lados: ['E', 'B'], vencedor: 'E', placar: { E: 2, B: 1 }, rounds: 3 },
+      { fase: 'final', lados: ['A', 'E'], vencedor: 'A', placar: { A: 2, E: 0 }, rounds: 3 }
+    ],
+    regras: {
+      pontosPorFase: { primeira: 1, semifinal: 2, vice: 3, campeao: 5 },
+      pontosTwolala: 1,
+      desempate: ['pontos', 'twolalas', 'titulos', 'vices']
+    }
+  });
+
+  const ladosResultado = porLado(resultado);
+  assert.equal(ladosResultado.A.pontos, 7);
+  assert.equal(ladosResultado.A.campeao, true);
+  assert.equal(ladosResultado.E.pontos, 4);
+  assert.equal(ladosResultado.E.vice, true);
+  assert.equal(ladosResultado.C.pontos, 2);
+  assert.equal(ladosResultado.C.faseParou, 'semifinal');
+  assert.equal(ladosResultado.B.pontos, 3);
+  assert.equal(ladosResultado.B.twolalas, 1);
+  assert.equal(ladosResultado.B.faseParou, 'semifinal');
+  assert.equal(ladosResultado.D.pontos, 1);
+  assert.equal(ladosResultado.D.faseParou, 'primeira');
+  assert.equal(ladosResultado.F.pontos, 1);
+  assert.equal(ladosResultado.F.faseParou, 'primeira');
+});
+
 test('recusa dados inválidos', () => {
   assert.throws(
     () => calcularPontuacao({ lados: [{ id: 'A' }] }),

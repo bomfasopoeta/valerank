@@ -107,6 +107,7 @@ function normalizarConfrontos(confrontos, ladoPorId) {
       rounds,
       wo,
       ausente,
+      repescagem: Boolean(confronto?.repescagem),
       twolala: confronto?.twolala === true ? true : confronto?.twolala === false ? false : null
     };
   });
@@ -181,11 +182,12 @@ export function calcularPontuacao({
   const eliminados = new Set();
   for (const confronto of confrontosNormalizados) {
     for (const ladoId of confronto.lados) {
-      if (eliminados.has(ladoId)) {
+      if (eliminados.has(ladoId) && !confronto.repescagem) {
         throw new Error(`O lado ${ladoId} aparece depois de ser eliminado.`);
       }
     }
     for (const perdedor of confronto.perdedores) eliminados.add(perdedor);
+    if (confronto.repescagem) eliminados.delete(confronto.vencedor);
   }
 
   const resultadoPorLado = new Map();
