@@ -2,7 +2,7 @@
 
 ## Estado atual
 
-- **Etapa 1 — Plano:** plano atualizado com as respostas de Arthur; aguardando reativação do Supabase e aprovação. As dúvidas 21 a 25 podem ser respondidas até as etapas 5 a 7.
+- **Etapa 1 — Plano:** plano fechado com as respostas de Arthur; aguardando reativação do Supabase e aprovação para iniciar a etapa 2.
 - Etapas 2 a 9: não iniciadas.
 
 ## Feito
@@ -13,12 +13,13 @@
 - [x] `docs/PLANO-ETAPA-1.md` criado e atualizado com arquitetura, modelo de dados, telas, segurança, testes e implantação.
 - [x] Respostas de Arthur incorporadas: pontos cheios em dupla/trio/quarteto/quinteto; twolala já incluído no texto; MVP sem ponto; edição especial com "conta pontos"; pré-fase N−P; fechar temporada com rascunho bloqueado; batalhas fictícias autorizadas.
 - [x] `docs/BATALHAS-FICTICIAS.md` criado com três batalhas de demonstração e textos de teste.
+- [x] Ranking anual automático incluído na primeira versão; histórico importado não soma nele.
+- [x] Edição "somente registro" definida: aparece tudo, inclusive pré-fase; não soma pontos; título entra na galeria normalmente.
 
 ## Pendente na etapa 1
 
 - [ ] Arthur reativar o projeto Supabase (está pausado).
 - [ ] Aprovação do plano para iniciar a etapa 2.
-- [ ] Dúvidas 21 a 25 (ranking anual, edição "somente registro", MVP, WO e bônus de edição especial) podem ser respondidas até as etapas 5 a 7; se não forem, sigo as sugestões e registro no `PROGRESSO.md`.
 
 ## Decisões já tomadas (não perguntar de novo)
 
@@ -33,8 +34,11 @@
 - Twolala em texto importado já está incluído nos pontos; é informação extra e nunca soma de novo.
 - MVP é menção honrosa, sem ponto; campo opcional na edição registrada no sistema.
 - Edição especial pode contar pontos ou ser somente registro; o organizador escolhe em cada edição.
+- Edição "somente registro": aparece no histórico com pré-fase e chaveamento, não soma pontos, mas twolalas, título, vice e participação contam normalmente; o campeão entra na galeria de títulos.
+- Ranking anual automático na primeira versão: soma as temporadas registradas no sistema; histórico importado (anual, temporada e títulos) não soma nele.
 - Pré-fase: N lados, P = maior potência de 2 ≤ N, pré-fase = N − P.
 - Fechar temporada com rascunho pendente: bloquear até publicar.
+- Bônus de edição especial: para todos os MCs participantes.
 - Batalhas fictícias autorizadas para demonstração e testes.
 - Textos de teste ficam fora do repositório público ou com nomes fictícios.
 
@@ -42,5 +46,4 @@
 
 1. Arthur reativa o Supabase.
 2. Arthur dá o "ok" no plano.
-3. As dúvidas 21 a 25 podem ser respondidas agora ou até as etapas 5 a 7; se não forem, sigo as sugestões.
-4. Iniciar a etapa 2: projeto base, visual, conexão com o Supabase e publicação.
+3. Iniciar a etapa 2: projeto base, visual, conexão com o Supabase e publicação.

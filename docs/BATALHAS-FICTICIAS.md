@@ -180,7 +180,7 @@ liga da cidade : Bento
 
 **Regra de pontos:** cada integrante da dupla vencedora recebe os pontos cheios do confronto. Se a dupla vence as quartas (1), a semi (2) e a final (3), cada MC soma 6, mais twolalas.
 
-**Edição especial "Aniversário" (2026):** `conta_pontos = false`; aparece no histórico com campeão e MVP, mas não soma pontos, título, vice ou participação (decisão pendente 22).
+**Edição especial "Aniversário" (2026):** `conta_pontos = false`; aparece no histórico com campeão e MVP, não soma pontos, mas título, vice, participação e twolalas contam normalmente.
 
 **Texto de histórico de títulos (formato WhatsApp)**
 ```

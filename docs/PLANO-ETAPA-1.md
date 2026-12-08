@@ -159,6 +159,7 @@ O front-end consulta o papel em `perfis` e as permissões por batalha em `batalh
 | `#/buscar?q=` | Resultado da busca por nome ou cidade (sem acentos) |
 | `#/batalha/:slug` | Página pública, aba Ranking por padrão |
 | `#/batalha/:slug?aba=ranking&temporada=:id` | Ranking de uma temporada |
+| `#/batalha/:slug?aba=ranking&periodo=anual` | Ranking anual calculado (soma das temporadas do sistema) |
 | `#/batalha/:slug?aba=edicoes` | Lista de edições publicadas |
 | `#/batalha/:slug?aba=edicoes&edicao=:numero` | Chaveamento de uma edição |
 | `#/batalha/:slug?aba=campeoes` | Campeões e títulos históricos |
@@ -206,7 +207,7 @@ O front-end consulta o papel em `perfis` e as permissões por batalha em `batalh
 **Página pública da batalha**
 - Cabeçalho com nome, cidade, descrição, seletor de temporada e botão de compartilhar.
 - Abas: Ranking, Edições, Campeões, Histórico anual.
-- Ranking: posição, MC, pontos, twolalas; títulos, vices e participações em detalhe expansível. Ajustes aparecem como linha "Ajuste" no detalhe do MC, com valor e sem motivo.
+- Ranking: seletor com as temporadas e a opção **"Anual (calculado)"**; posição, MC, pontos, twolalas; títulos, vices e participações em detalhe expansível. Ajustes aparecem como linha "Ajuste" no detalhe do MC, com valor e sem motivo. No anual, aviso de que o histórico importado não soma.
 - Edições: cartões/lista por número e data, com campeão e link para o chaveamento.
 - Chaveamento: no computador, colunas por fase; no celular, fases empilhadas em acordeão, sem rolagem horizontal.
 - Campeões: títulos históricos por ano, com etiquetas, marca de edição especial e totais calculados; eventos sem número destacados.
@@ -296,7 +297,7 @@ Nenhuma informação depende só de cor: posição, status e alertas usam texto 
 
 **`edicoes`**
 - `id`, `batalha_id`, `temporada_id`, `numero`, `data`, `formato`, `tamanho_lado`, `lados_por_confronto` (2 ou 3), `rounds`, `pre_fase`.
-- `conta_pontos` (padrão verdadeiro): se falso, a edição é publicada como registro e não entra no cálculo de pontos.
+- `conta_pontos` (padrão verdadeiro): se falso, a edição é publicada como registro e não soma pontos; twolalas, título, vice e participação contam normalmente.
 - `especial`, `especial_nome`, `especial_efeito` (`multiplicador`, `bonus`, `tabela`), `especial_multiplicador`, `especial_bonus`, `especial_tabela`, `especial_afeta_twolala`.
 - `mvp_mc_id` (opcional): menção honrosa da edição, sem ponto.
 - `status` (`rascunho`, `publicada`), `regras_snapshot` (JSONB com regras e fases usadas), `versao` (bloqueio otimista), `publicada_em`, `publicada_por`, carimbos.
@@ -525,11 +526,11 @@ O ranking nunca lê um total gravado. Tudo é recalculado a partir desses regist
 
 Toda edição tem o interruptor **`conta_pontos`**:
 - **Conta pontos (verdadeiro):** entra no ranking normalmente ou com um dos efeitos especiais abaixo.
-- **Somente registro (falso):** é publicada e aparece no histórico de edições, mas não gera pontos. O impacto em título, vice e participação está na dúvida 22.
+- **Somente registro (falso):** a edição inteira aparece no histórico, inclusive a pré-fase e o chaveamento, mas **não soma pontos** no ranking. Twolalas, título, vice e participação continuam contando normalmente, e o campeão entra na galeria de títulos.
 
 Se `conta_pontos` for verdadeiro e a edição for especial, três efeitos possíveis:
 - **Multiplicador:** multiplica os pontos de fase da edição. Um interruptor separado decide se o multiplicador também vale para o ponto extra de twolala. A contagem de twolalas nunca é multiplicada.
-- **Bônus:** valor fixo somado uma vez por MC participante (a confirmar; ver dúvida 25).
+- **Bônus:** valor fixo somado uma vez por MC participante.
 - **Tabela própria:** a edição usa uma tabela de pontos por fase só dela; o restante das regras continua igual.
 
 Exemplo da seção 7.3 com multiplicador 2 e twolala +1:
@@ -624,7 +625,8 @@ Esses casos viram testes automatizados em `tests/pontuacao.test.js`, com os dois
 4. Somar ajustes.
 5. Ordenar e atribuir posições com empate.
 6. Devolver linhas com detalhamento por edição para o detalhe do MC.
-7. O mesmo pipeline gera o texto do "Copiar ranking" e a prévia de recálculo.
+7. Para o ranking anual, repetir o pipeline em todas as temporadas publicadas do sistema, excluindo pontos de edições com `conta_pontos=false` e ignorando qualquer dado importado.
+8. O mesmo pipeline gera o texto do "Copiar ranking" e a prévia de recálculo.
 
 ### 5.11 Casos de borda previstos
 
@@ -637,12 +639,29 @@ Esses casos viram testes automatizados em `tests/pontuacao.test.js`, com os dois
 - Ranking vazio: tela de estado vazio, sem tabela quebrada.
 - Temporada sem edição publicada: ranking vazio, mas ajustes podem aparecer (a confirmar; sugestão: sim, ajustes valem mesmo sem edição).
 
-### 5.12 Ranking anual
+### 5.12 Ranking anual automático
 
-Arthur explicou que o ranking anual, na prática, é a soma dos pontos de todas as temporadas. Isso conflita com a seção 3 do prompt, que deixa "cálculo automático de ranking anual" fora do escopo da primeira versão. A decisão está na dúvida 21:
+Arthur decidiu: **a primeira versão tem ranking anual automático**, mas o **histórico importado não soma nada** nesse ranking.
 
-- **Opção A (sugestão):** manter fora do escopo na primeira versão e só exibir o histórico anual importado. O modelo já guarda tudo por temporada, então o cálculo pode ser adicionado depois sem migração.
-- **Opção B:** implementar uma aba "Ranking anual calculado" que soma as temporadas registradas no sistema, separada do histórico importado. Nesse caso, temporadas só com ranking importado não entram na soma; a tela avisa que o anual calculado cobre apenas as temporadas registradas.
+**Definição**
+- O ranking anual calculado é a soma dos pontos das edições publicadas do sistema em todas as temporadas da batalha.
+- Edições com `conta_pontos = false` não somam pontos, mas seus twolalas, títulos, vices e participações contam normalmente.
+- Ranking anual importado, ranking de temporada importado e títulos históricos importados **não entram** no cálculo do ranking anual automático.
+- Ajustes entram normalmente, porque pertencem a uma temporada do sistema.
+- O ranking anual usa a mesma ordem de desempate do ranking de temporada: pontos, twolalas, títulos, vices e participações.
+- A tela avisa: "Ranking anual calculado a partir das temporadas registradas no sistema. O histórico importado não soma."
+- Temporadas só com ranking importado não contribuem para o anual calculado; a tela mostra um aviso quando existirem.
+
+**Onde aparece**
+- Na aba **Ranking**, o seletor de temporada ganha a opção **"Anual (calculado)"**, além das temporadas.
+- A aba **Histórico anual** continua separada, só com os rankings anuais importados.
+- O botão **Copiar ranking** funciona também no anual, com o rótulo "ANUAL".
+- O detalhe do MC mostra a soma anual e a origem por temporada/edição.
+
+**Nuance de títulos históricos**
+- A seção 10.3 do prompt manda o título histórico importado entrar no desempate **da temporada vinculada**.
+- Para o ranking anual automático, Arthur decidiu que histórico importado não soma. Portanto, o anual calculado usa apenas títulos de edições do sistema.
+- O ranking de temporada continua podendo usar títulos históricos vinculados no desempate, conforme o prompt; a tela do anual não os inclui.
 
 ## 6. Registro de edição
 
@@ -722,7 +741,8 @@ Arthur explicou que o ranking anual, na prática, é a soma dos pontos de todas 
 - Cada métrica tem lista própria, completa ou Top 3.
 - Manter ordem e posições do texto; posição derivada é marcada.
 - **Os pontos do texto são finais:** já incluem o ponto de twolala, quando houver. O sistema não soma twolala de novo. Twolalas ficam como métrica/informação separada.
-- Não somar temporadas; no máximo avisar se o anual for menor que uma temporada.
+- **O ranking anual importado não entra no ranking anual calculado.** São duas coisas separadas: o calculado soma as temporadas do sistema; o importado é histórico.
+- Não somar temporadas importadas; no máximo avisar se o anual for menor que uma temporada.
 - Reimportar pergunta, por métrica, se substitui; métricas que não vieram são preservadas.
 - Vários anos no mesmo texto: separar e confirmar cada um.
 - Lista sem rótulo de métrica: pedir confirmação, não adivinhar.
@@ -844,7 +864,8 @@ Arthur explicou que o ranking anual, na prática, é a soma dos pontos de todas 
 - **WO:** vencedor recebe/não recebe pontos; ausente recebe/não recebe colocação; nunca twolala em 5 rounds.
 - **Desempate:** pontos, twolalas, títulos, vices, participações; empate total divide posição; posições 1º, 2º, 3º, 3º, 5º.
 - **Chaveamento:** 2, 3, 8, 11 e 17 lados; contagem de pré-fase e byes; nenhum lado duplicado; todos os lados na chave.
-- **Ranking:** edição publicada entra, rascunho não entra; edição com `conta_pontos=false` não entra; ajuste soma; ranking importado não soma; título histórico só desempata na temporada vinculada; dupla/trio recebe pontos cheios por integrante.
+- **Ranking:** edição publicada entra, rascunho não entra; edição com `conta_pontos=false` não soma pontos, mas conta título, vice, participação e twolala; ajuste soma; ranking importado não soma; título histórico só desempata na temporada vinculada; dupla/trio recebe pontos cheios por integrante.
+- **Ranking anual automático:** soma as temporadas do sistema, ignora todo histórico importado, exclui pontos de edições `conta_pontos=false` e usa a mesma ordem de desempate.
 - **Importação:** pontos do texto são finais e não recebem twolala de novo; twolalas ficam como métrica separada.
 - **Edição e exclusão:** excluir remove do ranking; editar recalcula; publicar duas vezes não duplica.
 - **Parser:** casos da seção 10.7 e fixtures dos três tipos.
@@ -920,13 +941,13 @@ Nenhuma etapa é considerada pronta sem:
 
 | Etapa | O que eu faço | O que Arthur faz manualmente | Pronta quando |
 |---|---|---|---|
-| 1 | Este plano, `AGENTS.md`, `PROGRESSO.md` e dúvidas | Lê o plano e responde às dúvidas 21 a 25; textos reais podem ficar para antes da etapa 8 | Arthur aprova |
+| 1 | Este plano, `AGENTS.md`, `PROGRESSO.md` e dúvidas | Lê o plano, reativa o Supabase e aprova; textos reais podem ficar para antes da etapa 8 | Arthur aprova |
 | 2 | Estrutura base, visual, `config.js`, cliente Supabase, roteador, tela inicial vazia, `.nojekyll` | Confere a confirmação de e-mail desativada no Supabase; autoriza o envio ao GitHub | Site abre no celular dele em `/valerank/` |
 | 3 | Login, cadastro, aguardando, troca de senha, aprovação, papéis, painel do admin e testes de permissão | Cria a própria conta; executa o script do primeiro administrador; testa aprovar uma conta fictícia | Testes de permissão passam |
 | 4 | Batalha, regras, equipe, temporadas, MCs e união de duplicados | Cria uma batalha fictícia e configura tudo sozinho | Um organizador configura tudo sem ajuda |
 | 5 | Motor de pontuação, desempate, chaveamento e testes da seção 7.3 | Confere os resultados dos casos de teste | Casos da seção 7.3 passam |
 | 6 | Assistente de edição, rascunho offline, publicação idempotente, edição/exclusão e auditoria | Registra uma edição inteira pelo celular | Uma edição completa é publicada pelo celular |
-| 7 | Páginas públicas, busca sem acentos, abas, detalhe do MC e "Copiar ranking" | Vê o ranking sem login e cola o texto no WhatsApp | Ranking público correto e texto copiável |
+| 7 | Páginas públicas, busca sem acentos, abas, ranking anual calculado, detalhe do MC e "Copiar ranking" | Vê o ranking sem login e cola o texto no WhatsApp | Ranking público correto, anual calculado e texto copiável |
 | 8 | Parser dos três tipos, prévia editável, conferência, reimportação e desfazer | Envia os textos reais e confere a prévia | Textos reais importados corretamente |
 | 9 | Backup/restauração, revisão final, README e guia do organizador | Restaura um backup de teste | Arthur restaura um backup de teste |
 
@@ -938,6 +959,11 @@ Cada etapa termina com `PROGRESSO.md` atualizado, commit local e um resumo do qu
 
 | # | Resposta |
 |---|---|
+| 21 | **Ranking anual automático na primeira versão.** O histórico importado não soma nada nesse ranking. |
+| 22 | **Edição "somente registro":** aparece tudo, inclusive a pré-fase; não soma pontos no ranking, mas o título entra na galeria normalmente. Twolalas, vice e participação contam. |
+| 23 | **MVP:** guardar como campo opcional da edição, sem ponto. |
+| 24 | **WO:** confirmada a semântica: vencedor só no acumulado, ausente só na colocação, twolala independente. |
+| 25 | **Bônus de edição especial:** para todos os MCs participantes. |
 | 5 | Dupla, trio, quarteto e quinteto: pontos cheios para cada integrante. Exemplo: lado ganha 8, cada MC recebe 8. Sem divisão. |
 | 9 | Fechar temporada com rascunho pendente: bloquear até publicar. |
 | MVP | É menção honrosa, sem ponto. Vou guardar como campo opcional da edição registrada no sistema; a importação de MVP das edições especiais antigas fica para depois. |
@@ -948,19 +974,7 @@ Cada etapa termina com `PROGRESSO.md` atualizado, commit local e um resumo do qu
 | Supabase | Confirmação de e-mail desativada; projeto **pausado** (precisa reativar antes da etapa 2). |
 | GitHub | Repositório existe e está pronto. |
 
-### 13.2 Podem ser respondidas até as etapas 5 a 7
-
-Nenhuma delas bloqueia a etapa 2. Se Arthur não responder, sigo a sugestão e registro a decisão no `PROGRESSO.md`.
-
-| # | Dúvida | Sugestão | Precisa até |
-|---|---|---|---|
-| 21 | **Ranking anual automático:** a primeira versão calcula a soma das temporadas ou mantém fora do escopo? | Manter fora do escopo na primeira versão e exibir só o histórico anual importado. O modelo já permite adicionar o cálculo depois sem migração. Se você quiser, faço a opção B: aba "Ranking anual calculado" separada do importado. | Etapa 7 |
-| 22 | **Edição "somente registro":** título, vice e participação contam no ranking? | Não contam no cálculo; a edição aparece no histórico com campeão e MVP, mas sem pontos, título, vice ou participação. Se você quiser que o título conte, eu separo os interruptores. | Etapa 5 |
-| 23 | **MVP:** guardar na edição do sistema? | Sim, campo opcional, sem ponto, exibido na página da edição. | Etapa 6 |
-| 24 | **WO:** confirmar a semântica. | No acumulado, o interruptor do vencedor controla os pontos da vitória; na colocação, o vencedor recebe pela fase em que parou. O ausente só recebe colocação se o outro interruptor permitir. Twolala de WO é independente. | Etapa 5 |
-| 25 | **Bônus de edição especial** (quando ela conta pontos): bônus para todos os participantes ou só para o campeão? | Valor fixo para cada MC participante. | Etapa 5 |
-
-### 13.3 Seguem a sugestão, salvo se Arthur discordar
+### 13.2 Dúvidas restantes (seguem a sugestão, salvo se Arthur discordar)
 
 | # | Dúvida | Sugestão |
 |---|---|---|
@@ -992,13 +1006,11 @@ Nenhuma delas bloqueia a etapa 2. Se Arthur não responder, sigo a sugestão e r
 
 1. Arthur reativa o projeto no painel do Supabase.
 2. Arthur dá o "ok" no plano.
-3. As dúvidas 21 a 25 podem ser respondidas agora ou até as etapas 5 a 7; se não forem, sigo as sugestões e registro no `PROGRESSO.md`.
-4. Eu inicio a etapa 2: estrutura base, visual, conexão com o Supabase e primeira publicação, sem enviar ao GitHub antes do "ok".
+3. Eu inicio a etapa 2: estrutura base, visual, conexão com o Supabase e primeira publicação, sem enviar ao GitHub antes do "ok".
 
 ## 16. O que não será feito na primeira versão
 
 - Painel do MC.
-- Cálculo automático de ranking anual (depende da dúvida 21; sugestão: fora da primeira versão).
 - Ranking unificado entre batalhas.
 - Pagamentos, anúncios e logo.
 - Login social, SMTP e recuperação de senha por e-mail.
