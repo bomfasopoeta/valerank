@@ -94,6 +94,7 @@
 - Em 08/12/2026 foram testados no banco real: login de organizador caindo em `#/painel` com selo Organizador; troca de senha pela tela com toast “Senha alterada” (a senha antiga passou a ser recusada); logoff; RLS (organizador vê só o próprio perfil); RPCs de admin recusadas para não-admin com `42501`; `PATCH`, `INSERT` e `DELETE` em `perfis` negados para `authenticated`; `auditoria` ilegível pelo site; e o trigger de cadastro criando sozinho o perfil `pendente` da segunda conta fictícia “Teste Fluxo”.
 - O painel executou revogar, liberar, recusar e liberar de novo com os diálogos de confirmação; a auditoria registrou as 5 ações na ordem certa (aprovar, revogar, aprovar, recusar, aprovar), cada uma com o papel resultante.
 - `99_senha_provisoria.sql` testado na conta “Teste Fluxo”: o login com a senha provisória passou e a senha anterior foi recusada; o perfil continuou `organizador`.
+- Limpeza feita em 08/12/2026: as duas contas fictícias foram apagadas no painel e a auditoria de teste foi removida. Restaram 1 conta, 1 perfil (admin) e 0 linhas de auditoria; os logins das contas de teste passaram a ser recusados.
 
 ## Pendente
 
@@ -101,8 +102,8 @@
 - [x] Arthur testar **Recusar** e **Liberar** na conta “Teste Fluxo”.
 - [x] Conferir a auditoria das ações do painel.
 - [x] Testar a senha provisória (`99_senha_provisoria.sql`).
-- [ ] Apagar as contas fictícias e limpar a auditoria de teste (aguardando confirmação do Arthur).
-- [ ] Publicar a etapa 3 só depois do "ok" de Arthur.
+- [x] Apagar as contas fictícias e limpar a auditoria de teste.
+- [ ] Publicar a etapa 3 no GitHub Pages (ok de Arthur recebido em 08/12/2026).
 
 ## Decisões já tomadas (não perguntar de novo)
 
