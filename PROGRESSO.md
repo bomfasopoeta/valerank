@@ -36,6 +36,8 @@
 - [x] Faixa de recursos: virou grade de 4 colunas no desktop e 2×2 no celular; acabou o 3+1 desequilibrado.
 - [x] Margem/rolagem lateral: o brilho decorativo do hero ultrapassava a tela (31px no celular e 13px no desktop); agora fica preso ao bloco e o `body` usa `overflow-x: clip`.
 - [x] Testado em 360px, 768px e 1296px: sem rolagem horizontal, faixa equilibrada, letras inteiras e toasts alinhados.
+- [x] Sobreposição do "g" de "ranking" com o "b" de "batalha": entrelinha do título aumentada para 1.04.
+- [x] Animação flutuante leve no título (sobe 6px em 6s), desligada para quem usa "reduzir movimento".
 
 ## Verificações feitas na etapa 2
 

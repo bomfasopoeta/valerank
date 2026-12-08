@@ -49,8 +49,19 @@
   font-size: clamp(2.7rem, 6.4vw, 5.4rem);
   font-weight: 950;
   letter-spacing: -0.06em;
-  line-height: 0.92;
+  line-height: 1.04;
   text-wrap: balance;
+  animation: flutuar 6s ease-in-out infinite;
+}
+
+@keyframes flutuar {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
 }
 
 .hero__titulo .gradiente {
@@ -442,5 +453,11 @@
 
   .tabela--previa .oculto-360 {
     display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero__titulo {
+    animation: none;
   }
 }
