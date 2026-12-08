@@ -90,17 +90,16 @@
 - Arthur rodou o 03: o select final mostrou as três funções com `authenticated_pode_executar = true`, e o 99 promoveu a conta dele a `admin`. O cabeçalho e o painel passaram a abrir como Admin.
 - Sintoma novo em 08/12/2026: no painel, só a própria conta aparece em Usuários e a conta fictícia não aparece em Pendentes. A API, com a conta fictícia, confirma que o perfil dela existe como `pendente` e que as RPCs rejeitam não-admin com `42501`. O comportamento é compatível com a política `perfis_admin_le_todos` não estar valendo: o admin recebe só a própria linha.
 - Criei `sql/04_garantir_perfis.sql`: recria `private.eh_admin()` e as duas políticas de leitura, roda o backfill e confere (tentando criar) o trigger de cadastro, com um select final mostrando políticas, `security definer`, trigger e contagens por papel. É idempotente.
-- Ainda não testado: cadastro real, login, aprovação, troca de senha e painel do admin.
+- O Arthur rodou o 04: o resumo mostrou as duas políticas, `eh_admin` como `security definer` e dono `postgres`, trigger ativo, 1 admin, 1 pendente. Depois disso, a conta de teste apareceu em Pendentes e foi aprovada pelo painel, virando organizadora.
+- Em 08/12/2026 foram testados no banco real: login de organizador caindo em `#/painel` com selo Organizador; troca de senha pela tela com toast “Senha alterada” (a senha antiga passou a ser recusada); logoff; RLS (organizador vê só o próprio perfil); RPCs de admin recusadas para não-admin com `42501`; `PATCH`, `INSERT` e `DELETE` em `perfis` negados para `authenticated`; `auditoria` ilegível pelo site; e o trigger de cadastro criando sozinho o perfil `pendente` da segunda conta fictícia “Teste Fluxo”.
 
 ## Pendente
 
-- [ ] Arthur rodar o `sql/04_garantir_perfis.sql` inteiro e conferir o select final.
-- [ ] Recarregar o painel e confirmar a conta fictícia em Pendentes.
-- [ ] Testar aprovar/recusar/revogar/liberar com a conta fictícia.
-- [ ] Testar no navegador: cadastro → pendente → aprovação → login de organizador.
-- [ ] Testar troca de senha e senha provisória.
-- [ ] Rodar os testes de permissão com contas fictícias (tentar acessar o banco direto, sem interface).
-- [ ] Apagar a conta fictícia `diagnostico.1796698252472@example.com` criada no diagnóstico (ou usá-la para testar a aprovação).
+- [ ] Arthur testar **Revogar** e **Liberar** na conta “Teste Diagnostico” (agora organizadora).
+- [ ] Arthur testar **Recusar** e **Liberar** na conta “Teste Fluxo” (pendente).
+- [ ] Conferir a auditoria das ações do painel no SQL Editor.
+- [ ] Testar a senha provisória (`99_senha_provisoria.sql`) em uma conta fictícia.
+- [ ] Apagar as contas fictícias e limpar a auditoria de teste.
 - [ ] Publicar a etapa 3 só depois do "ok" de Arthur.
 
 ## Decisões já tomadas (não perguntar de novo)

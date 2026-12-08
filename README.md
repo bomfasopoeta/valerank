@@ -73,7 +73,7 @@ O papel fica em `public.perfis.papel`, nunca em `user_metadata`. Ninguém altera
 
 ### Primeiro administrador
 
-1. Rode `sql/01_utilidades.sql`, `sql/02_perfis_papeis.sql` e `sql/03_funcoes_admin.sql` na ordem.
+1. Rode `sql/01_utilidades.sql`, `sql/02_perfis_papeis.sql`, `sql/03_funcoes_admin.sql` e `sql/04_garantir_perfis.sql` na ordem.
 2. Crie sua conta pelo site em `#/cadastro`. O trigger do script 02 gera o perfil.
 3. Abra `sql/99_admin_inicial.sql`, troque o e-mail de exemplo pelo seu e rode no SQL Editor.
 4. Saia e entre de novo. O cabeçalho passa a mostrar **Admin**.
