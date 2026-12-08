@@ -58,15 +58,23 @@ declare
   v_nome text;
   v_batalha text;
 begin
-  v_nome := nullif(btrim(new.raw_user_meta_data ->> 'nome'), '');
+  v_nome := nullif(btrim(coalesce(new.raw_user_meta_data ->> 'nome', '')), '');
   v_batalha := nullif(btrim(new.raw_user_meta_data ->> 'batalha_pretendida'), '');
 
   if v_nome is null or char_length(v_nome) < 2 then
-    v_nome := split_part(new.email, '@', 1);
+    v_nome := nullif(split_part(coalesce(new.email, ''), '@', 1), '');
+  end if;
+
+  if v_nome is null or char_length(v_nome) < 2 then
+    v_nome := 'Conta';
   end if;
 
   if char_length(v_nome) > 80 then
     v_nome := left(v_nome, 80);
+  end if;
+
+  if v_batalha is not null and char_length(v_batalha) < 2 then
+    v_batalha := null;
   end if;
 
   if v_batalha is not null and char_length(v_batalha) > 80 then
@@ -101,7 +109,11 @@ select
     80
   ),
   u.email,
-  left(nullif(btrim(u.raw_user_meta_data ->> 'batalha_pretendida'), ''), 80)
+  case
+    when char_length(btrim(coalesce(u.raw_user_meta_data ->> 'batalha_pretendida', ''))) >= 2
+      then left(btrim(u.raw_user_meta_data ->> 'batalha_pretendida'), 80)
+    else null
+  end
 from auth.users u
 where u.email is not null
 on conflict (id) do nothing;
