@@ -5,7 +5,8 @@
 - **Etapa 2 — Base do front-end, visual e conexão com o Supabase:** concluída e publicada em 07/12/2026 em `https://bomfasopoeta.github.io/valerank/`.
 - **Etapa 3 — Login, liberação, permissões e painel do administrador:** concluída, testada no banco real e publicada em 08/12/2026 na mesma URL. Scripts SQL rodados; contas fictícias removidas; site publicado validado por Arthur.
 - **Etapa 4 — Batalhas, foto, regras, temporadas e equipe:** concluída, testada no banco real e publicada em 08/12/2026 na mesma URL. Os scripts `sql/05_batalhas_equipe.sql` e `sql/06_regras_temporadas.sql` foram executados e conferidos no Supabase. Todas as telas e fluxos foram testados por Arthur, incluindo excluir e restaurar. Modo de pontuação: **somente colocação final**.
-- Etapas 5 a 9: não iniciadas.
+- **Etapa 5 — Motor de pontuação e chaveamento:** implementada e testada localmente em 08/12/2026; falta publicar. O motor é puro, sem tela, e cobre o caso da seção 7.3.
+- Etapas 6 a 9: não iniciadas.
 
 ## Feito
 
@@ -170,7 +171,24 @@
 - Push para `main` de `c38091f` até `a8f9fd2`; o GitHub Pages passou a servir a etapa 4 em `https://bomfasopoeta.github.io/valerank/`.
 - Conferido no site publicado: a página inicial carrega sem erros no console e sem rolagem horizontal; `js/telas/batalha.js` publicado contém a correção do botão antes do diálogo.
 - Foto real da batalha de teste: leitura pública respondeu `200`, `image/png`, com 28 KB.
-- Ainda falta apenas Arthur conferir a versão publicada no celular.
+- Arthur conferiu a versão publicada no celular em 08/12/2026 e autorizou prosseguir.
+
+### Etapa 5 — Motor de pontuação e chaveamento (implementada em 08/12/2026)
+
+- [x] `js/core/chaveamento.js`: gera a pré-fase e a chave principal para qualquer quantidade de lados a partir de 2, com P = maior potência de 2 menor ou igual a N, pré-fase N − P, classificados diretos 2P − N, fases `primeira`/`segunda`/`semifinal`/`final` e referências de vencedor com `proximoId`.
+- [x] `js/core/pontuacao.js`: modo único **colocação final**; pré-fase vale 0; twolala automático só em confronto de 2 lados, 3 rounds e placar 2x0; twolala manual em confronto de 3 lados; WO com ausente e WO como twolala; 5 rounds nunca tem twolala; ausente só pontua se a edição permitir; final de 3 lados dá vice aos dois perdedores; dupla/trio recebem pontos cheios; edição especial com multiplicador (e multiplicador do twolala) e bônus; edição somente registro mantém twolalas, títulos, vices e participações sem somar pontos.
+- [x] `js/core/ranking.js`: ordena pelos critérios configurados e divide a posição no empate (1º, 2º, 3º, 3º, 5º).
+- [x] Testes: 96 no total, incluindo o caso da seção 7.3 (A 7, E 5, C/H 2, B/D/F 1, G 0; posições 1º, 2º, 3º, 3º, 5º, 5º, 5º, 8º), 2x0 em 5 rounds, dobro 12/14, pré-fase, WO, 3 lados, dupla/trio e chaveamentos de 2, 3, 8, 11, 17 e 20 lados.
+- [x] Decisão registrada: o modo acumulado foi descartado na etapa 4 e não foi implementado.
+- [ ] Integrar o motor ao registro de edição (etapa 6).
+- [ ] Publicar no GitHub Pages depois do “ok” de Arthur.
+
+### Verificações locais da etapa 5 (08/12/2026)
+
+- `node --test`: 96 testes passando (74 anteriores + 22 novos de chaveamento, pontuação e desempate).
+- Chaveamento: 2 lados (final direta), 3 lados (1 pré-fase + 1 direto), 8 lados (quartas/semi/final), 11 lados (3 pré-fase + 5 diretos), 17 lados (1 pré-fase + 15 diretos) e 20 lados (4 pré-fase + 12 diretos); todos os lados aparecem exatamente uma vez.
+- Pontuação: caso 7.3 com twolalas e WO; 2x0 em 5 rounds não é twolala; edição em dobro 12/14; pré-fase sem pontos; ausente em WO; WO como twolala; final de 3 lados; dupla/trio; edição somente registro; bônus; fase `segunda` da chave de 16.
+- Desempate: ordem configurada, empate dividindo posição e próxima posição pulando (1º, 1º, 3º).
 
 ## Pendente
 
@@ -184,6 +202,8 @@
 - [x] Retestar excluir e restaurar depois da correção do handler: passou em 08/12/2026.
 - [x] Conferir o upload e a leitura real da foto no bucket `batalhas` com uma conta de equipe: foto pública respondeu `200` com `image/png`.
 - [x] Publicar a etapa 4 no GitHub Pages em 08/12/2026, depois do “ok” de Arthur.
+- [ ] Publicar a etapa 5 depois do “ok” de Arthur (o motor não muda nenhuma tela).
+- [ ] Integrar o motor ao registro de edição na etapa 6.
 
 ## Decisões já tomadas (não perguntar de novo)
 
@@ -222,8 +242,14 @@
 - Transferir a responsabilidade mantém o antigo responsável como co-organizador.
 - Revogar organizador bloqueia se ele responde por batalha não excluída e remove os vínculos de co-organização.
 - Aba Batalhas do admin: transferir responsabilidade, desativar/reativar e restaurar.
+- Motor da etapa 5: só **colocação final**; o modo acumulado foi descartado.
+- Motor da etapa 5: fases de confronto `primeira`, `segunda`, `semifinal` e `final`; a final mapeia o vencedor para `campeao` e os perdedores para `vice`.
+- Motor da etapa 5: pré-fase sem pontos; twolalas da pré-fase só contam se a regra da batalha permitir.
+- Motor da etapa 5: confronto de 3 lados só tem twolala manual; na final, os dois perdedores são vices.
+- Motor da etapa 5: quando há WO, a edição precisa dizer se o ausente pontua; WO como twolala é opção da edição e nunca vale em 5 rounds.
+- Motor da etapa 5: usa ids de lados e ids/nomes de integrantes; não cria entidade MC.
 
 ## Próximo passo
 
-1. Arthur conferir a etapa 4 publicada no celular e no computador.
-2. Iniciar a etapa 5 (motor de pontuação e chaveamento), listando o plano antes de implementar.
+1. Arthur confirmar os resultados da etapa 5 e autorizar a publicação.
+2. Publicar a etapa 5 e iniciar a etapa 6 (registro de edição), que usará o motor; listar o plano da etapa 6 antes de implementar.
