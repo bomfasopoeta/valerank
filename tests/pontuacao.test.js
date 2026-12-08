@@ -372,6 +372,36 @@ test('repescagem: o perdedor volta, vence e segue na chave', () => {
   assert.equal(ladosResultado.F.faseParou, 'primeira');
 });
 
+test('repescado que vence a repescagem e o título pontua como campeão', () => {
+  const lados = ['A', 'B', 'C', 'D', 'E', 'F'].map((id) => ({ id, integrantes: [id] }));
+  const resultado = calcularPontuacao({
+    lados,
+    confrontos: [
+      { fase: 'primeira', lados: ['A', 'B'], vencedor: 'A', placar: { A: 2, B: 1 }, rounds: 3 },
+      { fase: 'primeira', lados: ['C', 'D'], vencedor: 'C', placar: { C: 2, D: 1 }, rounds: 3 },
+      { fase: 'primeira', lados: ['E', 'F'], vencedor: 'E', placar: { E: 2, F: 1 }, rounds: 3 },
+      { fase: 'primeira', lados: ['B', 'D'], vencedor: 'B', placar: { B: 2, D: 1 }, rounds: 3, repescagem: true },
+      { fase: 'semifinal', lados: ['A', 'C'], vencedor: 'C', placar: { C: 2, A: 1 }, rounds: 3 },
+      { fase: 'semifinal', lados: ['E', 'B'], vencedor: 'B', placar: { B: 2, E: 1 }, rounds: 3 },
+      { fase: 'final', lados: ['C', 'B'], vencedor: 'B', placar: { B: 2, C: 1 }, rounds: 3 }
+    ],
+    regras: {
+      pontosPorFase: { primeira: 1, semifinal: 2, vice: 3, campeao: 5 },
+      pontosTwolala: 1,
+      desempate: ['pontos', 'titulos']
+    }
+  });
+
+  const ladosResultado = porLado(resultado);
+  assert.equal(ladosResultado.B.pontos, 5);
+  assert.equal(ladosResultado.B.campeao, true);
+  assert.equal(ladosResultado.B.faseParou, 'campeao');
+  assert.equal(ladosResultado.B.twolalas, 0);
+  assert.equal(ladosResultado.C.pontos, 3);
+  assert.equal(ladosResultado.C.vice, true);
+  assert.equal(resultado.campeaoId, 'B');
+});
+
 test('recusa dados inválidos', () => {
   assert.throws(
     () => calcularPontuacao({ lados: [{ id: 'A' }] }),

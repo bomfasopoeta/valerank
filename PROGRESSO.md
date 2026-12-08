@@ -178,17 +178,17 @@
 - [x] `js/core/chaveamento.js`: chave principal explícita de **8 ou 16 lados**; o organizador escolhe o formato **direta**, **pré-fase** ou **repescagem**. Na pré-fase, com N lados e chave M: confrontos de pré-fase = N − M e classificados diretos = 2M − N; a chave de 8 aceita até 16 lados e a de 16 até 26. Na repescagem, N < M: confrontos originais = floor(N/2), vagas abertas = M − N, preenchidas depois com quem perdeu; o mínimo é 6 lados na chave de 8 e 11 na de 16. Chaves de 2 e 4 não existem. `ordem` decide quem entra na pré-fase/repescagem e `embaralhar: false` preserva a ordem; as fases são `primeira`/`segunda`/`semifinal`/`final` e as referências de vencedor usam `proximoId`.
 - [x] `js/core/pontuacao.js`: modo único **colocação final**; pré-fase vale 0; twolala automático só em confronto de 2 lados, 3 rounds e placar 2x0; twolala manual em confronto de 3 lados; WO com ausente e WO como twolala; 5 rounds nunca tem twolala; ausente só pontua se a edição permitir; final de 3 lados dá vice aos dois perdedores; dupla/trio recebem pontos cheios; edição especial com multiplicador (e multiplicador do twolala) e bônus; edição somente registro mantém twolalas, títulos, vices e participações sem somar pontos.
 - [x] `js/core/ranking.js`: ordena pelos critérios configurados e divide a posição no empate (1º, 2º, 3º, 3º, 5º).
-- [x] Testes: 107 no total, incluindo o caso da seção 7.3 (A 7, E 5, C/H 2, B/D/F 1, G 0; posições 1º, 2º, 3º, 3º, 5º, 5º, 5º, 8º), 2x0 em 5 rounds, dobro 12/14, pré-fase, WO, 3 lados, dupla/trio, repescagem com perdedor voltando e chaveamentos de 8 direta, 16 direta, 13→8 (5+3), 12→8 (4+4), 15→8 (7+1), 16→8 (8+0), 17→16 (1+15), 26→16 (10+6), repescagem 6→8, 7→8, 11→16 e 13→16.
+- [x] Testes: 108 no total, incluindo o caso da seção 7.3 (A 7, E 5, C/H 2, B/D/F 1, G 0; posições 1º, 2º, 3º, 3º, 5º, 5º, 5º, 8º), 2x0 em 5 rounds, dobro 12/14, pré-fase, WO, 3 lados, dupla/trio, repescagem com perdedor voltando (inclusive campeão) e chaveamentos de 8 direta, 16 direta, 13→8 (5+3), 12→8 (4+4), 15→8 (7+1), 16→8 (8+0), 17→16 (1+15), 26→16 (10+6), repescagem 6→8, 7→8, 11→16 e 13→16.
 - [x] Decisão registrada: o modo acumulado foi descartado na etapa 4 e não foi implementado.
 - [ ] Integrar o motor ao registro de edição (etapa 6).
 - [ ] Publicar no GitHub Pages depois do “ok” de Arthur.
 
 ### Verificações locais da etapa 5 (08/12/2026)
 
-- `node --test`: 107 testes passando (74 anteriores + 33 novos de chaveamento, pontuação e desempate).
+- `node --test`: 108 testes passando (74 anteriores + 34 novos de chaveamento, pontuação e desempate).
 - Chaveamento: 8 direta, 16 direta, 13→8 (5+3), 12→8 (4+4), 15→8 (7+1), 16→8 (8+0), 17→16 (1+15), 26→16 (10+6), repescagem 6→8 (3 jogos + 2 vagas), 7→8 (3 jogos + 1 espera + 1 vaga), 11→16 (5 jogos + 1 espera + 5 vagas) e 13→16 (6 jogos + 1 espera + 3 vagas); os vencedores da pré-fase apontam para o jogo certo da chave principal.
 - Chaveamento recusa 2, 4 e 32 lados, formato desconhecido, quantidade incompatível, 5 lados na repescagem de 8, 10 na repescagem de 16, 17 na pré-fase de 8, 27 na pré-fase de 16, lados repetidos e ordem incompleta; `preencherRepescagem` fecha as vagas e respeita a lista de permitidos.
-- Pontuação: caso 7.3 com twolalas e WO; 2x0 em 5 rounds não é twolala; edição em dobro 12/14; pré-fase sem pontos; ausente em WO; WO como twolala; final de 3 lados; dupla/trio; edição somente registro; bônus; fase `segunda` da chave de 16.
+- Pontuação: caso 7.3 com twolalas e WO; 2x0 em 5 rounds não é twolala; edição em dobro 12/14; pré-fase sem pontos; ausente em WO; WO como twolala; final de 3 lados; dupla/trio; edição somente registro; bônus; fase `segunda` da chave de 16; repescado que perde a repescagem fica na primeira fase e repescado que vence segue pontuando até onde parar, inclusive campeão.
 - Desempate: ordem configurada, empate dividindo posição e próxima posição pulando (1º, 1º, 3º).
 
 ## Pendente
