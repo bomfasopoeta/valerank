@@ -5,7 +5,7 @@
 - **Etapa 2 — Base do front-end, visual e conexão com o Supabase:** concluída e publicada em 07/12/2026 em `https://bomfasopoeta.github.io/valerank/`.
 - **Etapa 3 — Login, liberação, permissões e painel do administrador:** concluída, testada no banco real e publicada em 08/12/2026 na mesma URL. Scripts SQL rodados; contas fictícias removidas; site publicado validado por Arthur.
 - **Etapa 4 — Batalhas, foto, regras, temporadas e equipe:** concluída, testada no banco real e publicada em 08/12/2026 na mesma URL. Os scripts `sql/05_batalhas_equipe.sql` e `sql/06_regras_temporadas.sql` foram executados e conferidos no Supabase. Todas as telas e fluxos foram testados por Arthur, incluindo excluir e restaurar. Modo de pontuação: **somente colocação final**.
-- **Etapa 5 — Motor de pontuação e chaveamento:** implementada e testada localmente em 08/12/2026; falta publicar. O motor é puro, sem tela, e cobre o caso da seção 7.3.
+- **Etapa 5 — Motor de pontuação e chaveamento:** implementada e testada localmente em 08/12/2026; falta publicar. O motor é puro, sem tela, usa chave explícita de 8 ou 16 com formato direta/pré-fase/repescagem e cobre o caso da seção 7.3.
 - Etapas 6 a 9: não iniciadas.
 
 ## Feito
@@ -175,18 +175,19 @@
 
 ### Etapa 5 — Motor de pontuação e chaveamento (implementada em 08/12/2026)
 
-- [x] `js/core/chaveamento.js`: gera a pré-fase e a chave principal para qualquer quantidade de lados a partir de 2, com P = maior potência de 2 menor ou igual a N, pré-fase N − P, classificados diretos 2P − N, fases `primeira`/`segunda`/`semifinal`/`final` e referências de vencedor com `proximoId`.
+- [x] `js/core/chaveamento.js`: chave principal explícita de **8 ou 16 lados**; o organizador escolhe o formato **direta**, **pré-fase** ou **repescagem**. Na pré-fase, com N lados e chave M: confrontos de pré-fase = N − M e classificados diretos = 2M − N. Chaves de 2 e 4 não existem. `ordem` permite escolher quem entra na pré-fase e `embaralhar: false` preserva a ordem; as fases são `primeira`/`segunda`/`semifinal`/`final` e as referências de vencedor usam `proximoId`.
 - [x] `js/core/pontuacao.js`: modo único **colocação final**; pré-fase vale 0; twolala automático só em confronto de 2 lados, 3 rounds e placar 2x0; twolala manual em confronto de 3 lados; WO com ausente e WO como twolala; 5 rounds nunca tem twolala; ausente só pontua se a edição permitir; final de 3 lados dá vice aos dois perdedores; dupla/trio recebem pontos cheios; edição especial com multiplicador (e multiplicador do twolala) e bônus; edição somente registro mantém twolalas, títulos, vices e participações sem somar pontos.
 - [x] `js/core/ranking.js`: ordena pelos critérios configurados e divide a posição no empate (1º, 2º, 3º, 3º, 5º).
-- [x] Testes: 96 no total, incluindo o caso da seção 7.3 (A 7, E 5, C/H 2, B/D/F 1, G 0; posições 1º, 2º, 3º, 3º, 5º, 5º, 5º, 8º), 2x0 em 5 rounds, dobro 12/14, pré-fase, WO, 3 lados, dupla/trio e chaveamentos de 2, 3, 8, 11, 17 e 20 lados.
+- [x] Testes: 99 no total, incluindo o caso da seção 7.3 (A 7, E 5, C/H 2, B/D/F 1, G 0; posições 1º, 2º, 3º, 3º, 5º, 5º, 5º, 8º), 2x0 em 5 rounds, dobro 12/14, pré-fase, WO, 3 lados, dupla/trio e chaveamentos de 8 direta, 16 direta, 13→8 (5 pré-fases + 3 diretos), 12→8 (4+4), 15→8 (7+1), 17→16 (1+15) e repescagem de 8 e 16.
 - [x] Decisão registrada: o modo acumulado foi descartado na etapa 4 e não foi implementado.
 - [ ] Integrar o motor ao registro de edição (etapa 6).
 - [ ] Publicar no GitHub Pages depois do “ok” de Arthur.
 
 ### Verificações locais da etapa 5 (08/12/2026)
 
-- `node --test`: 96 testes passando (74 anteriores + 22 novos de chaveamento, pontuação e desempate).
-- Chaveamento: 2 lados (final direta), 3 lados (1 pré-fase + 1 direto), 8 lados (quartas/semi/final), 11 lados (3 pré-fase + 5 diretos), 17 lados (1 pré-fase + 15 diretos) e 20 lados (4 pré-fase + 12 diretos); todos os lados aparecem exatamente uma vez.
+- `node --test`: 99 testes passando (74 anteriores + 25 novos de chaveamento, pontuação e desempate).
+- Chaveamento: 8 direta (quartas/semi/final), 16 direta (primeira/segunda/semi/final), 13→8 (5 pré-fases + 3 diretos), 12→8 (4+4), 15→8 (7+1), 17→16 (1+15), repescagem de 8 e de 16; todos os lados aparecem exatamente uma vez e os vencedores da pré-fase apontam para o jogo certo da chave principal.
+- Chaveamento recusa 2, 4 e 32 lados, formato desconhecido, quantidade incompatível com o formato, lados repetidos e ordem incompleta; a ordem informada decide quem entra na pré-fase.
 - Pontuação: caso 7.3 com twolalas e WO; 2x0 em 5 rounds não é twolala; edição em dobro 12/14; pré-fase sem pontos; ausente em WO; WO como twolala; final de 3 lados; dupla/trio; edição somente registro; bônus; fase `segunda` da chave de 16.
 - Desempate: ordem configurada, empate dividindo posição e próxima posição pulando (1º, 1º, 3º).
 
@@ -204,7 +205,7 @@
 - [x] Publicar a etapa 4 no GitHub Pages em 08/12/2026, depois do “ok” de Arthur.
 - [ ] Publicar a etapa 5 depois do “ok” de Arthur (o motor não muda nenhuma tela).
 - [ ] Integrar o motor ao registro de edição na etapa 6.
-- [ ] Etapa 6: decidir como pontuar edições com menos de 8 lados; o motor gera 2, 3 e 4 lados, mas as regras da batalha só têm valores para 8 e 16.
+- [ ] Etapa 6: definir o fluxo da repescagem (como selecionar os repescados e registrar os confrontos) e o que fazer se a edição tiver menos de 8 lados, já que não existe chave de 2 ou 4.
 
 ## Decisões já tomadas (não perguntar de novo)
 
@@ -226,7 +227,9 @@
 - Edição especial pode contar pontos ou ser somente registro; o organizador escolhe em cada edição.
 - Edição "somente registro": aparece no histórico com pré-fase e chaveamento, não soma pontos, mas twolalas, título, vice e participação contam normalmente; o campeão entra na galeria de títulos.
 - Ranking anual automático na primeira versão: soma as temporadas registradas no sistema; histórico importado (anual, temporada e títulos) não soma nele.
-- Pré-fase: N lados, P = maior potência de 2 ≤ N, pré-fase = N − P.
+- Chave principal: sempre 8 ou 16 lados; o organizador escolhe **direta**, **pré-fase** ou **repescagem**. Chaves de 2 e 4 não existem.
+- Pré-fase: com N lados e chave M (8 ou 16), N fica entre M+1 e 2M; confrontos de pré-fase = N − M e classificados diretos = 2M − N. A pré-fase não pontua.
+- Repescagem: a chave principal tem exatamente 8/16 lados e já inclui os repescados; o motor não cria vagas extras. A etapa 6 define como selecionar os repescados e registrar os confrontos.
 - Fechar temporada com rascunho pendente: bloquear até publicar.
 - Bônus de edição especial: para todos os MCs participantes.
 - Batalhas fictícias autorizadas para demonstração e testes.
@@ -249,8 +252,9 @@
 - Motor da etapa 5: confronto de 3 lados só tem twolala manual; na final, os dois perdedores são vices.
 - Motor da etapa 5: quando há WO, a edição precisa dizer se o ausente pontua; WO como twolala é opção da edição e nunca vale em 5 rounds.
 - Motor da etapa 5: usa ids de lados e ids/nomes de integrantes; não cria entidade MC.
+- Motor da etapa 5: a chave é explícita (8/16) e o formato é escolhido pelo organizador; o motor não calcula mais a chave pela quantidade de lados.
 
 ## Próximo passo
 
-1. Arthur confirmar os resultados da etapa 5 e autorizar a publicação.
-2. Publicar a etapa 5 e iniciar a etapa 6 (registro de edição), que usará o motor; listar o plano da etapa 6 antes de implementar.
+1. Arthur confirmar a nova regra de chaveamento e autorizar a publicação da etapa 5.
+2. Publicar a etapa 5 e iniciar a etapa 6 (registro de edição), listando o plano antes de implementar.
