@@ -4,7 +4,7 @@
 
 - **Etapa 2 — Base do front-end, visual e conexão com o Supabase:** concluída e publicada em 07/12/2026 em `https://bomfasopoeta.github.io/valerank/`.
 - **Etapa 3 — Login, liberação, permissões e painel do administrador:** concluída, testada no banco real e publicada em 08/12/2026 na mesma URL. Scripts SQL rodados; contas fictícias removidas; site publicado validado por Arthur.
-- **Etapa 4 — Batalhas, foto, regras, temporadas e equipe:** em andamento. Os scripts `sql/05_batalhas_equipe.sql` e `sql/06_regras_temporadas.sql` estão escritos e aguardam execução no Supabase; as telas ainda não foram feitas. Modo de pontuação decidido: **somente colocação final**.
+- **Etapa 4 — Batalhas, foto, regras, temporadas e equipe:** em andamento. O `sql/05_batalhas_equipe.sql` já foi executado e conferido no Supabase; o `sql/06_regras_temporadas.sql` aguarda execução. As telas ainda não foram feitas. Modo de pontuação decidido: **somente colocação final**.
 - Etapas 5 a 9: não iniciadas.
 
 ## Feito
@@ -106,10 +106,17 @@
 - [x] Corte revisado com Arthur: batalha com nome, cidade, endereço, dia (ou "sem dia fixo"), frequência e foto; checklist só com foto e pontos; regras só para chaves de 8 e 16; sem rounds, formato, WO ou bônus de participação nas regras da batalha; sem MC nesta etapa.
 - [x] `sql/05_batalhas_equipe.sql` escrito: tabelas `batalhas` e `batalha_coorganizadores`, RLS, bucket público `batalhas` (JPEG/PNG/WebP até 2 MB, upload só pela equipe), RPCs e substituição de `revogar_organizador`.
 - [x] `sql/06_regras_temporadas.sql` escrito: `regras` (twolala, pré-fase e desempate), `regras_fases` (colocação final nas chaves 8 e 16) e `temporadas` (no máximo uma aberta), com o checklist foto/pontos.
-- [ ] Arthur rodar o `05` no SQL Editor e enviar o resultado.
+- [x] Arthur rodou o `05` em 08/12/2026; conferência: `tabelas = 2`, `politicas = 3`, `funcoes = 12`, `bucket_publico = true`, `politicas_fotos = 4`.
 - [ ] Arthur rodar o `06` depois do `05` e enviar o resultado.
-- [ ] Conferir tabelas, RPCs, políticas e upload pelo banco real.
+- [ ] Conferir tabelas, RPCs, políticas e upload pelo banco real (o 05 já foi conferido pela API).
 - [ ] Telas do painel, regras, temporadas, equipe e aba Batalhas do admin.
+
+### Verificações no Supabase real (08/12/2026)
+
+- 05 executado no SQL Editor com a linha final esperada.
+- API com a chave publicável: anon lê `batalhas` (`200`, lista vazia), não lê `batalha_coorganizadores` (`401`, `42501`), não executa `minhas_batalhas` nem `criar_batalha` (`401`, `42501`).
+- Bucket `batalhas` responde “Object not found” para um caminho inexistente (ou seja, o bucket existe e é público).
+- `regras` ainda responde `404 PGRST205`, como esperado antes do 06.
 
 ### Verificações locais da etapa 4 (08/12/2026)
 
@@ -170,7 +177,6 @@
 
 ## Próximo passo
 
-1. Arthur roda `sql/05_batalhas_equipe.sql` no SQL Editor e envia o resultado (esperado: `tabelas = 2`, `politicas = 3`, `funcoes = 12`, `bucket_publico = true`, `politicas_fotos = 4`).
-2. Arthur roda `sql/06_regras_temporadas.sql` depois do 05 e envia o resultado (esperado: `tabelas = 3`, `politicas = 4`, `funcoes = 6`, `indice_uma_aberta = 1`, `trigger_temporadas = 1`), confirmando as suposições anotadas acima.
-3. Conferir tabelas, RPCs, políticas e upload pela API real e liberar a exibição da foto no CSP (`img-src`).
-4. Começar as telas do painel, regras, temporadas, equipe e aba Batalhas do admin.
+1. Arthur rodar `sql/06_regras_temporadas.sql` depois do 05 e enviar o resultado (esperado: `tabelas = 3`, `politicas = 4`, `funcoes = 6`, `indice_uma_aberta = 1`, `trigger_temporadas = 1`), confirmando as suposições anotadas acima.
+2. Conferir tabelas, RPCs, políticas e upload pela API real e liberar a exibição da foto no CSP (`img-src`).
+3. Começar as telas do painel, regras, temporadas, equipe e aba Batalhas do admin.
