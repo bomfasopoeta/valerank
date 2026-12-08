@@ -3,11 +3,12 @@
 --
 -- O que faz:
 --   1. Cria `public.perfis`, o espelho de `auth.users` (nome, e-mail, batalha pretendida e papel).
---   2. Cria o trigger que gera o perfil automaticamente no cadastro.
+--   2. Preenche o perfil de contas que já existiam antes deste script.
 --   3. Ativa o RLS: cada pessoa vê o próprio perfil; o administrador vê todos.
 --   4. Cria as funções de liberar (conta pendente ou pública), recusar e
 --      revogar organizador (só admin).
---   5. Registra essas ações na auditoria.
+--   5. Cria o trigger que gera o perfil automaticamente no cadastro.
+--   6. Registra as ações do administrador na auditoria.
 --
 -- Como rodar: SQL Editor > cole este arquivo inteiro > Run.
 -- Como conferir:
@@ -21,6 +22,17 @@
 --   drop function if exists public.recusar_organizador(uuid);
 --   drop function if exists public.revogar_organizador(uuid);
 --   drop function if exists public.criar_perfil_novo_usuario() cascade;
+
+-- ---------------------------------------------------------------
+-- Pré-requisito
+-- ---------------------------------------------------------------
+do $$
+begin
+  if to_regprocedure('private.atualizar_carimbo()') is null then
+    raise exception 'Rode 01_utilidades.sql antes de 02_perfis_papeis.sql.';
+  end if;
+end;
+$$;
 
 -- ---------------------------------------------------------------
 -- Tabela de perfis
@@ -42,84 +54,9 @@ create table if not exists public.perfis (
   constraint perfis_papel_valido check (papel in ('pendente', 'publico', 'organizador', 'admin'))
 );
 
-create unique index if not exists perfis_email_unico
-  on public.perfis (lower(email));
-
--- ---------------------------------------------------------------
--- Trigger: cria o perfil quando a conta é criada no Auth
--- ---------------------------------------------------------------
-create or replace function public.criar_perfil_novo_usuario()
-returns trigger
-language plpgsql
-security definer
-set search_path = ''
-as $$
-declare
-  v_nome text;
-  v_batalha text;
-begin
-  v_nome := nullif(btrim(coalesce(new.raw_user_meta_data ->> 'nome', '')), '');
-  v_batalha := nullif(btrim(new.raw_user_meta_data ->> 'batalha_pretendida'), '');
-
-  if v_nome is null or char_length(v_nome) < 2 then
-    v_nome := nullif(split_part(coalesce(new.email, ''), '@', 1), '');
-  end if;
-
-  if v_nome is null or char_length(v_nome) < 2 then
-    v_nome := 'Conta';
-  end if;
-
-  if char_length(v_nome) > 80 then
-    v_nome := left(v_nome, 80);
-  end if;
-
-  if v_batalha is not null and char_length(v_batalha) < 2 then
-    v_batalha := null;
-  end if;
-
-  if v_batalha is not null and char_length(v_batalha) > 80 then
-    v_batalha := left(v_batalha, 80);
-  end if;
-
-  insert into public.perfis (id, nome, email, batalha_pretendida)
-  values (new.id, v_nome, new.email, v_batalha)
-  on conflict (id) do nothing;
-
-  return new;
-end;
-$$;
-
-drop trigger if exists ao_criar_usuario on auth.users;
-create trigger ao_criar_usuario
-  after insert on auth.users
-  for each row execute function public.criar_perfil_novo_usuario();
-
--- A função é só de trigger: ninguém precisa chamá-la pela API.
-revoke all on function public.criar_perfil_novo_usuario() from public, anon, authenticated;
-
--- Preenche o perfil de contas que já existiam antes deste script.
-insert into public.perfis (id, nome, email, batalha_pretendida)
-select
-  u.id,
-  left(
-    case
-      when char_length(btrim(coalesce(u.raw_user_meta_data ->> 'nome', ''))) >= 2
-        then btrim(u.raw_user_meta_data ->> 'nome')
-      when char_length(split_part(u.email, '@', 1)) >= 2
-        then split_part(u.email, '@', 1)
-      else 'Conta'
-    end,
-    80
-  ),
-  u.email,
-  case
-    when char_length(btrim(coalesce(u.raw_user_meta_data ->> 'batalha_pretendida', ''))) >= 2
-      then left(btrim(u.raw_user_meta_data ->> 'batalha_pretendida'), 80)
-    else null
-  end
-from auth.users u
-where u.email is not null
-on conflict (id) do nothing;
+-- O e-mail já é único em auth.users. Um índice único aqui poderia travar o
+-- preenchimento de contas antigas com e-mails que só diferem em maiúsculas.
+drop index if exists public.perfis_email_unico;
 
 -- ---------------------------------------------------------------
 -- Carimbo de atualização
@@ -297,6 +234,93 @@ revoke all on function public.revogar_organizador(uuid) from public, anon;
 grant execute on function public.aprovar_organizador(uuid) to authenticated;
 grant execute on function public.recusar_organizador(uuid) to authenticated;
 grant execute on function public.revogar_organizador(uuid) to authenticated;
+
+-- ---------------------------------------------------------------
+-- Preenche o perfil de contas que já existiam antes deste script.
+-- Fica depois do RLS para que uma conta antiga com dado estranho não
+-- impeça o painel e as permissões de serem criados.
+-- ---------------------------------------------------------------
+insert into public.perfis (id, nome, email, batalha_pretendida)
+select
+  u.id,
+  left(
+    case
+      when char_length(btrim(coalesce(u.raw_user_meta_data ->> 'nome', ''))) >= 2
+        then btrim(u.raw_user_meta_data ->> 'nome')
+      when char_length(split_part(u.email, '@', 1)) >= 2
+        then split_part(u.email, '@', 1)
+      else 'Conta'
+    end,
+    80
+  ),
+  u.email,
+  case
+    when char_length(btrim(coalesce(u.raw_user_meta_data ->> 'batalha_pretendida', ''))) >= 2
+      then left(btrim(u.raw_user_meta_data ->> 'batalha_pretendida'), 80)
+    else null
+  end
+from auth.users u
+where u.email is not null
+on conflict (id) do nothing;
+
+-- ---------------------------------------------------------------
+-- Trigger: cria o perfil quando a conta é criada no Auth
+-- ---------------------------------------------------------------
+-- Fica por último de propósito: se a criação do trigger falhar, o RLS,
+-- os grants e as funções do painel já ficaram prontos.
+--
+-- O DROP TRIGGER direto em auth.users exige ser dono da tabela, e o papel
+-- do SQL Editor pode não ser. Dropar a função com CASCADE remove o trigger
+-- junto e é o caminho recomendado pelo Supabase.
+drop function if exists public.criar_perfil_novo_usuario() cascade;
+
+create or replace function public.criar_perfil_novo_usuario()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_nome text;
+  v_batalha text;
+begin
+  v_nome := nullif(btrim(coalesce(new.raw_user_meta_data ->> 'nome', '')), '');
+  v_batalha := nullif(btrim(new.raw_user_meta_data ->> 'batalha_pretendida'), '');
+
+  if v_nome is null or char_length(v_nome) < 2 then
+    v_nome := nullif(split_part(coalesce(new.email, ''), '@', 1), '');
+  end if;
+
+  if v_nome is null or char_length(v_nome) < 2 then
+    v_nome := 'Conta';
+  end if;
+
+  if char_length(v_nome) > 80 then
+    v_nome := left(v_nome, 80);
+  end if;
+
+  if v_batalha is not null and char_length(v_batalha) < 2 then
+    v_batalha := null;
+  end if;
+
+  if v_batalha is not null and char_length(v_batalha) > 80 then
+    v_batalha := left(v_batalha, 80);
+  end if;
+
+  insert into public.perfis (id, nome, email, batalha_pretendida)
+  values (new.id, v_nome, new.email, v_batalha)
+  on conflict (id) do nothing;
+
+  return new;
+end;
+$$;
+
+create trigger ao_criar_usuario
+  after insert on auth.users
+  for each row execute function public.criar_perfil_novo_usuario();
+
+-- A função é só de trigger: ninguém precisa chamá-la pela API.
+revoke all on function public.criar_perfil_novo_usuario() from public, anon, authenticated;
 
 -- Conferência rápida:
 select papel, count(*) as contas

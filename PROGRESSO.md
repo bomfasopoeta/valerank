@@ -83,15 +83,18 @@
 - Painel do administrador testado com dados fictícios em `tmp/previa-admin.html` (arquivo fora do Git): abas Pendentes (2) e Usuários (3), busca por nome/e-mail (inclusive sem acento), estado de “nenhum encontrado” e botões de 44px em 360px.
 - Diálogo de confirmação testado no navegador: abre com foco em Cancelar, confirma, fecha com Escape e remove o elemento do DOM.
 - Painel do administrador em 1296px: lista de 1180px, sem rolagem horizontal.
-- Ainda não testado: cadastro real, login, aprovação, troca de senha e painel do admin. A tabela `public.perfis` ainda não existe no Supabase (`PGRST205`), então esses fluxos dependem dos scripts SQL.
+- Diagnóstico em 07/12/2026: o cadastro criou a conta no Auth, mas o script `02_perfis_papeis.sql` não chegou aos grants, às políticas e às RPCs. O app mostrou “Perfil não encontrado” porque `authenticated` não tinha `SELECT` em `public.perfis`. O `99_admin_inicial.sql` também falhou porque a troca global do e-mail de exemplo trocou a comparação do próprio guarda.
+- Correções aplicadas: o script 02 agora cria RLS, grants, políticas, RPCs e o preenchimento de perfis antes do trigger de `auth.users`; o trigger antigo é removido com `DROP FUNCTION ... CASCADE` (o `DROP TRIGGER` direto exige ser dono de `auth.users`); os scripts 99 usam `COLOQUE-O-EMAIL-AQUI` e `TROQUE` com validação por formato/tamanho, sem comparar o valor com ele mesmo.
+- Ainda não testado: cadastro real, login, aprovação, troca de senha e painel do admin. A tabela `public.perfis` existe, mas o script 02 precisa ser rodado de novo depois das correções.
 
 ## Pendente
 
-- [ ] Arthur rodar `sql/01_utilidades.sql` e `sql/02_perfis_papeis.sql` no SQL Editor do Supabase.
-- [ ] Arthur criar a própria conta em `#/cadastro` e rodar `sql/99_admin_inicial.sql` com o e-mail dele.
+- [ ] Arthur rodar de novo o `sql/02_perfis_papeis.sql` corrigido e conferir o resultado `papel | contas`.
+- [ ] Arthur rodar `sql/99_admin_inicial.sql` com `COLOQUE-O-EMAIL-AQUI` trocado pelo e-mail dele.
 - [ ] Testar no navegador: cadastro → pendente → aprovação → login de organizador.
 - [ ] Testar troca de senha e senha provisória.
 - [ ] Rodar os testes de permissão com contas fictícias (tentar acessar o banco direto, sem interface).
+- [ ] Apagar a conta fictícia `diagnostico.1796698252472@example.com` criada no diagnóstico (ou usá-la para testar a aprovação).
 - [ ] Publicar a etapa 3 só depois do "ok" de Arthur.
 
 ## Decisões já tomadas (não perguntar de novo)

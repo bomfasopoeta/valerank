@@ -4,7 +4,7 @@
 -- O que faz: transforma a conta do Arthur em administrador.
 -- Como rodar:
 --   1. Crie sua conta normalmente pelo site (#/cadastro).
---   2. Troque o e-mail abaixo pelo e-mail da sua conta.
+--   2. Troque COLOQUE-O-EMAIL-AQUI pelo e-mail da sua conta.
 --   3. SQL Editor > cole > Run.
 -- Como conferir:
 --   select nome, email, papel from public.perfis where papel = 'admin';
@@ -14,11 +14,11 @@
 
 do $$
 declare
-  v_email text := 'TROQUE-PELO-SEU-EMAIL@EXEMPLO.COM';
+  v_email text := 'COLOQUE-O-EMAIL-AQUI';
   v_id uuid;
 begin
-  if v_email = 'TROQUE-PELO-SEU-EMAIL@EXEMPLO.COM' then
-    raise exception 'Troque o e-mail de exemplo pelo e-mail da sua conta antes de rodar.';
+  if position('@' in v_email) = 0 then
+    raise exception 'Troque COLOQUE-O-EMAIL-AQUI pelo e-mail da sua conta antes de rodar.';
   end if;
 
   select id into v_id

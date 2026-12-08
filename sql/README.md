@@ -7,8 +7,8 @@ Rode **um arquivo por vez**, nesta ordem, no **SQL Editor** do Supabase
 |---|---|---|---|
 | 1 | `01_utilidades.sql` | Cria o schema `private`, a tabela `auditoria` e a função de carimbo. | O resultado no fim do script mostra `linhas_auditoria = 0` e `funcao_carimbo_criada = true`. |
 | 2 | `02_perfis_papeis.sql` | Cria `perfis`, o trigger de cadastro, o RLS, as funções de aprovar/recusar/revogar e preenche o perfil de contas que já existiam. | O resultado no fim mostra a contagem de contas por papel. |
-| 3 | `99_admin_inicial.sql` | Torna a sua conta administradora. | Troque o e-mail antes de rodar; o resultado lista os administradores. |
-| 4 | `99_senha_provisoria.sql` | Define uma senha provisória para alguém (sem e-mail). | Troque o e-mail e a senha antes de rodar; use só quando alguém pedir. |
+| 3 | `99_admin_inicial.sql` | Torna a sua conta administradora. | Troque `COLOQUE-O-EMAIL-AQUI` pelo seu e-mail antes de rodar; o resultado lista os administradores. |
+| 4 | `99_senha_provisoria.sql` | Define uma senha provisória para alguém (sem e-mail). | Troque `COLOQUE-O-EMAIL-AQUI` e `TROQUE` antes de rodar; use só quando alguém pedir. |
 
 ## Antes de rodar
 
@@ -19,6 +19,67 @@ Rode **um arquivo por vez**, nesta ordem, no **SQL Editor** do Supabase
 3. Crie sua conta pelo site (`#/cadastro`). O trigger do passo 2 gera o perfil.
    Se a conta já existia antes, o script 02 também preenche o perfil dela.
 4. Rode `99_admin_inicial.sql` com o seu e-mail.
+
+> No SQL Editor, confira se o arquivo inteiro está selecionado antes de clicar
+> em **Run**. Se apenas um trecho estiver selecionado, só ele roda.
+
+## Se o perfil não aparecer
+
+Se o site mostrar **Perfil não encontrado** logo depois do cadastro, rode esta
+consulta no SQL Editor e me envie o resultado:
+
+```sql
+select 'tabela perfis' as item,
+       (to_regclass('public.perfis') is not null)::text as estado
+union all
+select 'rls em perfis',
+       coalesce((select relrowsecurity::text from pg_class
+                 where oid = to_regclass('public.perfis')), 'sem tabela')
+union all
+select 'grant select authenticated',
+       coalesce(has_table_privilege('authenticated', 'public.perfis', 'select')::text, 'sem tabela')
+union all
+select 'grant select anon',
+       coalesce(has_table_privilege('anon', 'public.perfis', 'select')::text, 'sem tabela')
+union all
+select 'trigger ao_criar_usuario',
+       (exists (select 1 from pg_trigger
+                where tgname = 'ao_criar_usuario'
+                  and tgrelid = to_regclass('auth.users')))::text
+union all
+select 'trigger perfis_atualizado_em',
+       (exists (select 1 from pg_trigger
+                where tgname = 'perfis_atualizado_em'
+                  and tgrelid = to_regclass('public.perfis')))::text
+union all
+select 'funcao criar_perfil_novo_usuario',
+       (to_regprocedure('public.criar_perfil_novo_usuario()') is not null)::text
+union all
+select 'funcao private.atualizar_carimbo',
+       (to_regprocedure('private.atualizar_carimbo()') is not null)::text
+union all
+select 'funcao private.eh_admin',
+       (to_regprocedure('private.eh_admin()') is not null)::text
+union all
+select 'funcao aprovar_organizador',
+       (to_regprocedure('public.aprovar_organizador(uuid)') is not null)::text
+union all
+select 'funcao recusar_organizador',
+       (to_regprocedure('public.recusar_organizador(uuid)') is not null)::text
+union all
+select 'funcao revogar_organizador',
+       (to_regprocedure('public.revogar_organizador(uuid)') is not null)::text
+union all
+select 'policies em perfis',
+       (select count(*)::text from pg_policies
+        where schemaname = 'public' and tablename = 'perfis')
+union all
+select 'linhas em perfis',
+       (select count(*)::text from public.perfis)
+union all
+select 'contas em auth.users',
+       (select count(*)::text from auth.users);
+```
 
 ## O que cada papel pode fazer
 

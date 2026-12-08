@@ -3,10 +3,11 @@
 --
 -- O que faz: define uma senha provisória para uma conta, sem enviar e-mail.
 -- Como rodar:
---   1. Troque o e-mail e a senha provisória abaixo.
---   2. SQL Editor > cole > Run.
---   3. Entregue a senha provisória para a pessoa por um canal privado.
---   4. Peça para ela entrar e trocar a senha em #/trocar-senha.
+--   1. Troque COLOQUE-O-EMAIL-AQUI pelo e-mail da pessoa.
+--   2. Troque TROQUE pela senha provisória (pelo menos 8 caracteres).
+--   3. SQL Editor > cole > Run.
+--   4. Entregue a senha provisória para a pessoa por um canal privado.
+--   5. Peça para ela entrar e trocar a senha em #/trocar-senha.
 -- Como conferir:
 --   select id, email, updated_at from auth.users where lower(email) = lower('email-da-pessoa');
 --
@@ -17,16 +18,16 @@ create extension if not exists pgcrypto with schema extensions;
 
 do $$
 declare
-  v_email text := 'TROQUE-PELO-EMAIL-DA-PESSOA@EXEMPLO.COM';
-  v_senha text := 'TROQUE-PELA-SENHA-PROVISORIA';
+  v_email text := 'COLOQUE-O-EMAIL-AQUI';
+  v_senha text := 'TROQUE';
   v_id uuid;
 begin
-  if v_email = 'TROQUE-PELO-EMAIL-DA-PESSOA@EXEMPLO.COM' then
-    raise exception 'Troque o e-mail de exemplo pelo e-mail da pessoa antes de rodar.';
+  if position('@' in v_email) = 0 then
+    raise exception 'Troque COLOQUE-O-EMAIL-AQUI pelo e-mail da pessoa antes de rodar.';
   end if;
 
-  if v_senha = 'TROQUE-PELA-SENHA-PROVISORIA' or char_length(v_senha) < 8 then
-    raise exception 'Troque a senha de exemplo por uma senha provisória com pelo menos 8 caracteres.';
+  if char_length(v_senha) < 8 then
+    raise exception 'Troque TROQUE por uma senha provisória com pelo menos 8 caracteres.';
   end if;
 
   select id into v_id
