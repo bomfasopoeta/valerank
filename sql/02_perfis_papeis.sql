@@ -94,6 +94,9 @@ create trigger ao_criar_usuario
   after insert on auth.users
   for each row execute function public.criar_perfil_novo_usuario();
 
+-- A função é só de trigger: ninguém precisa chamá-la pela API.
+revoke all on function public.criar_perfil_novo_usuario() from public, anon, authenticated;
+
 -- Preenche o perfil de contas que já existiam antes deste script.
 insert into public.perfis (id, nome, email, batalha_pretendida)
 select
