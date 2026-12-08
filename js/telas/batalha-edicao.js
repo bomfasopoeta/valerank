@@ -178,7 +178,7 @@ async function carregarTela({ params }) {
   const lista = await carregarEdicoes(params.id);
   if (lista.erro) return { erro: lista.erro };
 
-  const novo = params.edicaoId === 'nova';
+  const novo = params.edicaoId === 'nova' || !params.edicaoId;
 
   if (novo) {
     return {

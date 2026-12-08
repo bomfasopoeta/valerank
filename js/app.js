@@ -43,7 +43,7 @@ registrarRota('/batalhas/nova', telaBatalhaNova, { acesso: 'organizador' });
 registrarRota('/batalhas/:id/editar', telaBatalhaEditar, { acesso: 'organizador' });
 registrarRota('/batalhas/:id/regras', telaBatalhaRegras, { acesso: 'organizador' });
 registrarRota('/batalhas/:id/temporadas', telaBatalhaTemporadas, { acesso: 'organizador' });
-registrarRota('/batalhas/:id/edicoes/nova', telaBatalhaEdicao, { acesso: 'organizador' });
+// `/edicoes/nova` cai na rota com parâmetro: o controlador reconhece `edicaoId = 'nova'`.
 registrarRota('/batalhas/:id/edicoes/:edicaoId', telaBatalhaEdicao, { acesso: 'organizador' });
 registrarRota('/batalhas/:id/edicoes', telaBatalhaEdicoes, { acesso: 'organizador' });
 registrarRota('/batalhas/:id/equipe', telaBatalhaEquipe, { acesso: 'organizador' });
