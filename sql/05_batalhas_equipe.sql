@@ -77,14 +77,17 @@ as $$
 $$;
 
 -- A pessoa logada faz parte desta batalha (responsável, co-organizadora ou admin)?
+-- PL/pgSQL de propósito: as tabelas de batalha são criadas depois desta função,
+-- e uma função SQL seria validada na criação, quando as tabelas ainda não existem.
 create or replace function private.eh_equipe(p_batalha_id uuid)
 returns boolean
-language sql
+language plpgsql
 stable
 security definer
 set search_path = ''
 as $$
-  select private.eh_organizador()
+begin
+  return private.eh_organizador()
     and exists (
       select 1
       from public.batalhas b
@@ -105,17 +108,19 @@ as $$
           )
         )
     );
+end;
 $$;
 
 -- A pessoa logada é a responsável ou admin?
 create or replace function private.eh_responsavel_ou_admin(p_batalha_id uuid)
 returns boolean
-language sql
+language plpgsql
 stable
 security definer
 set search_path = ''
 as $$
-  select private.eh_organizador()
+begin
+  return private.eh_organizador()
     and exists (
       select 1
       from public.batalhas b
@@ -130,6 +135,7 @@ as $$
           )
         )
     );
+end;
 $$;
 
 revoke all on function private.slugificar(text) from public;
