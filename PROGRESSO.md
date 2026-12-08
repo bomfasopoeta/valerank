@@ -6,7 +6,8 @@
 - **Etapa 3 — Login, liberação, permissões e painel do administrador:** concluída, testada no banco real e publicada em 08/12/2026 na mesma URL. Scripts SQL rodados; contas fictícias removidas; site publicado validado por Arthur.
 - **Etapa 4 — Batalhas, foto, regras, temporadas e equipe:** concluída, testada no banco real e publicada em 08/12/2026 na mesma URL. Os scripts `sql/05_batalhas_equipe.sql` e `sql/06_regras_temporadas.sql` foram executados e conferidos no Supabase. Todas as telas e fluxos foram testados por Arthur, incluindo excluir e restaurar. Modo de pontuação: **somente colocação final**.
 - **Etapa 5 — Motor de pontuação e chaveamento:** concluída, testada e publicada em 08/12/2026 na mesma URL. O motor é puro, sem tela, usa chave explícita de 8 ou 16 com direta/pré-fase/repescagem, cobre de 6 a 26 lados e o caso da seção 7.3.
-- Etapas 6 a 9: não iniciadas.
+- **Etapa 6 — Registro de edição:** em andamento em 08/12/2026; núcleo puro pronto e testado, faltam banco e telas.
+- Etapas 7 a 9: não iniciadas.
 
 ## Feito
 
@@ -197,6 +198,25 @@
 - Conferido no site publicado: página inicial `200`; `js/core/pontuacao.js` `200` com `repescagem`; `js/core/chaveamento.js` `200` com `preencherRepescagem` e `quantidadeRepescagem`.
 - O motor ainda não é importado por nenhuma tela; a etapa 5 não muda a interface. A validação é pelos 108 testes.
 
+### Etapa 6 — Registro de edição (em andamento em 08/12/2026)
+
+Plano em partes:
+1. Núcleo puro `js/core/edicao.js` — concluído.
+2. Banco `sql/07_edicoes_confrontos.sql` — pendente.
+3. Telas (lista, assistente, resultados e publicação) — pendente.
+4. Testes com Supabase simulado e teste real — pendente.
+
+- [x] `js/core/edicao.js`: valida número, data, temporada, formato do lado, lados por confronto, rounds, chave 8/16, formato direta/pré-fase/repescagem, edição especial (multiplicador ou bônus), WO e somente registro; valida participantes e MC repetido; monta a chave; lista os perdedores disponíveis para repescagem; preenche as vagas; monta a entrada do motor de pontuação e o resumo de publicação.
+- [x] Testes: 9 novos em `tests/edicao.test.js`; total 117 passando.
+- [ ] SQL das tabelas `mcs`, `edicoes`, `edicao_fases`, `edicao_lados`, `edicao_lado_mcs` e `confrontos`, com RLS e RPC de salvar/publicar.
+- [ ] Telas e integração com o Supabase.
+- [ ] Teste real e publicação com o “ok” de Arthur.
+
+Decisões desta parte:
+- O assistente padrão usa **2 lados por confronto**; 3 lados fica para o modo livre, porque o gerador de chave atual é de 2 lados.
+- Edição especial nesta versão: **multiplicador ou bônus**; tabela própria fica para depois.
+- A lista de repescagem mostra os perdedores da primeira fase que ainda não entraram em nenhum confronto de repescagem; quem foi ausente em WO aparece marcado.
+
 ## Pendente
 
 - [x] Arthur testar **Revogar** e **Liberar** na conta “Teste Diagnostico”.
@@ -211,7 +231,7 @@
 - [x] Publicar a etapa 4 no GitHub Pages em 08/12/2026, depois do “ok” de Arthur.
 - [x] Publicar a etapa 5 no GitHub Pages em 08/12/2026, depois do “ok” de Arthur.
 - [ ] Integrar o motor ao registro de edição na etapa 6.
-- [ ] Etapa 6: montar a tela que registra os confrontos, acumula os perdedores na lista de repescagem e preenche as vagas abertas; a pontuação da repescagem já está confirmada (primeira fase).
+- [ ] Etapa 6: concluir o banco e as telas do registro de edição; o núcleo puro já está pronto e testado.
 
 ## Decisões já tomadas (não perguntar de novo)
 
@@ -263,5 +283,5 @@
 
 ## Próximo passo
 
-1. Iniciar a etapa 6 (registro de edição), listando o plano antes de implementar: participantes, confrontos, repescagem, WO, edição especial e rascunho.
-2. Integrar o motor de chaveamento e pontuação ao registro e testar com dados fictícios antes de publicar.
+1. Escrever `sql/07_edicoes_confrontos.sql` com as tabelas, RLS e RPC de salvar/publicar.
+2. Depois do SQL rodado por Arthur, montar as telas do registro de edição e testar com dados fictícios antes de publicar.

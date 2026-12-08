@@ -1,0 +1,365 @@
+// Validação e montagem do registro de edição.
+// Módulo puro: sem DOM e sem rede, para poder ser testado no Node.
+
+import { normalizarTexto } from './batalhas.js';
+import { gerarChaveamento, preencherRepescagem } from './chaveamento.js';
+import { calcularPontuacao } from './pontuacao.js';
+
+export const FORMATOS_LADO = Object.freeze([
+  { valor: 1, rotulo: 'Solo' },
+  { valor: 2, rotulo: 'Dupla' },
+  { valor: 3, rotulo: 'Trio' },
+  { valor: 4, rotulo: 'Quarteto' },
+  { valor: 5, rotulo: 'Quinteto' }
+]);
+
+export const FORMATOS_CHAVE = Object.freeze([
+  { valor: 'direta', rotulo: 'Direta' },
+  { valor: 'pre-fase', rotulo: 'Pré-fase' },
+  { valor: 'repescagem', rotulo: 'Repescagem' }
+]);
+
+export const EFEITOS_ESPECIAIS = Object.freeze([
+  { valor: 'multiplicador', rotulo: 'Multiplicador' },
+  { valor: 'bonus', rotulo: 'Bônus' }
+]);
+
+export const LIMITES_EDICAO = Object.freeze({
+  nomeEspecialMin: 2,
+  nomeEspecialMax: 80,
+  nomeMcMin: 2,
+  nomeMcMax: 80
+});
+
+function inteiro(valor) {
+  const numero = Number(valor);
+  return Number.isInteger(numero) ? numero : null;
+}
+
+function idDoLado(valor) {
+  return String(typeof valor === 'object' && valor !== null ? valor.id : valor ?? '');
+}
+
+function dataValida(valor) {
+  if (valor instanceof Date) return !Number.isNaN(valor.getTime());
+  if (!valor) return false;
+  const data = new Date(`${valor}T00:00:00`);
+  return !Number.isNaN(data.getTime());
+}
+
+export function rotuloFormatoLado(valor) {
+  return FORMATOS_LADO.find((formato) => formato.valor === Number(valor))?.rotulo ?? '—';
+}
+
+export function rotuloFormatoChave(valor) {
+  return FORMATOS_CHAVE.find((formato) => formato.valor === valor)?.rotulo ?? '—';
+}
+
+export function rotuloEfeitoEspecial(valor) {
+  return EFEITOS_ESPECIAIS.find((efeito) => efeito.valor === valor)?.rotulo ?? '—';
+}
+
+export function sugerirNumeroEdicao(edicoes = []) {
+  let maior = 0;
+  for (const edicao of Array.isArray(edicoes) ? edicoes : []) {
+    const numero = Number(edicao?.numero);
+    if (Number.isInteger(numero) && numero > maior) maior = numero;
+  }
+  return maior + 1;
+}
+
+export function validarEdicao(edicao = {}) {
+  const erros = {};
+  const numero = inteiro(edicao.numero);
+
+  if (numero === null || numero < 1) {
+    erros.numero = 'Informe um número inteiro maior que zero.';
+  }
+
+  if (!dataValida(edicao.data)) {
+    erros.data = 'Informe uma data válida.';
+  }
+
+  if (!String(edicao.temporada_id ?? '').trim()) {
+    erros.temporada_id = 'Escolha a temporada.';
+  }
+
+  const tamanhoLado = inteiro(edicao.tamanho_lado);
+  if (!FORMATOS_LADO.some((formato) => formato.valor === tamanhoLado)) {
+    erros.tamanho_lado = 'Escolha o formato do lado.';
+  }
+
+  const ladosPorConfronto = inteiro(edicao.lados_por_confronto);
+  if (ladosPorConfronto !== 2 && ladosPorConfronto !== 3) {
+    erros.lados_por_confronto = 'Escolha 2 ou 3 lados por confronto.';
+  }
+
+  const rounds = inteiro(edicao.rounds);
+  if (rounds !== 3 && rounds !== 5) {
+    erros.rounds = 'Escolha 3 ou 5 rounds.';
+  }
+
+  const tamanhoChave = inteiro(edicao.tamanho_chave);
+  if (tamanhoChave !== 8 && tamanhoChave !== 16) {
+    erros.tamanho_chave = 'Escolha a chave de 8 ou 16.';
+  }
+
+  if (!FORMATOS_CHAVE.some((formato) => formato.valor === edicao.formato_chave)) {
+    erros.formato_chave = 'Escolha o formato do chaveamento.';
+  }
+
+  if (typeof edicao.conta_pontos !== 'boolean') {
+    erros.conta_pontos = 'Diga se a edição conta pontos.';
+  }
+
+  if (edicao.especial) {
+    const nome = normalizarTexto(edicao.especial_nome);
+    if (nome.length < LIMITES_EDICAO.nomeEspecialMin || nome.length > LIMITES_EDICAO.nomeEspecialMax) {
+      erros.especial_nome = `O nome da edição especial precisa ter de ${LIMITES_EDICAO.nomeEspecialMin} a ${LIMITES_EDICAO.nomeEspecialMax} caracteres.`;
+    }
+
+    if (!EFEITOS_ESPECIAIS.some((efeito) => efeito.valor === edicao.especial_efeito)) {
+      erros.especial_efeito = 'Escolha o efeito da edição especial.';
+    }
+
+    if (edicao.especial_efeito === 'multiplicador') {
+      const multiplicador = inteiro(edicao.especial_multiplicador);
+      if (multiplicador === null || multiplicador < 1) {
+        erros.especial_multiplicador = 'O multiplicador precisa ser 1 ou mais.';
+      }
+    }
+
+    if (edicao.especial_efeito === 'bonus') {
+      const bonus = inteiro(edicao.especial_bonus);
+      if (bonus === null || bonus < 0) {
+        erros.especial_bonus = 'O bônus precisa ser zero ou mais.';
+      }
+    }
+
+    if (typeof edicao.especial_afeta_twolala !== 'boolean') {
+      erros.especial_afeta_twolala = 'Diga se o multiplicador vale para o twolala.';
+    }
+  }
+
+  if (edicao.wo_ausente_pontua != null && typeof edicao.wo_ausente_pontua !== 'boolean') {
+    erros.wo_ausente_pontua = 'Diga se o ausente em WO pontua.';
+  }
+
+  return erros;
+}
+
+export function validarParticipantes(lados = [], { tamanhoLado } = {}) {
+  const erros = {};
+  const lista = Array.isArray(lados) ? lados : [];
+
+  if (lista.length === 0) {
+    erros.geral = 'Informe os participantes.';
+    return erros;
+  }
+
+  const mcParaLado = new Map();
+
+  lista.forEach((lado, indice) => {
+    const nome = normalizarTexto(lado?.nome);
+    if (nome && (nome.length < LIMITES_EDICAO.nomeMcMin || nome.length > LIMITES_EDICAO.nomeMcMax)) {
+      erros[`lado_${indice}_nome`] = `O nome do lado precisa ter de ${LIMITES_EDICAO.nomeMcMin} a ${LIMITES_EDICAO.nomeMcMax} caracteres.`;
+    }
+
+    const integrantes = Array.isArray(lado?.integrantes) ? lado.integrantes : [];
+    const esperado = inteiro(tamanhoLado);
+
+    if (esperado && integrantes.length !== esperado) {
+      erros[`lado_${indice}_integrantes`] = `O lado precisa de ${esperado} MC(s).`;
+    } else if (integrantes.length < 1 || integrantes.length > 5) {
+      erros[`lado_${indice}_integrantes`] = 'O lado precisa de 1 a 5 MCs.';
+    }
+
+    const vistos = new Set();
+    for (const integrante of integrantes) {
+      const id = idDoLado(integrante);
+      if (!id) {
+        erros[`lado_${indice}_integrantes`] = 'Todo MC precisa de um id.';
+        continue;
+      }
+
+      if (vistos.has(id)) {
+        erros[`lado_${indice}_integrantes`] = 'Há MC repetido no mesmo lado.';
+      }
+      vistos.add(id);
+
+      const ladoAnterior = mcParaLado.get(id);
+      if (ladoAnterior != null && ladoAnterior !== indice) {
+        erros[`lado_${indice}_integrantes`] = 'O mesmo MC não pode estar em dois lados.';
+      }
+      mcParaLado.set(id, indice);
+    }
+  });
+
+  return erros;
+}
+
+export function montarChaveamento(edicao, lados, opcoes = {}) {
+  if (Number(edicao?.lados_por_confronto) !== 2) {
+    throw new Error('O chaveamento de 3 lados por confronto ainda não está disponível.');
+  }
+
+  return gerarChaveamento(lados, {
+    tamanhoChave: Number(edicao?.tamanho_chave),
+    formato: edicao?.formato_chave,
+    ordem: opcoes.ordem,
+    embaralhar: opcoes.embaralhar,
+    aleatorio: opcoes.aleatorio
+  });
+}
+
+/**
+ * Lista os perdedores da primeira fase que ainda podem ser repescados.
+ * Quem já entrou em um confronto de repescagem sai da lista, seja porque
+ * venceu e voltou para a chave, seja porque perdeu e foi eliminado.
+ */
+export function listarPerdedoresDisponiveis(confrontos = []) {
+  const emRepescagem = new Set();
+  for (const confronto of confrontos) {
+    if (!confronto?.repescagem) continue;
+    for (const lado of confronto.lados ?? []) emRepescagem.add(idDoLado(lado));
+  }
+
+  const vistos = new Set();
+  const disponiveis = [];
+
+  for (const confronto of confrontos) {
+    if (confronto?.fase !== 'primeira' || confronto.repescagem) continue;
+
+    const vencedor = idDoLado(confronto.vencedor);
+    const ausente = confronto.ausente == null ? '' : idDoLado(confronto.ausente);
+
+    for (const lado of confronto.lados ?? []) {
+      const id = idDoLado(lado);
+      if (!id || id === vencedor || emRepescagem.has(id) || vistos.has(id)) continue;
+
+      vistos.add(id);
+      disponiveis.push({
+        ladoId: id,
+        confrontoId: confronto.id ?? null,
+        ausente: ausente === id
+      });
+    }
+  }
+
+  return disponiveis;
+}
+
+export function preencherRepescagemDaEdicao(chave, perdedores = [], selecionados = []) {
+  const permitidos = (Array.isArray(perdedores) ? perdedores : []).map(idDoLado);
+  return preencherRepescagem(chave, selecionados, { permitidos });
+}
+
+export function montarEntradaPontuacao({ edicao = {}, lados = [], confrontos = [] } = {}) {
+  const snapshot = edicao.regras_snapshot ?? edicao.regras ?? {};
+  const regras = {
+    pontosPorFase: snapshot.pontosPorFase ?? {},
+    pontosTwolala: Number(snapshot.pontosTwolala ?? 0),
+    twolalaPreFase: Boolean(snapshot.twolalaPreFase),
+    desempate: Array.isArray(snapshot.desempate) ? snapshot.desempate : []
+  };
+
+  const especial = Boolean(edicao.especial);
+  const efeito = edicao.especial_efeito;
+  const pontuacao = {
+    contaPontos: edicao.conta_pontos !== false,
+    multiplicador: especial && efeito === 'multiplicador'
+      ? Math.max(1, Number(edicao.especial_multiplicador ?? 1))
+      : 1,
+    multiplicadorTwolala: especial && Boolean(edicao.especial_afeta_twolala),
+    bonus: especial && efeito === 'bonus'
+      ? Math.max(0, Number(edicao.especial_bonus ?? 0))
+      : 0
+  };
+
+  const wo = {
+    ausentePontos: Boolean(edicao.wo_ausente_pontua),
+    comoTwolala: Boolean(edicao.wo_como_twolala)
+  };
+
+  const ladosEntrada = (Array.isArray(lados) ? lados : []).map((lado) => ({
+    id: idDoLado(lado),
+    integrantes: (lado.integrantes ?? []).map(idDoLado)
+  }));
+
+  const confrontosEntrada = (Array.isArray(confrontos) ? confrontos : []).map((confronto) => ({
+    id: confronto.id,
+    fase: confronto.fase,
+    lados: (confronto.lados ?? []).map(idDoLado),
+    vencedor: idDoLado(confronto.vencedor),
+    placar: confronto.placar ?? {},
+    rounds: Number(confronto.rounds ?? edicao.rounds ?? 3),
+    wo: Boolean(confronto.wo),
+    ausente: confronto.ausente == null ? null : idDoLado(confronto.ausente),
+    twolala: confronto.twolala,
+    repescagem: Boolean(confronto.repescagem)
+  }));
+
+  return calcularPontuacao({
+    lados: ladosEntrada,
+    confrontos: confrontosEntrada,
+    regras,
+    edicao: pontuacao,
+    wo
+  });
+}
+
+export function resumoPublicacao({
+  edicao = {},
+  chave = null,
+  confrontos = [],
+  temporadaAberta = false
+} = {}) {
+  const pendencias = [];
+
+  if (!temporadaAberta) {
+    pendencias.push('A temporada precisa estar aberta.');
+  }
+
+  if (Number(chave?.quantidadeRepescagem) > 0) {
+    pendencias.push(`Faltam ${chave.quantidadeRepescagem} vaga(s) de repescagem.`);
+  }
+
+  const lista = Array.isArray(confrontos) ? confrontos : [];
+  if (lista.length === 0) {
+    pendencias.push('Nenhum confronto foi montado.');
+  }
+
+  for (const confronto of lista) {
+    const lados = (confronto.lados ?? []).filter(Boolean);
+    if (lados.length < 2) {
+      pendencias.push(`O confronto ${confronto.id ?? ''} está sem os dois lados.`);
+    }
+    if (!confronto.vencedor) {
+      pendencias.push(`O confronto ${confronto.id ?? ''} está sem vencedor.`);
+    }
+  }
+
+  const finais = lista.filter((confronto) => confronto.fase === 'final');
+  if (finais.length !== 1 || !finais[0].vencedor) {
+    pendencias.push('A final precisa ter um campeão definido.');
+  }
+
+  const temWo = lista.some((confronto) => confronto.wo);
+  if (temWo && typeof edicao.wo_ausente_pontua !== 'boolean') {
+    pendencias.push('Diga se o ausente em WO recebe os pontos da fase.');
+  }
+
+  const snapshot = edicao.regras_snapshot ?? edicao.regras ?? {};
+  const pontos = snapshot.pontosPorFase ?? {};
+  const fasesObrigatorias = Number(edicao.tamanho_chave) === 16
+    ? ['primeira', 'segunda', 'semifinal', 'vice', 'campeao']
+    : ['primeira', 'semifinal', 'vice', 'campeao'];
+
+  for (const fase of fasesObrigatorias) {
+    if (!Number.isFinite(Number(pontos[fase]))) {
+      pendencias.push(`Faltam os pontos da fase ${fase}.`);
+    }
+  }
+
+  return { podePublicar: pendencias.length === 0, pendencias };
+}
