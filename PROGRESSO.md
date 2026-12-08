@@ -4,7 +4,7 @@
 
 - **Etapa 2 — Base do front-end, visual e conexão com o Supabase:** concluída e publicada em 07/12/2026 em `https://bomfasopoeta.github.io/valerank/`.
 - **Etapa 3 — Login, liberação, permissões e painel do administrador:** concluída, testada no banco real e publicada em 08/12/2026 na mesma URL. Scripts SQL rodados; contas fictícias removidas; site publicado validado por Arthur.
-- **Etapa 4 — Batalhas, foto, regras, temporadas e equipe:** em andamento. O `sql/05_batalhas_equipe.sql` já foi executado e conferido no Supabase; o `sql/06_regras_temporadas.sql` aguarda execução. As telas ainda não foram feitas. Modo de pontuação decidido: **somente colocação final**.
+- **Etapa 4 — Batalhas, foto, regras, temporadas e equipe:** em andamento. Os scripts `sql/05_batalhas_equipe.sql` e `sql/06_regras_temporadas.sql` foram executados e conferidos no Supabase. Agora começa a construção das telas. Modo de pontuação: **somente colocação final**.
 - Etapas 5 a 9: não iniciadas.
 
 ## Feito
@@ -107,8 +107,8 @@
 - [x] `sql/05_batalhas_equipe.sql` escrito: tabelas `batalhas` e `batalha_coorganizadores`, RLS, bucket público `batalhas` (JPEG/PNG/WebP até 2 MB, upload só pela equipe), RPCs e substituição de `revogar_organizador`.
 - [x] `sql/06_regras_temporadas.sql` escrito: `regras` (twolala, pré-fase e desempate), `regras_fases` (colocação final nas chaves 8 e 16) e `temporadas` (no máximo uma aberta), com o checklist foto/pontos.
 - [x] Arthur rodou o `05` em 08/12/2026; conferência: `tabelas = 2`, `politicas = 3`, `funcoes = 12`, `bucket_publico = true`, `politicas_fotos = 4`.
-- [ ] Arthur rodar o `06` depois do `05` e enviar o resultado.
-- [ ] Conferir tabelas, RPCs, políticas e upload pelo banco real (o 05 já foi conferido pela API).
+- [x] Arthur rodou o `06` em 08/12/2026; conferência: `tabelas = 3`, `politicas = 4`, `funcoes = 6`, `indice_uma_aberta = 1`, `trigger_temporadas = 1`. Todas as suposições foram confirmadas.
+- [x] Conferir tabelas, RPCs e políticas pela API real; falta testar upload e leitura da foto com uma conta de equipe.
 - [ ] Telas do painel, regras, temporadas, equipe e aba Batalhas do admin.
 
 ### Verificações no Supabase real (08/12/2026)
@@ -116,7 +116,8 @@
 - 05 executado no SQL Editor com a linha final esperada.
 - API com a chave publicável: anon lê `batalhas` (`200`, lista vazia), não lê `batalha_coorganizadores` (`401`, `42501`), não executa `minhas_batalhas` nem `criar_batalha` (`401`, `42501`).
 - Bucket `batalhas` responde “Object not found” para um caminho inexistente (ou seja, o bucket existe e é público).
-- `regras` ainda responde `404 PGRST205`, como esperado antes do 06.
+- 06 executado no SQL Editor com a linha final esperada.
+- API: anon lê `temporadas` (`200`, lista vazia); `regras` e `regras_fases` são negadas (`401`, `42501`); as seis RPCs de regras/temporadas existem e são negadas para anon (`401`, `42501`).
 
 ### Verificações locais da etapa 4 (08/12/2026)
 
@@ -125,8 +126,8 @@
 - Conferência final do 05: `tabelas = 2`, `politicas = 3`, `funcoes = 12`, `bucket_publico = true`, `politicas_fotos = 4`.
 - Passaram no 06: salvar as duas chaves, checklist com foto/pontos, apagar a chave 16 ao salvar só a 8, recusa de fase faltando/repetida, pontos negativos, desempate repetido e nenhuma chave; criar/renomear/encerrar/reabrir temporada; bloqueio de duas abertas e de renomear encerrada; leitura pública só de batalha ativa; equipe lendo batalha desativada; bloqueio em batalha excluída; e `INSERT` direto negado para `authenticated`.
 - Conferência final do 06: `tabelas = 3`, `politicas = 4`, `funcoes = 6`, `indice_uma_aberta = 1`, `trigger_temporadas = 1`.
-- Ainda falta rodar no Supabase real: criação do bucket via SQL, políticas do Storage e conferência pela API com a chave publicável.
-- Suposições do 06 que Arthur precisa confirmar: pontos por twolala obrigatórios e sem padrão; pré-fase só com o aviso de twolala; desempate com os cinco critérios, todos obrigatórios e sem repetir; checklist de pontos completo quando pelo menos uma chave está inteira; enviar `null` numa chave apaga as fases dela; nenhuma temporada é criada automaticamente; temporada encerrada precisa ser reaberta para renomear.
+- Ainda falta testar no Supabase real: upload e leitura da foto com uma conta de equipe (o bucket e as políticas já existem).
+- Suposições do 06 confirmadas por Arthur em 08/12/2026: pontos por twolala obrigatórios e sem padrão; pré-fase só com o aviso de twolala; desempate com os cinco critérios, todos obrigatórios e sem repetir; checklist de pontos completo quando pelo menos uma chave está inteira; enviar `null` numa chave apaga as fases dela; nenhuma temporada é criada automaticamente; temporada encerrada precisa ser reaberta para renomear.
 
 ## Pendente
 
@@ -177,6 +178,7 @@
 
 ## Próximo passo
 
-1. Arthur rodar `sql/06_regras_temporadas.sql` depois do 05 e enviar o resultado (esperado: `tabelas = 3`, `politicas = 4`, `funcoes = 6`, `indice_uma_aberta = 1`, `trigger_temporadas = 1`), confirmando as suposições anotadas acima.
-2. Conferir tabelas, RPCs, políticas e upload pela API real e liberar a exibição da foto no CSP (`img-src`).
-3. Começar as telas do painel, regras, temporadas, equipe e aba Batalhas do admin.
+1. Construir as telas da etapa 4 na ordem: painel “Minhas batalhas”, criar/editar batalha, checklist (foto e pontos), regras, temporadas, equipe e aba Batalhas do admin.
+2. Testar cada tela com `node --test` e no navegador em 360px e 1296px.
+3. Liberar a exibição da foto no CSP (`img-src`) e testar upload/leitura com uma conta de equipe.
+4. Atualizar o `PROGRESSO.md` a cada parte e commitar localmente; só publicar com o “ok” de Arthur.
