@@ -2,8 +2,8 @@
 
 ## Estado atual
 
-- **Etapa 1 — Plano:** plano fechado com as respostas de Arthur; aguardando reativação do Supabase e aprovação para iniciar a etapa 2.
-- Etapas 2 a 9: não iniciadas.
+- **Etapa 2 — Base do front-end, visual e conexão com o Supabase:** concluída localmente em 07/12/2026, aguardando o "ok" de Arthur para publicar no GitHub Pages.
+- Etapas 3 a 9: não iniciadas.
 
 ## Feito
 
@@ -16,10 +16,33 @@
 - [x] Ranking anual automático incluído na primeira versão; histórico importado não soma nele.
 - [x] Edição "somente registro" definida: aparece tudo, inclusive pré-fase; não soma pontos; título entra na galeria normalmente.
 
-## Pendente na etapa 1
+### Etapa 2
 
-- [ ] Arthur reativar o projeto Supabase (está pausado).
-- [ ] Aprovação do plano para iniciar a etapa 2.
+- [x] `index.html` com cabeçalho, rodapé, região de conteúdo e CSP (sem `frame-ancestors`, que é ignorado em `<meta>`).
+- [x] Visual completo: tokens de cor/tipografia/espaçamento, base, componentes (botões, campos, cartões, selos, tabelas, abas, toasts, estados) e telas.
+- [x] Tela inicial com hero, busca, exemplo de ranking, recursos, passos e chamada para cadastro.
+- [x] Roteador por hash com rotas, parâmetros, consulta e tela 404.
+- [x] Cliente Supabase com versão fixa (`@supabase/supabase-js@2.120.0` via jsDelivr) e chave publicável.
+- [x] Sessão do usuário (`auth.js`) e cabeçalho que muda com login/logout.
+- [x] Placeholders de login, cadastro, senha, aguardando liberação, troca de senha, painel, admin, busca e página da batalha.
+- [x] Servidor local `dev-server.js` com suporte a `BASE_PATH` (testado em `/valerank/`, igual ao GitHub Pages).
+- [x] `README.md` com instruções de execução, estrutura, Supabase e publicação.
+- [x] `.nojekyll` para o GitHub Pages não processar com Jekyll.
+- [x] Testes automatizados: 11 testes em `node --test` (config, roteador, escape de HTML), todos passando.
+
+## Verificações feitas na etapa 2
+
+- Supabase ativo: `GET /auth/v1/health` responde 200.
+- Chave publicável válida: consulta REST a tabela inexistente retorna 404 `PGRST205` (não 401).
+- Site local em `http://localhost:8080/` e em `http://localhost:8081/valerank/`: renderiza, sem erros no console.
+- Rotas testadas no navegador: `#/`, `#/buscar?q=...`, `#/entrar`, `#/batalha/foo`, rota inexistente.
+- Layout em 360px: sem rolagem horizontal; botões com pelo menos 44px de altura.
+- Nenhum caminho absoluto (`/css`, `/js`) que quebre no subdiretório `/valerank/`.
+
+## Pendente
+
+- [ ] Arthur dar o "ok" para enviar ao GitHub.
+- [ ] Publicar no GitHub Pages e testar no celular de Arthur.
 
 ## Decisões já tomadas (não perguntar de novo)
 
@@ -44,6 +67,7 @@
 
 ## Próximo passo
 
-1. Arthur reativa o Supabase.
-2. Arthur dá o "ok" no plano.
-3. Iniciar a etapa 2: projeto base, visual, conexão com o Supabase e publicação.
+1. Arthur dá o "ok" para publicar.
+2. Enviar a `main` ao GitHub e ativar o GitHub Pages (branch `main`, raiz).
+3. Abrir `https://bomfasopoeta.github.io/valerank/` no celular de Arthur.
+4. Iniciar a etapa 3: login, cadastro, liberação manual, permissões, painel do administrador e primeiros scripts SQL.

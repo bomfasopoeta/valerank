@@ -1,0 +1,11 @@
+{
+  "name": "valerank",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Ranking, chaveamento e histórico de batalhas de rima.",
+  "scripts": {
+    "start": "node dev-server.js",
+    "test": "node --test"
+  }
+}

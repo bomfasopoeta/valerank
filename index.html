@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0A0A0A">
+  <meta name="description" content="ValeRANK: ranking, chaveamento e histórico de batalhas de rima. Pontos, twolalas e títulos calculados sozinhos.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://yqsqllbhtyuasjnbealq.supabase.co wss://yqsqllbhtyuasjnbealq.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
+  <title>ValeRANK — ranking de batalhas de rima</title>
+  <link rel="stylesheet" href="./css/tokens.css">
+  <link rel="stylesheet" href="./css/base.css">
+  <link rel="stylesheet" href="./css/componentes.css">
+  <link rel="stylesheet" href="./css/telas.css">
+  <script type="module" src="./js/app.js"></script>
+</head>
+<body>
+  <a class="pular-link" href="#conteudo">Pular para o conteúdo</a>
+
+  <div class="app">
+    <header class="topo" id="topo">
+      <div class="topo__interno">
+        <a class="marca" href="#/" aria-label="ValeRANK, ir para o início">
+          <span class="marca__texto">ValeRANK</span>
+        </a>
+        <nav class="topo__acoes" id="topo-acoes" aria-label="Conta">
+          <a class="botao botao--fantasma botao--pequeno" href="#/entrar">Entrar</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="conteudo" class="conteudo" tabindex="-1">
+      <div class="carregando-inicial" role="status">
+        <span class="carregando-inicial__marca">ValeRANK</span>
+        <span class="carregando-inicial__texto">Carregando…</span>
+      </div>
+    </main>
+
+    <footer class="rodape" id="rodape">
+      <div class="rodape__interno">
+        <p class="rodape__marca">ValeRANK</p>
+        <p class="rodape__texto">Ranking de batalhas de rima. Feito para organizar, não para complicar.</p>
+      </div>
+    </footer>
+  </div>
+
+  <div id="toasts" class="toasts" aria-live="polite" aria-atomic="false"></div>
+
+  <noscript>
+    <div class="aviso-noscript">
+      O ValeRANK precisa de JavaScript para funcionar. Ative o JavaScript no navegador e recarregue a página.
+    </div>
+  </noscript>
+</body>
+</html>
