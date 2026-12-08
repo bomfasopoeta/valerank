@@ -1211,6 +1211,10 @@ create policy batalhas_fotos_exclusao
     )
   );
 
+-- Faz a API (PostgREST) enxergar as tabelas e funções novas na hora.
+-- Fica antes do select final para o resultado da conferência aparecer.
+notify pgrst, 'reload schema';
+
 -- ---------------------------------------------------------------
 -- Conferência final
 -- ---------------------------------------------------------------
@@ -1239,6 +1243,3 @@ select
     where schemaname = 'storage'
       and tablename = 'objects'
       and policyname like 'batalhas_fotos%') as politicas_fotos;
-
--- Faz a API (PostgREST) enxergar as tabelas e funções novas na hora.
-notify pgrst, 'reload schema';
