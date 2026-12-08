@@ -9,21 +9,33 @@ Rode **um arquivo por vez**, nesta ordem, no **SQL Editor** do Supabase
 | 2 | `02_perfis_papeis.sql` | Cria `perfis`, o RLS, o trigger de cadastro e preenche o perfil de contas que já existiam. | O resultado no fim mostra a contagem de contas por papel. |
 | 3 | `03_funcoes_admin.sql` | Cria (ou recria) as funções de aprovar, recusar e revogar organizador. | O resultado no fim lista as três funções com `authenticated_pode_executar = true`. |
 | 4 | `04_garantir_perfis.sql` | Garante a leitura de todos os perfis pelo admin, o preenchimento de contas antigas e o trigger de cadastro. | O resultado no fim mostra `perfis_admin_le_todos, perfis_le_proprio`, `eh_admin_security_definer = true` e `trigger_cadastro = true`. |
-| 5 | `99_admin_inicial.sql` | Torna a sua conta administradora. | Troque `COLOQUE-O-EMAIL-AQUI` pelo seu e-mail antes de rodar; o resultado lista os administradores. |
-| 6 | `99_senha_provisoria.sql` | Define uma senha provisória para alguém (sem e-mail). | Troque `COLOQUE-O-EMAIL-AQUI` e `TROQUE` antes de rodar; use só quando alguém pedir. |
+| 5 | `05_batalhas_equipe.sql` | Cria `batalhas` e `batalha_coorganizadores`, o bucket público `batalhas` com as políticas da foto e as funções de criar, editar, excluir, restaurar e desativar batalha, gerir a equipe e transferir a responsabilidade. Também atualiza `revogar_organizador`. | O resultado no fim mostra `tabelas = 2`, `politicas = 3`, `funcoes = 12`, `bucket_publico = true` e `politicas_fotos = 4`. |
+| 6 | `99_admin_inicial.sql` | Torna a sua conta administradora. | Troque `COLOQUE-O-EMAIL-AQUI` pelo seu e-mail antes de rodar; o resultado lista os administradores. |
+| 7 | `99_senha_provisoria.sql` | Define uma senha provisória para alguém (sem e-mail). | Troque `COLOQUE-O-EMAIL-AQUI` e `TROQUE` antes de rodar; use só quando alguém pedir. |
 
 ## Antes de rodar
 
 1. Confirme no painel do Supabase que a confirmação de e-mail está **desativada**
    (Authentication → Providers → Email).
-2. Rode `01_utilidades.sql`, `02_perfis_papeis.sql`, `03_funcoes_admin.sql` e
-   `04_garantir_perfis.sql` nesta ordem. Se um deles falhar, pare e me envie a
-   mensagem.
+2. Rode `01_utilidades.sql`, `02_perfis_papeis.sql`, `03_funcoes_admin.sql`,
+   `04_garantir_perfis.sql` e `05_batalhas_equipe.sql` nesta ordem. Se um deles
+   falhar, pare e me envie a mensagem.
 3. Crie sua conta pelo site (`#/cadastro`). O trigger do passo 2 gera o perfil.
    Se a conta já existia antes, o script 02 também preenche o perfil dela.
 4. Rode `99_admin_inicial.sql` com o seu e-mail.
-5. Depois de rodar o 03, rode `notify pgrst, 'reload schema';` para a API
-   enxergar as funções novas.
+5. Depois de rodar o 03 e o 05, rode `notify pgrst, 'reload schema';` para a API
+   enxergar as funções e tabelas novas. O 05 já traz esse aviso no fim.
+
+> O `05_batalhas_equipe.sql` substitui a função `revogar_organizador` criada no
+> 03 (agora ela bloqueia quem ainda responde por batalha e remove os vínculos
+> de co-organização). Se você rodar o 03 de novo depois, rode o 05 de novo em
+> seguida.
+
+> O 05 cria o bucket público `batalhas` (leitura pública; upload só pela equipe
+> da batalha; JPEG, PNG e WebP até 2 MB). Se o SQL Editor não tiver permissão
+> para criar o bucket, crie em **Storage → New bucket** com o nome `batalhas`,
+> marcado como público, limite de 2 MB e esses três tipos, e rode o 05 de novo
+> para criar as políticas.
 
 > Se o painel do administrador mostrar só a sua conta, rode o
 > `04_garantir_perfis.sql`: ele recria a política que deixa o admin ver todos
@@ -94,8 +106,8 @@ select 'contas em auth.users',
 
 - `pendente`: entrou, mas ainda não foi liberado. Vê a tela de aguardando.
 - `publico`: conta sem permissão de organizar. Vê o site e o próprio perfil.
-- `organizador`: pode criar e gerir batalhas (a partir da etapa 4).
-- `admin`: vê todos os perfis, aprova, recusa, revoga e libera organizadores de novo.
+- `organizador`: pode criar e gerir as próprias batalhas, com foto, regras, temporadas e equipe.
+- `admin`: vê todos os perfis, aprova, recusa, revoga e libera organizadores de novo; vê todas as batalhas, transfere a responsabilidade, desativa, reativa e restaura.
 
 O papel fica em `public.perfis.papel`, nunca em `user_metadata`. Ninguém
 consegue alterar o próprio papel pelo site: só as funções de administrador
@@ -106,8 +118,36 @@ recusada ou revogada pode ser liberada de novo pelo painel, sem SQL.
 
 ## Reverter
 
-Os scripts são idempotentes na primeira execução. Para recomeçar do zero
-(apaga os perfis e a auditoria, **não apaga as contas do Auth**):
+Os scripts são idempotentes na primeira execução. Para remover a etapa 4
+(batalhas, equipe, funções e políticas da foto):
+
+```sql
+drop policy if exists batalhas_fotos_leitura on storage.objects;
+drop policy if exists batalhas_fotos_insercao on storage.objects;
+drop policy if exists batalhas_fotos_atualizacao on storage.objects;
+drop policy if exists batalhas_fotos_exclusao on storage.objects;
+drop table if exists public.batalha_coorganizadores;
+drop table if exists public.batalhas cascade;
+drop function if exists public.criar_batalha(text, text, text, text, text, text, text);
+drop function if exists public.atualizar_batalha(uuid, text, text, text, text, text, text, text);
+drop function if exists public.definir_foto(uuid, text);
+drop function if exists public.excluir_batalha(uuid);
+drop function if exists public.restaurar_batalha(uuid);
+drop function if exists public.desativar_batalha(uuid);
+drop function if exists public.reativar_batalha(uuid);
+drop function if exists public.adicionar_coorganizador(uuid, text);
+drop function if exists public.remover_coorganizador(uuid, uuid);
+drop function if exists public.transferir_responsavel(uuid, uuid);
+drop function if exists public.equipe_batalha(uuid);
+drop function if exists public.minhas_batalhas();
+```
+
+O 05 substitui `revogar_organizador`; para voltar ao comportamento do 03, rode
+o `03_funcoes_admin.sql` de novo. As fotos e o bucket `batalhas` são apagados
+em **Storage → Buckets** (não pelo SQL).
+
+Para recomeçar do zero depois disso (apaga os perfis e a auditoria, **não
+apaga as contas do Auth**):
 
 ```sql
 drop table if exists public.perfis cascade;

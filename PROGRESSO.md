@@ -4,7 +4,8 @@
 
 - **Etapa 2 — Base do front-end, visual e conexão com o Supabase:** concluída e publicada em 07/12/2026 em `https://bomfasopoeta.github.io/valerank/`.
 - **Etapa 3 — Login, liberação, permissões e painel do administrador:** concluída, testada no banco real e publicada em 08/12/2026 na mesma URL. Scripts SQL rodados; contas fictícias removidas; site publicado validado por Arthur.
-- Etapas 4 a 9: não iniciadas.
+- **Etapa 4 — Batalhas, foto, regras, temporadas e equipe:** em andamento. O `sql/05_batalhas_equipe.sql` está escrito e aguarda execução no Supabase; as telas ainda não foram feitas.
+- Etapas 5 a 9: não iniciadas.
 
 ## Feito
 
@@ -100,6 +101,15 @@
 - Publicação em 08/12/2026: push para `main` (commit `8acf949`); o site em `https://bomfasopoeta.github.io/valerank/` já serve a etapa 3. Conferido no navegador: `#/entrar` e `#/cadastro` renderizam, um login inválido chega ao Supabase e mostra “E-mail ou senha incorretos”, sem erro de CSP.
 - Nenhuma pendência da etapa 3. Arthur validou o site publicado em 08/12/2026.
 
+### Etapa 4 (em andamento)
+
+- [x] Corte revisado com Arthur: batalha com nome, cidade, endereço, dia (ou "sem dia fixo"), frequência e foto; checklist só com foto e pontos; regras só para chaves de 8 e 16; sem rounds, formato, WO ou bônus de participação nas regras da batalha; sem MC nesta etapa.
+- [x] `sql/05_batalhas_equipe.sql` escrito: tabelas `batalhas` e `batalha_coorganizadores`, RLS, bucket público `batalhas` (JPEG/PNG/WebP até 2 MB, upload só pela equipe), RPCs e substituição de `revogar_organizador`.
+- [ ] Arthur rodar o `05` no SQL Editor e enviar o resultado.
+- [ ] Conferir tabelas, RPCs, políticas e upload pelo banco real.
+- [ ] Escrever o `06_regras_temporadas.sql` depois da decisão sobre o modo de pontuação.
+- [ ] Telas do painel, regras, temporadas, equipe e aba Batalhas do admin.
+
 ## Pendente
 
 - [x] Arthur testar **Revogar** e **Liberar** na conta “Teste Diagnostico”.
@@ -118,7 +128,7 @@
 - Senha com pelo menos 8 e no máximo 72 caracteres.
 - O papel fica em `public.perfis.papel`, nunca em `user_metadata`; só RPC de admin ou SQL Editor alteram.
 - Aprovar organizador aceita conta `pendente` ou `publico`, para permitir liberar de novo quem foi recusado ou revogado.
-- Painel do administrador da etapa 3 cobre pendentes e usuários; batalhas e backup ficam para etapas seguintes.
+- Painel do administrador da etapa 3 cobre pendentes e usuários; batalhas entram na etapa 4 e backup na etapa 9.
 - Não há tela para promover administrador: a primeira conta é promovida por `sql/99_admin_inicial.sql`.
 - Nada vira saldo inicial: importação é só base e registro.
 - Evento sem número conta como título, com número opcional e nome/tipo do evento.
@@ -134,11 +144,21 @@
 - Bônus de edição especial: para todos os MCs participantes.
 - Batalhas fictícias autorizadas para demonstração e testes.
 - Textos de teste ficam fora do repositório público ou com nomes fictícios.
+- Batalha: nome, cidade, endereço, dia da semana (ou "sem dia fixo") e frequência (semanal, quinzenal, mensal ou "outra" com explicação) são obrigatórios; descrição é opcional.
+- Foto da batalha: JPG, PNG ou WebP até 2 MB; leitura pública, upload só pela equipe da batalha.
+- Checklist da batalha: só foto e pontos. A temporada só é criada quando o organizador quiser; nada de temporada automática.
+- Regras de pontuação: só chaves de 8 e 16 MCs; o organizador define todos os valores, sem valores iniciais ou padrão.
+- Rounds, formato (solo, dupla, trio, quarteto ou quinteto), WO e bônus de participação saem das regras da batalha e ficam para o registro da edição; bônus só na edição de dobro de pontos.
+- Pré-fase não tem pontos; nas regras da batalha o organizador só define se twolalas da pré-fase contam.
+- Sem entidade MC na etapa 4: os nomes são digitados no registro da edição e não criam perfil.
+- Exclusão de batalha é lógica, feita pelo responsável; a restauração é do administrador.
+- Transferir a responsabilidade mantém o antigo responsável como co-organizador.
+- Revogar organizador bloqueia se ele responde por batalha não excluída e remove os vínculos de co-organização.
+- Aba Batalhas do admin: transferir responsabilidade, desativar/reativar e restaurar.
 
 ## Próximo passo
 
-1. Arthur roda, nesta ordem, `sql/01_utilidades.sql` e `sql/02_perfis_papeis.sql` no SQL Editor do Supabase.
-2. Arthur cria a conta dele em `#/cadastro` e roda `sql/99_admin_inicial.sql` com o e-mail dele.
-3. Testar o fluxo completo no navegador: cadastro, tela de aguardando, aprovação, login de organizador, painel do administrador e troca de senha.
-4. Criar contas fictícias e rodar os testes de permissão direto no banco.
-5. Com tudo passando, pedir o "ok" de Arthur e publicar a etapa 3.
+1. Arthur roda `sql/05_batalhas_equipe.sql` no SQL Editor e envia o resultado (esperado: `tabelas = 2`, `politicas = 3`, `funcoes = 12`, `bucket_publico = true`, `politicas_fotos = 4`).
+2. Arthur responde à dúvida do modo de pontuação (colocação final x acumulado) para eu escrever o `06_regras_temporadas.sql`.
+3. Depois do 05, conferir tabelas, RPCs, políticas e upload pela API real.
+4. Escrever o `06`, rodar e começar as telas do painel, regras, temporadas, equipe e aba Batalhas do admin.

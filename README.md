@@ -2,7 +2,7 @@
 
 Ranking, chaveamento e histórico de batalhas de rima. O organizador registra as edições e o sistema calcula pontos, twolalas e títulos.
 
-**Status:** etapa 2 publicada em `https://bomfasopoeta.github.io/valerank/`. A etapa 3 (login, cadastro, liberação manual, permissões e painel do administrador) está implementada localmente, aguardando a execução dos scripts SQL e os testes de permissão.
+**Status:** etapa 3 publicada em `https://bomfasopoeta.github.io/valerank/`. A etapa 4 (batalhas, foto, regras, temporadas e equipe) está em andamento: o primeiro script do banco está pronto e aguarda execução no Supabase.
 
 ## Como rodar localmente
 
@@ -47,7 +47,7 @@ docs/               plano, batalhas fictícias e documentação
 - O projeto está em `https://yqsqllbhtyuasjnbealq.supabase.co`.
 - A confirmação de e-mail está desativada; a liberação de organizador é manual pelo administrador.
 
-### Banco da etapa 3
+### Banco da etapa 4
 
 Rode os arquivos de `sql/` **um por vez**, nesta ordem, no SQL Editor do Supabase:
 
@@ -55,8 +55,13 @@ Rode os arquivos de `sql/` **um por vez**, nesta ordem, no SQL Editor do Supabas
 2. `02_perfis_papeis.sql` — tabela `perfis`, RLS, trigger de cadastro e preenchimento dos perfis que já existiam.
 3. `03_funcoes_admin.sql` — funções de aprovar, recusar e revogar organizador (só admin).
 4. `04_garantir_perfis.sql` — garante a leitura de todos os perfis pelo admin e confere o trigger de cadastro.
-5. `99_admin_inicial.sql` — troca o e-mail de exemplo pelo seu e libera a primeira conta como administradora.
-6. `99_senha_provisoria.sql` — só quando alguém pedir senha provisória; troque o e-mail e a senha antes de rodar.
+5. `05_batalhas_equipe.sql` — tabelas `batalhas` e `batalha_coorganizadores`, bucket público `batalhas` (fotos) e funções de criar, editar, excluir, restaurar, desativar e gerir a equipe.
+6. `99_admin_inicial.sql` — troca o e-mail de exemplo pelo seu e libera a primeira conta como administradora.
+7. `99_senha_provisoria.sql` — só quando alguém pedir senha provisória; troque o e-mail e a senha antes de rodar.
+
+> Se rodar o `03_funcoes_admin.sql` de novo depois do `05`, rode o `05` em
+> seguida: ele substitui a função `revogar_organizador` para bloquear quem
+> ainda responde por batalha.
 
 O passo a passo e a conferência estão em [`sql/README.md`](sql/README.md).
 
@@ -66,14 +71,14 @@ O passo a passo e a conferência estão em [`sql/README.md`](sql/README.md).
 |---|---|
 | `pendente` | Entrou, mas ainda não foi liberado. Vê a tela de aguardando. |
 | `publico` | Conta sem permissão de organizar. Vê o site e o próprio perfil. |
-| `organizador` | Pode criar e gerir batalhas (a partir da etapa 4). |
-| `admin` | Vê todos os perfis, aprova, recusa e revoga organizadores. |
+| `organizador` | Pode criar e gerir as próprias batalhas, com foto, regras, temporadas e equipe. |
+| `admin` | Vê todos os perfis, aprova, recusa e revoga organizadores; vê todas as batalhas, transfere a responsabilidade, desativa, reativa e restaura. |
 
 O papel fica em `public.perfis.papel`, nunca em `user_metadata`. Ninguém altera o próprio papel pelo site: só as funções de administrador ou o SQL Editor mudam esse campo.
 
 ### Primeiro administrador
 
-1. Rode `sql/01_utilidades.sql`, `sql/02_perfis_papeis.sql`, `sql/03_funcoes_admin.sql` e `sql/04_garantir_perfis.sql` na ordem.
+1. Rode `sql/01_utilidades.sql`, `sql/02_perfis_papeis.sql`, `sql/03_funcoes_admin.sql`, `sql/04_garantir_perfis.sql` e `sql/05_batalhas_equipe.sql` na ordem.
 2. Crie sua conta pelo site em `#/cadastro`. O trigger do script 02 gera o perfil.
 3. Abra `sql/99_admin_inicial.sql`, troque o e-mail de exemplo pelo seu e rode no SQL Editor.
 4. Saia e entre de novo. O cabeçalho passa a mostrar **Admin**.
@@ -94,13 +99,12 @@ O envio ao GitHub só acontece com o “ok” de Arthur.
 
 ## Próximas etapas
 
-1. Etapa 3: login, cadastro, liberação, permissões e painel do administrador — implementada; faltam os scripts SQL e os testes de permissão.
-2. Etapa 4: batalha, regras, equipe, temporadas e MCs.
-3. Etapa 5: motor de pontuação e chaveamento.
-4. Etapa 6: registro de edição.
-5. Etapa 7: páginas públicas, busca, ranking anual calculado e “Copiar ranking”.
-6. Etapa 8: importação de histórico.
-7. Etapa 9: backup, revisão final e documentação.
+1. Etapa 4: batalhas, foto, regras, temporadas e equipe — em andamento. MCs ficam para depois; os nomes serão digitados no registro da edição, sem criar perfil.
+2. Etapa 5: motor de pontuação e chaveamento.
+3. Etapa 6: registro de edição.
+4. Etapa 7: páginas públicas, busca, ranking anual calculado e “Copiar ranking”.
+5. Etapa 8: importação de histórico.
+6. Etapa 9: backup, revisão final e documentação.
 
 ## Documentação
 
