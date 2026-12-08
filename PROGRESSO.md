@@ -5,7 +5,7 @@
 - **Etapa 2 — Base do front-end, visual e conexão com o Supabase:** concluída e publicada em 07/12/2026 em `https://bomfasopoeta.github.io/valerank/`.
 - **Etapa 3 — Login, liberação, permissões e painel do administrador:** concluída, testada no banco real e publicada em 08/12/2026 na mesma URL. Scripts SQL rodados; contas fictícias removidas; site publicado validado por Arthur.
 - **Etapa 4 — Batalhas, foto, regras, temporadas e equipe:** concluída, testada no banco real e publicada em 08/12/2026 na mesma URL. Os scripts `sql/05_batalhas_equipe.sql` e `sql/06_regras_temporadas.sql` foram executados e conferidos no Supabase. Todas as telas e fluxos foram testados por Arthur, incluindo excluir e restaurar. Modo de pontuação: **somente colocação final**.
-- **Etapa 5 — Motor de pontuação e chaveamento:** implementada e testada localmente em 08/12/2026; falta publicar. O motor é puro, sem tela, usa chave explícita de 8 ou 16 com direta/pré-fase/repescagem, cobre de 6 a 26 lados e o caso da seção 7.3.
+- **Etapa 5 — Motor de pontuação e chaveamento:** concluída, testada e publicada em 08/12/2026 na mesma URL. O motor é puro, sem tela, usa chave explícita de 8 ou 16 com direta/pré-fase/repescagem, cobre de 6 a 26 lados e o caso da seção 7.3.
 - Etapas 6 a 9: não iniciadas.
 
 ## Feito
@@ -181,7 +181,7 @@
 - [x] Testes: 108 no total, incluindo o caso da seção 7.3 (A 7, E 5, C/H 2, B/D/F 1, G 0; posições 1º, 2º, 3º, 3º, 5º, 5º, 5º, 8º), 2x0 em 5 rounds, dobro 12/14, pré-fase, WO, 3 lados, dupla/trio, repescagem com perdedor voltando (inclusive campeão) e chaveamentos de 8 direta, 16 direta, 13→8 (5+3), 12→8 (4+4), 15→8 (7+1), 16→8 (8+0), 17→16 (1+15), 26→16 (10+6), repescagem 6→8, 7→8, 11→16 e 13→16.
 - [x] Decisão registrada: o modo acumulado foi descartado na etapa 4 e não foi implementado.
 - [ ] Integrar o motor ao registro de edição (etapa 6).
-- [ ] Publicar no GitHub Pages depois do “ok” de Arthur.
+- [x] Publicada no GitHub Pages em 08/12/2026, depois do “ok” de Arthur.
 
 ### Verificações locais da etapa 5 (08/12/2026)
 
@@ -190,6 +190,12 @@
 - Chaveamento recusa 2, 4 e 32 lados, formato desconhecido, quantidade incompatível, 5 lados na repescagem de 8, 10 na repescagem de 16, 17 na pré-fase de 8, 27 na pré-fase de 16, lados repetidos e ordem incompleta; `preencherRepescagem` fecha as vagas e respeita a lista de permitidos.
 - Pontuação: caso 7.3 com twolalas e WO; 2x0 em 5 rounds não é twolala; edição em dobro 12/14; pré-fase sem pontos; ausente em WO; WO como twolala; final de 3 lados; dupla/trio; edição somente registro; bônus; fase `segunda` da chave de 16; repescado que perde a repescagem fica na primeira fase e repescado que vence segue pontuando até onde parar, inclusive campeão.
 - Desempate: ordem configurada, empate dividindo posição e próxima posição pulando (1º, 1º, 3º).
+
+### Publicação da etapa 5 (08/12/2026)
+
+- Push para `main` de `7597673` até `1afa061`; o GitHub Pages passou a servir a etapa 5 na mesma URL.
+- Conferido no site publicado: página inicial `200`; `js/core/pontuacao.js` `200` com `repescagem`; `js/core/chaveamento.js` `200` com `preencherRepescagem` e `quantidadeRepescagem`.
+- O motor ainda não é importado por nenhuma tela; a etapa 5 não muda a interface. A validação é pelos 108 testes.
 
 ## Pendente
 
@@ -203,9 +209,9 @@
 - [x] Retestar excluir e restaurar depois da correção do handler: passou em 08/12/2026.
 - [x] Conferir o upload e a leitura real da foto no bucket `batalhas` com uma conta de equipe: foto pública respondeu `200` com `image/png`.
 - [x] Publicar a etapa 4 no GitHub Pages em 08/12/2026, depois do “ok” de Arthur.
-- [ ] Publicar a etapa 5 depois do “ok” de Arthur (o motor não muda nenhuma tela).
+- [x] Publicar a etapa 5 no GitHub Pages em 08/12/2026, depois do “ok” de Arthur.
 - [ ] Integrar o motor ao registro de edição na etapa 6.
-- [ ] Etapa 6: montar a tela que registra os confrontos, acumula os perdedores na lista de repescagem e preenche as vagas abertas; confirmar a pontuação dos confrontos de repescagem (o motor os trata como primeira fase).
+- [ ] Etapa 6: montar a tela que registra os confrontos, acumula os perdedores na lista de repescagem e preenche as vagas abertas; a pontuação da repescagem já está confirmada (primeira fase).
 
 ## Decisões já tomadas (não perguntar de novo)
 
@@ -257,5 +263,5 @@
 
 ## Próximo passo
 
-1. Arthur confirmar a nova regra de chaveamento e autorizar a publicação da etapa 5.
-2. Publicar a etapa 5 e iniciar a etapa 6 (registro de edição), listando o plano antes de implementar.
+1. Iniciar a etapa 6 (registro de edição), listando o plano antes de implementar: participantes, confrontos, repescagem, WO, edição especial e rascunho.
+2. Integrar o motor de chaveamento e pontuação ao registro e testar com dados fictícios antes de publicar.
