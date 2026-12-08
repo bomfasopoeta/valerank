@@ -2,6 +2,7 @@
 
 > Documento de planejamento. Nenhum código de produção foi escrito ainda.
 > Fonte da verdade: `PROMPT_ValeRANK.md`. Estado: `PROGRESSO.md`.
+> Regra vigente desde 08/12/2026: a chave principal é explícita (8 ou 16 lados) e o organizador escolhe **direta**, **pré-fase** ou **repescagem**. As seções que descrevem P = maior potência de 2 ≤ N estão superadas; vale o `PROGRESSO.md`.
 
 ## 1. Resumo da entrega
 
@@ -589,7 +590,7 @@ Esses casos viram testes automatizados em `tests/pontuacao.test.js`, com os dois
 
 ### 5.9 Chaveamento
 
-**Fórmula padrão**
+**Fórmula padrão** (superada em 08/12/2026 — a regra vigente está no `PROGRESSO.md`)
 - N = quantidade de lados (a partir de 2).
 - P = maior potência de 2 menor ou igual a N.
 - Pré-fase: N − P confrontos.
