@@ -67,6 +67,7 @@ export const telaBatalha = {
     });
 
     container.querySelector('[data-acao="remover-foto"]')?.addEventListener('click', async (evento) => {
+      const botao = evento.currentTarget;
       const ok = await confirmar({
         titulo: 'Remover a foto?',
         texto: 'A batalha fica sem foto até você enviar outra.',
@@ -75,7 +76,6 @@ export const telaBatalha = {
       });
       if (!ok) return;
 
-      const botao = evento.currentTarget;
       botao.disabled = true;
       try {
         const { data: batalha } = await supabase
@@ -94,6 +94,7 @@ export const telaBatalha = {
     });
 
     container.querySelector('[data-acao="excluir"]')?.addEventListener('click', async (evento) => {
+      const botao = evento.currentTarget;
       const ok = await confirmar({
         titulo: 'Excluir a batalha?',
         texto: 'Ela sai do painel e do site. O administrador pode restaurar depois.',
@@ -102,7 +103,6 @@ export const telaBatalha = {
       });
       if (!ok) return;
 
-      const botao = evento.currentTarget;
       botao.disabled = true;
       try {
         const { error } = await supabase.rpc('excluir_batalha', { p_batalha_id: id });
@@ -117,6 +117,7 @@ export const telaBatalha = {
     });
 
     container.querySelector('[data-acao="restaurar"]')?.addEventListener('click', async (evento) => {
+      const botao = evento.currentTarget;
       const ok = await confirmar({
         titulo: 'Restaurar a batalha?',
         texto: 'Ela volta a aparecer no painel e no site se estiver ativa.',
@@ -124,7 +125,6 @@ export const telaBatalha = {
       });
       if (!ok) return;
 
-      const botao = evento.currentTarget;
       botao.disabled = true;
       try {
         const { error } = await supabase.rpc('restaurar_batalha', { p_batalha_id: id });

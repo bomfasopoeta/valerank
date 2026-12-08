@@ -4,7 +4,7 @@
 
 - **Etapa 2 — Base do front-end, visual e conexão com o Supabase:** concluída e publicada em 07/12/2026 em `https://bomfasopoeta.github.io/valerank/`.
 - **Etapa 3 — Login, liberação, permissões e painel do administrador:** concluída, testada no banco real e publicada em 08/12/2026 na mesma URL. Scripts SQL rodados; contas fictícias removidas; site publicado validado por Arthur.
-- **Etapa 4 — Batalhas, foto, regras, temporadas e equipe:** em andamento. Os scripts `sql/05_batalhas_equipe.sql` e `sql/06_regras_temporadas.sql` foram executados e conferidos no Supabase. As telas foram construídas e testadas localmente; falta o teste com uma conta real (incluindo upload da foto) e a publicação. Modo de pontuação: **somente colocação final**.
+- **Etapa 4 — Batalhas, foto, regras, temporadas e equipe:** em andamento. Os scripts `sql/05_batalhas_equipe.sql` e `sql/06_regras_temporadas.sql` foram executados e conferidos no Supabase. As telas foram construídas e testadas localmente. O teste real de Arthur passou em criar batalha, foto, regras, temporadas, equipe, aprovação, transferência e desativar/reativar. Excluir falhou por um bug no handler, já corrigido; falta o reteste de excluir/restaurar e a publicação. Modo de pontuação: **somente colocação final**.
 - Etapas 5 a 9: não iniciadas.
 
 ## Feito
@@ -121,7 +121,8 @@
 - [x] 74 testes em `node --test`, todos passando.
 - [x] Conferência visual com dados fictícios em `tmp/` (fora do Git) em 360px e 1296px: painel, criar, resumo, editar, regras, temporadas, equipe e aba Batalhas do admin.
 - [x] Formulário conferido no navegador com eventos reais: “outra” mostra/oculta a explicação, prévia da foto aparece, campos vazios apontam erro e um envio válido chega ao manipulador.
-- [ ] Testar os fluxos reais com a conta de Arthur: criar batalha, subir/trocar/remover foto, salvar regras, criar/encerrar/reabrir temporada, adicionar/remover co-organizador e transferir pelo admin.
+- [x] Arthur testou com a conta real: criar batalha, foto, salvar regras, criar/encerrar/reabrir temporada, adicionar co-organizador, aprovar conta, transferir responsabilidade e desativar/reativar.
+- [ ] Retestar excluir e restaurar com a conta real depois da correção do handler.
 - [ ] Publicar no GitHub Pages somente depois do “ok” de Arthur.
 
 ### Verificações no Supabase real (08/12/2026)
@@ -154,7 +155,14 @@
 - Painel de transferência da aba Batalhas: o botão abre o painel e o Cancelar fecha e esvazia; os cliques usam delegação porque o painel e os botões são criados depois da montagem.
 - Batalha excluída: a página fica somente leitura (sem abas, sem trocar foto, sem editar ou gerenciar equipe); só o administrador vê a restauração.
 - App em `http://localhost:8080/`: carrega sem erro no console; `#/painel` sem sessão redireciona para `#/entrar?destino=%2Fpainel`.
-- Ainda não testado com sessão real: criar/editar, upload no bucket, leitura da foto pública, salvar regras, temporadas, equipe e transferência pelo admin.
+- Ainda não testado com sessão real: editar batalha e leitura pública da foto por uma conta fora da equipe.
+
+### Teste real da etapa 4 (08/12/2026)
+
+- Passaram com a conta de Arthur: criar conta, aprovar como organizador, criar batalha, enviar foto, salvar regras, criar/encerrar/reabrir temporada, adicionar co-organizador, transferir responsabilidade e desativar/reativar.
+- Excluir falhou: o botão não demonstrava ação e a batalha continuava ativa. Causa: `evento.currentTarget` vira `null` depois do `await confirmar(...)`; o handler tentava desabilitar o botão e parava antes de chamar a RPC. Corrigido em `js/telas/batalha.js` capturando o botão antes do `await`, nos três handlers: excluir, restaurar e remover foto.
+- Verificado no navegador com Supabase simulado: excluir chama `excluir_batalha`, restaurar chama `restaurar_batalha` e remover foto chama `definir_foto` com `p_path: null` e apaga o arquivo do bucket. Nenhum erro no console; os 74 testes continuam passando.
+- A exclusão grava apenas `excluida_em`; a coluna `ativa` permanece `true` de propósito. A interface e a RLS tratam `excluida_em` como exclusão, então a batalha deve aparecer como “Excluída” depois do reteste.
 
 ## Pendente
 
@@ -164,7 +172,8 @@
 - [x] Testar a senha provisória (`99_senha_provisoria.sql`).
 - [x] Apagar as contas fictícias e limpar a auditoria de teste.
 - [x] Publicar a etapa 3 no GitHub Pages em 08/12/2026.
-- [ ] Arthur testar a etapa 4 com a conta dele: criar batalha, enviar/trocar/remover foto, salvar regras, criar/encerrar/reabrir temporada, adicionar/remover co-organizador e transferir pelo admin.
+- [x] Arthur testou a etapa 4 com a conta dele: criar batalha, enviar foto, salvar regras, criar temporada, adicionar co-organizador, aprovar conta, transferir responsabilidade e desativar/reativar.
+- [ ] Retestar excluir e restaurar depois da correção do handler.
 - [ ] Conferir o upload e a leitura real da foto no bucket `batalhas` com uma conta de equipe.
 - [ ] Publicar a etapa 4 no GitHub Pages somente depois do “ok” de Arthur.
 
