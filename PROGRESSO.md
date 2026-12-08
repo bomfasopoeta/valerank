@@ -202,20 +202,25 @@
 
 Plano em partes:
 1. Núcleo puro `js/core/edicao.js` — concluído.
-2. Banco `sql/07_edicoes_confrontos.sql` — pendente.
+2. Banco `sql/07_edicoes_confrontos.sql` — escrito; falta Arthur rodar no Supabase.
 3. Telas (lista, assistente, resultados e publicação) — pendente.
 4. Testes com Supabase simulado e teste real — pendente.
 
 - [x] `js/core/edicao.js`: valida número, data, temporada, formato do lado, lados por confronto, rounds, chave 8/16, formato direta/pré-fase/repescagem, edição especial (multiplicador ou bônus), WO e somente registro; valida participantes e MC repetido; monta a chave; lista os perdedores disponíveis para repescagem; preenche as vagas; monta a entrada do motor de pontuação e o resumo de publicação.
 - [x] Testes: 9 novos em `tests/edicao.test.js`; total 117 passando.
-- [ ] SQL das tabelas `mcs`, `edicoes`, `edicao_fases`, `edicao_lados`, `edicao_lado_mcs` e `confrontos`, com RLS e RPC de salvar/publicar.
+- [x] SQL das tabelas `mcs`, `edicoes`, `edicao_fases`, `edicao_lados`, `edicao_lado_mcs` e `confrontos`, com RLS, índices, auditoria e RPCs `salvar_mc`, `salvar_edicao`, `publicar_edicao` e `excluir_edicao`.
+- [ ] Arthur rodar `sql/07_edicoes_confrontos.sql` no SQL Editor do Supabase.
 - [ ] Telas e integração com o Supabase.
 - [ ] Teste real e publicação com o “ok” de Arthur.
 
 Decisões desta parte:
-- O assistente padrão usa **2 lados por confronto**; 3 lados fica para o modo livre, porque o gerador de chave atual é de 2 lados.
+- O assistente padrão usa **2 lados por confronto**; 3 lados fica para o modo livre, porque o gerador de chave atual é de 2 lados. A RPC recusa 3 lados nesta versão.
 - Edição especial nesta versão: **multiplicador ou bônus**; tabela própria fica para depois.
 - A lista de repescagem mostra os perdedores da primeira fase que ainda não entraram em nenhum confronto de repescagem; quem foi ausente em WO aparece marcado.
+- `salvar_edicao` grava o rascunho inteiro (cabeçalho, fases, lados e confrontos) em uma transação; o rascunho pode ficar incompleto. `publicar_edicao` exige a chave completa, uma final com campeão e nenhuma vaga de repescagem aberta.
+- A versão da edição (`versao`) impede sobrescrita silenciosa; publicar duas vezes devolve o estado atual sem duplicar.
+- Edição publicada não é editada nem excluída nesta etapa; a correção com recálculo fica para a etapa de ranking.
+- `edicao_fases` guarda a cópia dos pontos usados (primeira, semifinal, vice, campeão e, na chave de 16, segunda); os confrontos usam as fases do chaveamento (pré, primeira, segunda, semifinal, final).
 
 ## Pendente
 
@@ -231,7 +236,7 @@ Decisões desta parte:
 - [x] Publicar a etapa 4 no GitHub Pages em 08/12/2026, depois do “ok” de Arthur.
 - [x] Publicar a etapa 5 no GitHub Pages em 08/12/2026, depois do “ok” de Arthur.
 - [ ] Integrar o motor ao registro de edição na etapa 6.
-- [ ] Etapa 6: concluir o banco e as telas do registro de edição; o núcleo puro já está pronto e testado.
+- [ ] Etapa 6: Arthur rodar o SQL `07_edicoes_confrontos.sql`; depois montar as telas do registro de edição e testar com dados fictícios.
 
 ## Decisões já tomadas (não perguntar de novo)
 
