@@ -393,6 +393,7 @@ Plano em partes:
 - Se o nome já estiver vinculado a outra conta na mesma batalha, o vínculo é bloqueado com o aviso “Este nome já está vinculado a outra conta nesta batalha.”.
 - `sql/11_cidade_mc_chaveamento.sql` cria `perfis.cidade`, `salvar_minha_cidade`, `buscar_mcs_cadastrados`, `vincular_mc_na_batalha`, `cidades_mcs_da_batalha` e `cidades_mcs_publicas`. O SQL 11 **ainda não foi rodado** no Supabase; até lá, a cidade não salva e a busca de contas não funciona no banco real.
 - `index.html` em `?v=20261209f`. Testes: **231 passando**. Conferido no navegador com uma fixture em 1296px e 390px: cidade no ranking, no perfil e nos espaços da chave; combobox visível e dentro da tela; sem erros no console e sem rolagem horizontal na página (a chave mantém a rolagem interna no celular).
+- Commit local `a5b8a81`, ainda **não enviado** ao GitHub. No site real, enquanto o SQL 11 não for rodado, a chamada `cidades_mcs_publicas` responde 404 no console, mas a página continua abrindo sem cidade.
 - Falta testar o fluxo ponta a ponta no banco real depois de rodar o SQL 11: salvar cidade, buscar por nome/cidade, vincular uma conta e conferir o bloqueio de nome já vinculado.
 
 ## Pendente
