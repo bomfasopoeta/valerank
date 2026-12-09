@@ -300,6 +300,14 @@ Correções aplicadas depois do teste real:
 - Conferência visual em 08/12/2026: chave de 8 real no navegador e chave de 16 renderizada em `tmp/teste-chave-16.html` (fora do Git).
 - Publicado no GitHub Pages em 08/12/2026 depois do “ok” de Arthur: push de `f6215d1` para `8bad003` na `main`, execução “pages build and deployment” do commit `8bad003` concluída com sucesso e o site passou a servir `?v=20261208q`, com “Conferir resultados” no passo 4, “Conferência dos resultados” no passo 5, a fase dentro de cada confronto e o destaque da final (`chave-conf--final`).
 
+### Chave de 16 contida no cartão (08/12/2026)
+
+- Correção do estouro à direita: o formulário do passo 4 é um grid e a coluna automática esticava até a largura mínima do bracket (1358px), então o lado direito da chave e a dica saíam do fundo do cartão. O formulário passou a usar `grid-template-columns: minmax(0, 1fr)` e os itens do grid podem encolher.
+- A chave de 16 passou a usar colunas de no mínimo `9rem` com gap de `1rem`; as 7 colunas cabem inteiras nos 1130px internos do cartão no desktop. Cabeçalhos, slots e inputs da chave ganharam `min-width: 0` para não estourar o card.
+- No celular, a chave rola dentro do cartão (sem estourar a página) e a dica “Deslize para o lado para ver a chave inteira.” aparece; no desktop ela fica oculta quando a chave inteira cabe.
+- Conferido no navegador em 08/12/2026: chave real de 16 (repescagem) no desktop com `scrollWidth = clientWidth = 1130` e nada fora do cartão; no celular (390px) a rolagem ficou em 1104px dentro de 321px, com a página em 375px sem estouro.
+- Testes: **166 passando**. `index.html` em `?v=20261208v`. Nada enviado ao GitHub; aguardando o “ok” de Arthur.
+
 ## Pendente
 
 - [x] Arthur testar **Revogar** e **Liberar** na conta “Teste Diagnostico”.

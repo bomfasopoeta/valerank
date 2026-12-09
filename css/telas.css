@@ -498,8 +498,14 @@
 
 .formulario {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
   margin-top: 1.4rem;
+}
+
+/* Deixa os itens do grid encolherem até a largura do cartão; a chave rola dentro. */
+.formulario > * {
+  min-width: 0;
 }
 
 .formulario__acoes {
@@ -2144,7 +2150,21 @@
   margin-top: 0.25rem;
   padding-bottom: 0.5rem;
   overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--borda-forte) transparent;
   -webkit-overflow-scrolling: touch;
+}
+
+.chave__rolagem-dica {
+  margin-top: 0.35rem;
+  color: var(--texto-fraco);
+  font-size: 0.76rem;
+}
+
+@media (min-width: 1200px) {
+  .chave__rolagem-dica {
+    display: none;
+  }
 }
 
 .chave__bracket {
@@ -2152,6 +2172,10 @@
   display: grid;
   gap: 0.9rem var(--chave-gap);
   align-items: stretch;
+}
+
+.chave__bracket--16 {
+  --chave-gap: 1rem;
 }
 
 .chave__contagem {
@@ -2256,6 +2280,10 @@
   background: var(--superficie);
 }
 
+.chave-conf > * {
+  min-width: 0;
+}
+
 .chave-conf--decidido {
   border-color: rgba(57, 255, 20, 0.3);
 }
@@ -2324,11 +2352,17 @@
 
 .chave-slot {
   display: grid;
+  min-width: 0;
   gap: 0.35rem;
   padding: 0.55rem 0.6rem;
   border: 1px solid var(--borda);
   border-radius: 10px;
   background: var(--superficie-2);
+}
+
+.chave-slot > *,
+.chave-slot__edicao > * {
+  min-width: 0;
 }
 
 .chave-slot--vencedor {

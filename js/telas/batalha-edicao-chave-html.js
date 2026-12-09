@@ -441,7 +441,7 @@ export function renderizarChave({
       <div class="chave__rolagem">
         <div
           class="chave__bracket chave__bracket--${tamanhoChave}"
-          style="grid-template-columns:repeat(${totalColunas}, minmax(10.75rem, 1fr));"
+          style="grid-template-columns:repeat(${totalColunas}, minmax(${tamanhoChave === 16 ? '9rem' : '10.75rem'}, 1fr));"
         >
           ${colunas.map((coluna, indiceColuna) => `
             ${posicoesDaColuna(coluna, linhas).map((posicao) => cartaoDaColuna({
@@ -458,6 +458,9 @@ export function renderizarChave({
           `).join('')}
         </div>
       </div>
+      ${tamanhoChave === 16
+        ? '<p class="chave__rolagem-dica">Deslize para o lado para ver a chave inteira.</p>'
+        : ''}
     `}
 
     ${somenteLeitura ? '' : `

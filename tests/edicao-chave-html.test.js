@@ -248,6 +248,7 @@ test('chave de 8: confrontos 1-2 à esquerda, 3-4 à direita e final no centro',
   const final = estrutura.find((confronto) => confronto.fase === 'final');
   assert.equal(ladoDoConfronto(html, final.id), 'centro');
   assert.equal(colunaDoConfronto(html, final.id), 3);
+  assert.doesNotMatch(html, /chave__rolagem-dica/);
 });
 
 test('mostra a fase dentro do confronto e destaca a final', () => {
@@ -306,6 +307,8 @@ test('chave de 16: confrontos 1-4 à esquerda, 5-8 à direita e final no centro'
   const final = estrutura.find((confronto) => confronto.fase === 'final');
   assert.equal(ladoDoConfronto(html, final.id), 'centro');
   assert.equal(colunaDoConfronto(html, final.id), 4);
+  assert.match(html, /chave__rolagem-dica/);
+  assert.match(html, /Deslize para o lado/);
 });
 
 test('pré-fase fica em seção separada acima do bracket', () => {
