@@ -315,7 +315,8 @@ Correções aplicadas depois do teste real:
 - O nome da fase saiu de dentro de cada confronto: agora é um selo preso 5px acima do primeiro confronto de cada coluna (Primeira fase, Segunda fase, Semifinal e Final, nas duas laterais), como no exemplo de bracket. Um selo vazio mantém a altura das linhas alinhada nas demais posições.
 - A final continua com o selo dourado e o card com borda e brilho.
 - Conferido no navegador em 08/12/2026: chave real de 16 (repescagem) e chave de 8; nenhum placar fora do slot, sete selos de fase na chave de 16 e cinco na de 8, todos a 5px do card; nada fora do cartão e página sem estouro.
-- Testes: **166 passando**. `index.html` em `?v=20261208x`. Nada enviado ao GitHub; aguardando o “ok” de Arthur.
+- Testes: **166 passando**. `index.html` em `?v=20261208x`.
+- Publicado no GitHub Pages em 08/12/2026 depois do “ok” de Arthur: push de `7843c87` para `fb9f128` na `main`; a execução “pages build and deployment” do commit `fb9f128` terminou com sucesso e o site passou a servir `?v=20261208x`, com os selos de fase acima do primeiro card de cada coluna e o placar da chave de 16 dentro do slot (`2.25rem`).
 
 ## Pendente
 
@@ -335,7 +336,7 @@ Correções aplicadas depois do teste real:
 - [x] Etapa 6: Arthur rodar `sql/08_mc_repetido_edicao.sql` — rodado em 08/12/2026; o banco segue permissivo, mas o cliente agora bloqueia MC repetido e mantém a melhor campanha só para dados antigos.
 - [x] Etapa 6: commitar o bracket 1-2/3-4, a lista de nomes com os vencedores da pré-fase, a regra de um MC por lado, a conta de MCs distintos e o resumo do passo 5; publicado no GitHub Pages em 08/12/2026 depois do “ok” de Arthur.
 - [x] Etapa 6: manter a chave de 16 dentro do cartão, compactar as colunas e publicar a correção no GitHub Pages em 08/12/2026.
-- [ ] Etapa 6: publicar a correção do placar dentro do card e dos nomes das fases acima das colunas (aguardando o “ok” de Arthur).
+- [x] Etapa 6: publicar a correção do placar dentro do card e dos nomes das fases acima das colunas em 08/12/2026.
 
 ## Decisões já tomadas (não perguntar de novo)
 
