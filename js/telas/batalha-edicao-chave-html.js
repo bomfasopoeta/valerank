@@ -116,12 +116,12 @@ function slot({
   }
 
   const repescagem = origem === 'repescagem';
-  const rotulo = repescagem ? 'Repescado' : `Lado ${indice + 1}`;
+  const rotulo = repescagem ? 'Repescado' : '';
 
   return `
     <div class="chave-slot ${repescagem ? 'chave-slot--repescagem' : ''} ${vencedor ? 'chave-slot--vencedor' : ''}">
-      <div class="chave-slot__linha">
-        <span class="chave-slot__rotulo">${rotulo}</span>
+      <div class="chave-slot__linha ${rotulo ? '' : 'chave-slot__linha--so-placar'}">
+        ${rotulo ? `<span class="chave-slot__rotulo">${rotulo}</span>` : ''}
         ${placar}
       </div>
       ${somenteLeitura

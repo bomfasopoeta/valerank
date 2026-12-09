@@ -2401,6 +2401,10 @@
   min-width: 0;
 }
 
+.chave-slot__linha--so-placar {
+  justify-content: flex-end;
+}
+
 .chave-slot__rotulo {
   color: var(--texto-fraco);
   font-size: 0.64rem;

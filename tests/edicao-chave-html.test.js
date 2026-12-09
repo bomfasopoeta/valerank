@@ -178,6 +178,25 @@ test('põe o vencedor da pré-fase na lista de nomes, sem vaga reservada', () =>
   assert.match(html, new RegExp(`data-mc-slot="${primeira[0].id}:1:0"`));
 });
 
+test('não mostra Lado 1/2 nos espaços livres da chave', () => {
+  const estrutura = montarEstruturaChave({
+    tamanhoChave: 8,
+    formatoChave: 'direta',
+    criarId: comContador()
+  });
+
+  const html = renderizarChave({
+    edicao: EDICAO,
+    confrontos: estrutura,
+    lados: [],
+    mcs: []
+  });
+
+  assert.doesNotMatch(html, /chave-slot__rotulo">Lado [12]</);
+  assert.match(html, /chave-slot__rotulo">Vencedor do confronto 1</);
+  assert.match(html, /chave-slot__linha--so-placar/);
+});
+
 test('mostra as vagas de repescagem', () => {
   const estrutura = montarEstruturaChave({
     tamanhoChave: 8,
