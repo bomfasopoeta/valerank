@@ -67,14 +67,26 @@ test('resumo mostra checklist, abas e ações', () => {
   assert.match(html, /#\/batalhas\/id-batalha\/regras/);
   assert.match(html, /#\/batalhas\/id-batalha\/temporadas/);
   assert.match(html, /#\/batalhas\/id-batalha\/equipe/);
+  assert.match(html, /#\/batalhas\/id-batalha\/mcs/);
   assert.match(html, /data-acao="excluir"/);
   assert.doesNotMatch(html, /data-acao="restaurar"/);
   assert.doesNotMatch(html, /<b>perigosa<\/b>/);
   assert.match(html, /&lt;b&gt;perigosa&lt;\/b&gt;/);
 });
 
-test('resumo sem pontos mostra o que falta', () => {
+test('aba de MCs mostra a contagem de pendentes', () => {
   const html = renderizarBatalha({
+    batalha: BATALHA,
+    status: { tem_foto: true, pontos_ok: true, chaves_completas: [] },
+    perfilId: 'id-dono',
+    ehAdmin: false,
+    mcsPendentes: 2
+  });
+
+  assert.match(html, />MCs \(2\)</);
+});
+
+test('resumo sem pontos mostra o que falta', () => {  const html = renderizarBatalha({
     batalha: { ...BATALHA, foto_path: null },
     status: { tem_foto: false, pontos_ok: false, chaves_completas: [] },
     perfilId: 'id-co',

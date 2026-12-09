@@ -26,6 +26,25 @@ Depois do `06_regras_temporadas.sql`, rode nesta ordem:
 O `08` é seguro para rodar mais de uma vez. Ele não apaga dados: só remove a
 constraint `edicao_lado_mcs_mc_unico` e atualiza a função `salvar_edicao`.
 
+## Contas de MC
+
+Depois do `08`, rode:
+
+| Ordem | Arquivo | O que faz | Como conferir |
+|---|---|---|---|
+| 9 | `09_contas_mc.sql` | Cria `perfis.tipo_conta` (`organizador` ou `mc`), libera os papéis `mc_pendente` e `mc`, atualiza o trigger de cadastro e cria as funções `aprovar_conta_mc`, `recusar_conta_mc` e `revogar_conta_mc`. Também protege a aprovação de organizador para não aceitar conta de MC. | O select final mostra `papel_mc_aceito`, `tipo_conta_valido`, `tipo_e_papel_coerentes`, `trigger_cadastro` e `funcoes_mc` como `true`, além da contagem de MCs pendentes/aprovados. |
+| 10 | `10_vinculos_mc.sql` | Adiciona `mcs.usuario_id`, cria a tabela `mc_reivindicacoes` e as funções de buscar nome publicado, solicitar, cancelar e listar pedidos do MC, além de listar, aprovar e recusar os pedidos pelo responsável ou co-organizador da batalha. | O select final mostra `mcs_com_usuario = true`, `reivindicacoes_com_rls = true`, `funcoes_de_vinculo = true` e `helper_do_organizador = true`, além da contagem de pedidos pendentes/aprovados e nomes vinculados. |
+
+> O `09` e o `10` são seguros para rodar mais de uma vez. Se você rodar o
+> `02_perfis_papeis.sql` de novo depois deles, rode o `09` e o `10` de novo: o
+> 02 recria o trigger de cadastro sem o `tipo_conta`. Se rodar o
+> `03_funcoes_admin.sql` de novo, rode o `09` e o `10` de novo: o 03 recria as
+> funções sem a proteção contra conta de MC.
+
+> Uma conta é só de MC ou só de organizador. Para a mesma pessoa ter os dois
+> papéis, ela precisa de outro e-mail. O cadastro de MC não pede batalha; o
+> vínculo com os nomes registrados nas edições vem no script seguinte.
+
 ## Antes de rodar
 
 1. Confirme no painel do Supabase que a confirmação de e-mail está **desativada**

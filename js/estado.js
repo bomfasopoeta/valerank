@@ -26,14 +26,32 @@ function publicar() {
 }
 
 async function buscarPerfil(id) {
-  const { data, error } = await supabase
+  let resposta = await supabase
     .from('perfis')
-    .select('id, nome, email, batalha_pretendida, papel, criado_em')
+    .select('id, nome, email, batalha_pretendida, papel, tipo_conta, criado_em')
     .eq('id', id)
     .maybeSingle();
 
-  if (error) throw error;
-  return data ?? null;
+  // Compatibilidade durante a atualização: o site novo pode abrir antes de o
+  // SQL 09 ser rodado, quando a coluna tipo_conta ainda não existe. Nesse
+  // caso, a conta antiga é tratada como organizadora.
+  if (
+    resposta.error?.code === '42703'
+    || /tipo_conta/.test(resposta.error?.message ?? '')
+  ) {
+    resposta = await supabase
+      .from('perfis')
+      .select('id, nome, email, batalha_pretendida, papel, criado_em')
+      .eq('id', id)
+      .maybeSingle();
+
+    if (!resposta.error && resposta.data) {
+      return { ...resposta.data, tipo_conta: 'organizador' };
+    }
+  }
+
+  if (resposta.error) throw resposta.error;
+  return resposta.data ?? null;
 }
 
 async function aplicarSessao(sessao, minhaSequencia) {

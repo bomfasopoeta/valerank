@@ -16,19 +16,48 @@ import {
 } from '../ui/formulario.js';
 import { layoutAuth } from './auth-layout.js';
 
+function escolhaTipo(tipoInicial) {
+  const ehMc = tipoInicial === 'mc';
+
+  return `
+    <fieldset class="escolha-conta" data-escolha-conta>
+      <legend class="campo__rotulo">Tipo de conta</legend>
+      <label class="escolha-conta__opcao${ehMc ? '' : ' escolha-conta__opcao--ativa'}">
+        <input type="radio" name="tipo_conta" value="organizador" ${ehMc ? '' : 'checked'}>
+        <span class="escolha-conta__texto">
+          <strong>Organizador</strong>
+          <small>Para criar batalhas e registrar edições.</small>
+        </span>
+      </label>
+      <label class="escolha-conta__opcao${ehMc ? ' escolha-conta__opcao--ativa' : ''}">
+        <input type="radio" name="tipo_conta" value="mc" ${ehMc ? 'checked' : ''}>
+        <span class="escolha-conta__texto">
+          <strong>MC</strong>
+          <small>Para acompanhar seus títulos e reivindicar seu nome.</small>
+        </span>
+      </label>
+    </fieldset>
+    <p class="campo__erro" data-erro="tipo_conta" hidden></p>
+  `;
+}
+
 export const telaCadastro = {
   titulo: 'Criar conta — ValeRANK',
-  render() {
+  render({ query } = {}) {
+    const tipoInicial = query?.get?.('tipo') === 'mc' ? 'mc' : 'organizador';
+    const ehMc = tipoInicial === 'mc';
+
     return layoutAuth({
-      selo: 'Conta de organizador',
+      selo: 'Conta',
       titulo: 'Criar conta',
-      texto: 'O cadastro fica pendente até o administrador liberar. Você poderá organizar batalhas depois da aprovação.',
+      texto: 'Escolha o tipo de conta. O cadastro fica pendente até o administrador liberar.',
       conteudo: `
         <form class="formulario" novalidate data-form="cadastro">
+          ${escolhaTipo(tipoInicial)}
           ${campo({
             id: 'cadastro-nome',
             nome: 'nome',
-            rotulo: 'Seu nome',
+            rotulo: ehMc ? 'Nome de MC' : 'Seu nome',
             autocomplete: 'name',
             maxlength: 80,
             enterkeyhint: 'next'
@@ -43,14 +72,16 @@ export const telaCadastro = {
             maxlength: 254,
             enterkeyhint: 'next'
           })}
-          ${campo({
-            id: 'cadastro-batalha',
-            nome: 'batalha',
-            rotulo: 'Batalha que quer registrar',
-            dica: 'Nome da batalha que você organiza ou quer registrar.',
-            maxlength: 80,
-            enterkeyhint: 'next'
-          })}
+          <div data-campo-batalha ${ehMc ? 'hidden' : ''}>
+            ${campo({
+              id: 'cadastro-batalha',
+              nome: 'batalha',
+              rotulo: 'Batalha que quer registrar',
+              dica: 'Nome da batalha que você organiza ou quer registrar.',
+              maxlength: 80,
+              enterkeyhint: 'next'
+            })}
+          </div>
           ${campo({
             id: 'cadastro-senha',
             nome: 'senha',
@@ -71,6 +102,9 @@ export const telaCadastro = {
             enterkeyhint: 'go'
           })}
           ${caixaMostrarSenha()}
+          <p class="nota nota--aviso" data-aviso-tipo>
+            Uma conta é só de organizador ou só de MC. Para ter os dois, use outro e-mail.
+          </p>
           <div class="formulario__erro" data-erro-geral role="alert" hidden></div>
           <button class="botao botao--principal botao--bloco" type="submit" data-acao="enviar">
             Criar conta
@@ -85,6 +119,37 @@ export const telaCadastro = {
     if (!form) return;
 
     const botao = form.querySelector('[data-acao="enviar"]');
+    const campoBatalha = form.querySelector('[data-campo-batalha]');
+    const inputBatalha = form.elements.namedItem('batalha');
+    const rotuloNome = form.querySelector('label[for="cadastro-nome"]');
+    const opcoes = [...form.querySelectorAll('[data-escolha-conta] .escolha-conta__opcao')];
+
+    function tipoAtual() {
+      return form.elements.namedItem('tipo_conta')?.value === 'mc' ? 'mc' : 'organizador';
+    }
+
+    function atualizarTipo() {
+      const ehMc = tipoAtual() === 'mc';
+
+      if (campoBatalha) campoBatalha.hidden = ehMc;
+
+      if (inputBatalha instanceof HTMLElement) {
+        inputBatalha.required = !ehMc;
+        if (ehMc) inputBatalha.value = '';
+      }
+
+      if (rotuloNome) rotuloNome.textContent = ehMc ? 'Nome de MC' : 'Seu nome';
+
+      for (const opcao of opcoes) {
+        const radio = opcao.querySelector('input[type="radio"]');
+        opcao.classList.toggle('escolha-conta__opcao--ativa', Boolean(radio?.checked));
+      }
+    }
+
+    form.querySelectorAll('input[name="tipo_conta"]').forEach((radio) => {
+      radio.addEventListener('change', atualizarTipo);
+    });
+    atualizarTipo();
     ligarMostrarSenha(form);
 
     form.addEventListener('submit', async (evento) => {
@@ -102,10 +167,22 @@ export const telaCadastro = {
       definirCarregando(botao, true, 'Criando…');
 
       try {
-        const resultado = await cadastrar(dados);
+        const resultado = await cadastrar({
+          nome: dados.nome,
+          email: dados.email,
+          senha: dados.senha,
+          batalha: dados.batalha,
+          tipoConta: dados.tipo_conta
+        });
+        const ehMc = dados.tipo_conta === 'mc';
 
         if (!resultado.session) {
-          toast('Conta criada. Entre com seu e-mail e senha.', 'sucesso');
+          toast(
+            ehMc
+              ? 'Conta de MC criada. Entre com seu e-mail e senha.'
+              : 'Conta criada. Entre com seu e-mail e senha.',
+            'sucesso'
+          );
           navegar('/entrar');
           return;
         }
@@ -116,7 +193,12 @@ export const telaCadastro = {
           console.error('[ValeRANK] Conta criada, mas o estado não carregou.', erro);
         }
 
-        toast('Conta criada. Agora aguarde a liberação.', 'sucesso');
+        toast(
+          ehMc
+            ? 'Conta de MC criada. Agora aguarde a aprovação.'
+            : 'Conta criada. Agora aguarde a liberação.',
+          'sucesso'
+        );
         navegar('/aguardando');
       } catch (erro) {
         console.error('[ValeRANK] Falha ao criar a conta.', erro);

@@ -55,6 +55,7 @@ export const telaEntrar = {
       links: `
         <a href="#/senha">Esqueci minha senha</a>
         <a href="#/cadastro">Criar conta de organizador</a>
+        <a href="#/cadastro?tipo=mc">Criar conta de MC</a>
       `
     });
   },

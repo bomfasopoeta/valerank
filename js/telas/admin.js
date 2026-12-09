@@ -28,6 +28,21 @@ const ACOES = {
     rpc: 'revogar_organizador',
     sucesso: 'Acesso de organizador revogado.',
     carregando: 'Revogando…'
+  },
+  'aprovar-mc': {
+    rpc: 'aprovar_conta_mc',
+    sucesso: 'Conta de MC aprovada.',
+    carregando: 'Aprovando…'
+  },
+  'recusar-mc': {
+    rpc: 'recusar_conta_mc',
+    sucesso: 'Conta de MC recusada.',
+    carregando: 'Recusando…'
+  },
+  'revogar-mc': {
+    rpc: 'revogar_conta_mc',
+    sucesso: 'Conta de MC suspensa.',
+    carregando: 'Suspendendo…'
   }
 };
 
@@ -78,7 +93,8 @@ function telaErro(erro) {
 async function executarAcao(botao, tipo) {
   if (botao.dataset.executando === 'true') return;
 
-  const id = botao.dataset[tipo];
+  const chave = tipo.replace(/-([a-z])/g, (_marca, letra) => letra.toUpperCase());
+  const id = botao.dataset[chave];
   const nome = botao.dataset.nome || 'esta conta';
   const acao = ACOES[tipo];
   if (!id || !acao) return;
@@ -115,6 +131,44 @@ async function executarAcao(botao, tipo) {
       titulo: 'Revogar organizador?',
       texto: `A conta de ${nome} volta a ser pública e perde o acesso de organizar. As batalhas e os dados continuam salvos. Você pode liberar de novo na aba Usuários.`,
       rotuloConfirmar: 'Revogar',
+      perigoso: true
+    });
+    if (!ok) {
+      delete botao.dataset.executando;
+      return;
+    }
+  }
+
+  if (tipo === 'aprovar-mc') {
+    const ok = await confirmar({
+      titulo: 'Aprovar conta de MC?',
+      texto: `A conta de ${nome} poderá usar o perfil de MC e enviar pedidos de vínculo com nomes já registrados.`,
+      rotuloConfirmar: 'Aprovar'
+    });
+    if (!ok) {
+      delete botao.dataset.executando;
+      return;
+    }
+  }
+
+  if (tipo === 'recusar-mc') {
+    const ok = await confirmar({
+      titulo: 'Recusar conta de MC?',
+      texto: `A conta de ${nome} não poderá usar o perfil de MC. Você pode aprovar de novo pela aba MCs.`,
+      rotuloConfirmar: 'Recusar',
+      perigoso: true
+    });
+    if (!ok) {
+      delete botao.dataset.executando;
+      return;
+    }
+  }
+
+  if (tipo === 'revogar-mc') {
+    const ok = await confirmar({
+      titulo: 'Suspender conta de MC?',
+      texto: `A conta de ${nome} perde o acesso ao perfil de MC. Os vínculos com nomes continuam salvos, e você pode aprovar de novo pela aba MCs.`,
+      rotuloConfirmar: 'Suspender',
       perigoso: true
     });
     if (!ok) {
@@ -317,12 +371,12 @@ export const telaAdmin = {
   titulo: 'Painel do administrador — ValeRANK',
   async render({ query }) {
     const abaBruta = query.get('aba');
-    const aba = ['usuarios', 'batalhas'].includes(abaBruta) ? abaBruta : 'pendentes';
+    const aba = ['usuarios', 'batalhas', 'mcs'].includes(abaBruta) ? abaBruta : 'pendentes';
 
     const [perfisResp, batalhasResp] = await Promise.all([
       supabase
         .from('perfis')
-        .select('id, nome, email, batalha_pretendida, papel, criado_em')
+        .select('id, nome, email, batalha_pretendida, papel, tipo_conta, criado_em')
         .order('criado_em', { ascending: true }),
       supabase
         .from('batalhas')

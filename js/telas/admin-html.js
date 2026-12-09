@@ -2,9 +2,12 @@ import { rotuloDia, urlFoto } from '../core/batalhas.js';
 import { formatarData, normalizarBusca, rotuloPapel } from '../core/formato.js';
 import { escaparHtml } from '../ui/componentes.js';
 
-function seloPapel(papel) {
+function seloPapel(papel, tipoConta = 'organizador') {
   if (papel === 'admin') return '<span class="selo selo--neon">Administrador</span>';
   if (papel === 'organizador') return '<span class="selo selo--verde">Organizador</span>';
+  if (papel === 'mc') return '<span class="selo selo--verde">MC</span>';
+  if (papel === 'mc_pendente') return '<span class="selo selo--demo">MC pendente</span>';
+  if (tipoConta === 'mc') return '<span class="selo">MC recusado</span>';
   return '<span class="selo">Público</span>';
 }
 
@@ -76,13 +79,78 @@ function cartaoUsuario(perfil) {
           <h2 class="admin-item__nome">${escaparHtml(perfil.nome)}</h2>
           <p class="admin-item__email">${escaparHtml(perfil.email)}</p>
         </div>
-        ${seloPapel(perfil.papel)}
+        ${seloPapel(perfil.papel, perfil.tipo_conta)}
       </div>
       <dl class="admin-item__dados">
         <div>
           <dt>Batalha pretendida</dt>
           <dd>${escaparHtml(perfil.batalha_pretendida || 'Não informada')}</dd>
         </div>
+        <div>
+          <dt>Cadastro</dt>
+          <dd>${escaparHtml(formatarData(perfil.criado_em))}</dd>
+        </div>
+      </dl>
+      <div class="admin-item__acoes">${acoes}</div>
+    </article>
+  `;
+}
+
+function cartaoMc(perfil) {
+  const pendente = perfil.papel === 'mc_pendente';
+  const aprovado = perfil.papel === 'mc';
+  const situacao = pendente
+    ? '<span class="selo selo--demo">Pendente</span>'
+    : aprovado
+      ? '<span class="selo selo--verde">Aprovado</span>'
+      : '<span class="selo">Recusado</span>';
+
+  let acoes = '';
+  if (pendente) {
+    acoes = `
+      <button
+        class="botao botao--principal botao--pequeno"
+        type="button"
+        data-aprovar-mc="${escaparHtml(perfil.id)}"
+        data-nome="${escaparHtml(perfil.nome)}"
+      >Aprovar</button>
+      <button
+        class="botao botao--perigo botao--pequeno"
+        type="button"
+        data-recusar-mc="${escaparHtml(perfil.id)}"
+        data-nome="${escaparHtml(perfil.nome)}"
+      >Recusar</button>
+    `;
+  } else if (aprovado) {
+    acoes = `
+      <button
+        class="botao botao--perigo botao--pequeno"
+        type="button"
+        data-revogar-mc="${escaparHtml(perfil.id)}"
+        data-nome="${escaparHtml(perfil.nome)}"
+      >Suspender</button>
+    `;
+  } else {
+    acoes = `
+      <button
+        class="botao botao--principal botao--pequeno"
+        type="button"
+        data-aprovar-mc="${escaparHtml(perfil.id)}"
+        data-nome="${escaparHtml(perfil.nome)}"
+      >Aprovar como MC</button>
+    `;
+  }
+
+  return `
+    <article class="cartao admin-item" data-busca="${escaparHtml(normalizarBusca(`${perfil.nome} ${perfil.email}`))}">
+      <div class="admin-item__topo">
+        <div>
+          <h2 class="admin-item__nome">${escaparHtml(perfil.nome)}</h2>
+          <p class="admin-item__email">${escaparHtml(perfil.email)}</p>
+        </div>
+        ${situacao}
+      </div>
+      <dl class="admin-item__dados">
         <div>
           <dt>Cadastro</dt>
           <dd>${escaparHtml(formatarData(perfil.criado_em))}</dd>
@@ -174,8 +242,12 @@ function cartaoBatalhaAdmin(batalha, responsavel) {
 }
 
 export function renderizarAdmin({ perfis = [], batalhas = [], aba = 'pendentes' } = {}) {
-  const pendentes = perfis.filter((perfil) => perfil.papel === 'pendente');
-  const usuarios = perfis.filter((perfil) => perfil.papel !== 'pendente');
+  const ehMc = (perfil) => perfil.tipo_conta === 'mc';
+  const pendentes = perfis.filter((perfil) => !ehMc(perfil) && perfil.papel === 'pendente');
+  const usuarios = perfis.filter((perfil) => !ehMc(perfil) && perfil.papel !== 'pendente');
+  const mcsPendentes = perfis.filter((perfil) => ehMc(perfil) && perfil.papel === 'mc_pendente');
+  const mcsAprovados = perfis.filter((perfil) => ehMc(perfil) && perfil.papel === 'mc');
+  const mcsRecusados = perfis.filter((perfil) => ehMc(perfil) && perfil.papel === 'publico');
   const perfisPorId = new Map(perfis.map((perfil) => [perfil.id, perfil]));
 
   let painel = `
@@ -271,6 +343,41 @@ export function renderizarAdmin({ perfis = [], batalhas = [], aba = 'pendentes' 
     `;
   }
 
+  if (aba === 'mcs') {
+    const bloco = (titulo, lista, vazioTitulo, vazioTexto) => `
+      <h3 class="admin__subtitulo">${escaparHtml(titulo)}</h3>
+      ${lista.length
+        ? `<div class="admin__lista">${lista.map(cartaoMc).join('')}</div>`
+        : `
+          <div class="estado">
+            <p class="estado__titulo">${escaparHtml(vazioTitulo)}</p>
+            <p class="estado__texto">${escaparHtml(vazioTexto)}</p>
+          </div>
+        `}
+    `;
+
+    painel = `
+      <section aria-labelledby="titulo-mcs">
+        <h2 class="sr-only" id="titulo-mcs">Contas de MC</h2>
+        <div class="nota nota--aviso">
+          A conta de MC é separada da conta de organizador. Aprovar aqui não libera a criação de batalhas.
+        </div>
+        ${bloco(
+          'Aguardando aprovação',
+          mcsPendentes,
+          'Nenhuma conta de MC pendente',
+          'Quando alguém se cadastrar como MC, a conta aparece aqui.'
+        )}
+        ${mcsAprovados.length
+          ? bloco('Aprovadas', mcsAprovados, '', '')
+          : ''}
+        ${mcsRecusados.length
+          ? bloco('Recusadas', mcsRecusados, '', '')
+          : ''}
+      </section>
+    `;
+  }
+
   return `
     <div class="secao admin">
       <div class="secao__interno">
@@ -279,7 +386,7 @@ export function renderizarAdmin({ perfis = [], batalhas = [], aba = 'pendentes' 
             <span class="selo selo--neon">Administração</span>
             <h1 class="admin__titulo">Painel do administrador</h1>
             <p class="admin__texto">
-              Libere contas, acompanhe usuários, revogue organizadores e gerencie as batalhas.
+              Libere contas de organizador e de MC, acompanhe usuários e gerencie as batalhas.
             </p>
           </div>
           <a class="botao botao--fantasma botao--pequeno" href="#/painel">Painel do organizador</a>
@@ -291,6 +398,11 @@ export function renderizarAdmin({ perfis = [], batalhas = [], aba = 'pendentes' 
             href="#/admin?aba=pendentes"
             ${aba === 'pendentes' ? 'aria-current="page"' : ''}
           >Pendentes (${pendentes.length})</a>
+          <a
+            class="aba"
+            href="#/admin?aba=mcs"
+            ${aba === 'mcs' ? 'aria-current="page"' : ''}
+          >MCs (${mcsPendentes.length})</a>
           <a
             class="aba"
             href="#/admin?aba=usuarios"
@@ -308,7 +420,7 @@ export function renderizarAdmin({ perfis = [], batalhas = [], aba = 'pendentes' 
         </div>
 
         <p class="admin__nota">
-          Aprovar uma conta libera o acesso de organizador. Revogar mantém os dados e volta a conta para pública; ela pode ser liberada de novo na aba Usuários.
+          Aprovar uma conta libera o acesso de organizador. A aba MCs aprova contas de MC, que são separadas das contas de organizador. Revogar mantém os dados e volta a conta para pública; ela pode ser liberada de novo.
         </p>
       </div>
     </div>

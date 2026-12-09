@@ -17,6 +17,7 @@ export function caminhoInicial(perfil, temErroPerfil = false) {
 
   switch (perfil.papel) {
     case 'pendente':
+    case 'mc_pendente':
       return '/aguardando';
     case 'publico':
       return '/conta';
@@ -24,6 +25,8 @@ export function caminhoInicial(perfil, temErroPerfil = false) {
       return '/painel';
     case 'admin':
       return '/admin';
+    case 'mc':
+      return '/mc';
     default:
       return '/perfil-indisponivel';
   }
@@ -56,31 +59,43 @@ export function decidirAcesso({
   if (semPerfil) return '/perfil-indisponivel';
 
   if (acesso === 'pendente') {
-    if (papel === 'pendente') return null;
+    if (papel === 'pendente' || papel === 'mc_pendente') return null;
     if (papel === 'publico') return '/conta';
+    if (papel === 'mc') return '/mc';
     if (papel === 'organizador' || papel === 'admin') return '/painel';
     return '/perfil-indisponivel';
   }
 
   if (acesso === 'organizador') {
     if (papel === 'organizador' || papel === 'admin') return null;
-    if (papel === 'pendente') return '/aguardando';
+    if (papel === 'pendente' || papel === 'mc_pendente') return '/aguardando';
+    if (papel === 'mc') return '/mc';
     if (papel === 'publico') return '/sem-acesso';
     return '/perfil-indisponivel';
   }
 
   if (acesso === 'admin') {
     if (papel === 'admin') return null;
-    if (papel === 'pendente') return '/aguardando';
+    if (papel === 'pendente' || papel === 'mc_pendente') return '/aguardando';
     if (papel === 'organizador') return '/painel';
+    if (papel === 'mc') return '/mc';
     if (papel === 'publico') return '/sem-acesso';
     return '/perfil-indisponivel';
   }
 
   if (acesso === 'publico-logado') {
     if (papel === 'publico') return null;
+    if (papel === 'pendente' || papel === 'mc_pendente') return '/aguardando';
+    if (papel === 'mc') return '/mc';
+    if (papel === 'organizador' || papel === 'admin') return '/painel';
+    return '/perfil-indisponivel';
+  }
+
+  if (acesso === 'mc') {
+    if (papel === 'mc' || papel === 'mc_pendente') return null;
     if (papel === 'pendente') return '/aguardando';
     if (papel === 'organizador' || papel === 'admin') return '/painel';
+    if (papel === 'publico') return '/sem-acesso';
     return '/perfil-indisponivel';
   }
 

@@ -19,13 +19,15 @@ function acoesPorPapel(perfil) {
 
   const partes = [];
 
-  if (perfil.papel === 'pendente') {
+  if (perfil.papel === 'pendente' || perfil.papel === 'mc_pendente') {
     partes.push('<a class="botao botao--principal botao--bloco" href="#/aguardando">Ver status da liberação</a>');
   } else if (perfil.papel === 'organizador') {
     partes.push('<a class="botao botao--principal botao--bloco" href="#/painel">Abrir painel do organizador</a>');
   } else if (perfil.papel === 'admin') {
     partes.push('<a class="botao botao--principal botao--bloco" href="#/admin">Painel do administrador</a>');
     partes.push('<a class="botao botao--fantasma botao--bloco" href="#/painel">Painel do organizador</a>');
+  } else if (perfil.papel === 'mc') {
+    partes.push('<a class="botao botao--principal botao--bloco" href="#/mc">Abrir meu perfil de MC</a>');
   } else {
     partes.push(`<a class="botao botao--principal botao--bloco" href="${CONFIG.contatoUrl}" target="_blank" rel="noopener noreferrer">Falar com o administrador</a>`);
   }

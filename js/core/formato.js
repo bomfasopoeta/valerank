@@ -2,11 +2,17 @@ const ROTULOS_PAPEL = {
   pendente: 'Pendente',
   publico: 'Público',
   organizador: 'Organizador',
-  admin: 'Administrador'
+  admin: 'Administrador',
+  mc_pendente: 'MC pendente',
+  mc: 'MC'
 };
 
 export function rotuloPapel(papel) {
   return ROTULOS_PAPEL[papel] ?? 'Desconhecido';
+}
+
+export function rotuloTipoConta(tipo) {
+  return tipo === 'mc' ? 'MC' : 'Organizador';
 }
 
 export function normalizarBusca(valor) {

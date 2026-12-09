@@ -6,6 +6,8 @@ const pendente = { papel: 'pendente' };
 const publico = { papel: 'publico' };
 const organizador = { papel: 'organizador' };
 const admin = { papel: 'admin' };
+const mcPendente = { papel: 'mc_pendente', tipo_conta: 'mc' };
+const mc = { papel: 'mc', tipo_conta: 'mc' };
 const sessao = { user: { id: '00000000-0000-0000-0000-000000000001' } };
 
 test('destinoSeguro aceita caminhos internos', () => {
@@ -27,9 +29,11 @@ test('destinoSeguro recusa destinos externos e perigosos', () => {
 test('caminhoInicial segue o papel', () => {
   assert.equal(caminhoInicial(null), '/perfil-indisponivel');
   assert.equal(caminhoInicial(pendente), '/aguardando');
+  assert.equal(caminhoInicial(mcPendente), '/aguardando');
   assert.equal(caminhoInicial(publico), '/conta');
   assert.equal(caminhoInicial(organizador), '/painel');
   assert.equal(caminhoInicial(admin), '/admin');
+  assert.equal(caminhoInicial(mc), '/mc');
   assert.equal(caminhoInicial({ papel: 'outro' }), '/perfil-indisponivel');
   assert.equal(caminhoInicial(admin, true), '/perfil-indisponivel');
 });
@@ -117,6 +121,24 @@ test('rota de público logado aceita só conta pública', () => {
     decidirAcesso({ acesso: 'publico-logado', sessao, perfil: organizador, caminho: '/sem-acesso' }),
     '/painel'
   );
+});
+
+test('rota de MC aceita conta pendente e aprovada', () => {
+  assert.equal(decidirAcesso({ acesso: 'mc', sessao, perfil: mc, caminho: '/mc' }), null);
+  assert.equal(decidirAcesso({ acesso: 'mc', sessao, perfil: mcPendente, caminho: '/mc' }), null);
+  assert.equal(decidirAcesso({ acesso: 'mc', sessao, perfil: publico, caminho: '/mc' }), '/sem-acesso');
+  assert.equal(decidirAcesso({ acesso: 'mc', sessao, perfil: organizador, caminho: '/mc' }), '/painel');
+  assert.equal(decidirAcesso({ acesso: 'mc', sessao, perfil: admin, caminho: '/mc' }), '/painel');
+  assert.equal(decidirAcesso({ acesso: 'mc', sessao, perfil: pendente, caminho: '/mc' }), '/aguardando');
+});
+
+test('rotas de organizador, admin e pendente reconhecem MC', () => {
+  assert.equal(decidirAcesso({ acesso: 'organizador', sessao, perfil: mc, caminho: '/painel' }), '/mc');
+  assert.equal(decidirAcesso({ acesso: 'organizador', sessao, perfil: mcPendente, caminho: '/painel' }), '/aguardando');
+  assert.equal(decidirAcesso({ acesso: 'admin', sessao, perfil: mc, caminho: '/admin' }), '/mc');
+  assert.equal(decidirAcesso({ acesso: 'admin', sessao, perfil: mcPendente, caminho: '/admin' }), '/aguardando');
+  assert.equal(decidirAcesso({ acesso: 'publico-logado', sessao, perfil: mc, caminho: '/sem-acesso' }), '/mc');
+  assert.equal(decidirAcesso({ acesso: 'pendente', sessao, perfil: mc, caminho: '/aguardando' }), '/mc');
 });
 
 test('perfil ausente ou com erro vai para a tela de configuração', () => {

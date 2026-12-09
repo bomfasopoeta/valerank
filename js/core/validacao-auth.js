@@ -71,14 +71,23 @@ export function validarLogin({ email, senha } = {}) {
   return erros;
 }
 
-export function validarCadastro({ nome, email, batalha, senha, confirmacao } = {}) {
+export function validarCadastro({ nome, email, batalha, senha, confirmacao, tipo_conta } = {}) {
   const erros = {};
   const erroNome = validarNome(nome);
   if (erroNome) erros.nome = erroNome;
   const erroEmail = validarEmail(email);
   if (erroEmail) erros.email = erroEmail;
-  const erroBatalha = validarBatalha(batalha);
-  if (erroBatalha) erros.batalha = erroBatalha;
+
+  // Cadastro de MC não pede batalha: o vínculo com as batalhas vem depois.
+  if (tipo_conta && !['organizador', 'mc'].includes(tipo_conta)) {
+    erros.tipo_conta = 'Escolha se a conta é de organizador ou de MC.';
+  }
+
+  if (tipo_conta !== 'mc') {
+    const erroBatalha = validarBatalha(batalha);
+    if (erroBatalha) erros.batalha = erroBatalha;
+  }
+
   const erroSenha = validarSenha(senha);
   if (erroSenha) erros.senha = erroSenha;
   const erroConfirmacao = validarConfirmacao(senha, confirmacao);

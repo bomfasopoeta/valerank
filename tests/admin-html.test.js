@@ -37,6 +37,36 @@ const PERFIS = [
   }
 ];
 
+const PERFIS_MC = [
+  {
+    id: 'id-mc-pendente',
+    nome: 'MC <Pendente>',
+    email: 'mcp@exemplo.com',
+    batalha_pretendida: null,
+    papel: 'mc_pendente',
+    tipo_conta: 'mc',
+    criado_em: '2026-12-09T12:00:00Z'
+  },
+  {
+    id: 'id-mc',
+    nome: 'MC Aprovado',
+    email: 'mc@exemplo.com',
+    batalha_pretendida: null,
+    papel: 'mc',
+    tipo_conta: 'mc',
+    criado_em: '2026-12-09T11:00:00Z'
+  },
+  {
+    id: 'id-mc-recusado',
+    nome: 'MC Recusado',
+    email: 'mcr@exemplo.com',
+    batalha_pretendida: null,
+    papel: 'publico',
+    tipo_conta: 'mc',
+    criado_em: '2026-12-09T10:00:00Z'
+  }
+];
+
 const BATALHAS = [
   {
     id: 'id-ativa',
@@ -98,6 +128,34 @@ test('aba de usuários mostra busca, papéis e ações', () => {
   assert.match(html, /Administrador/);
   assert.match(html, /data-busca="carla organizadora carla@exemplo\.com"/);
   assert.doesNotMatch(html, /data-aprovar="id-pendente"/);
+});
+
+test('aba de MCs separa pendentes, aprovados e recusados', () => {
+  const html = renderizarAdmin({
+    perfis: [...PERFIS, ...PERFIS_MC],
+    aba: 'mcs'
+  });
+
+  assert.match(html, /Pendentes \(1\)/);
+  assert.match(html, /MCs \(1\)/);
+  assert.match(html, /Usuários \(3\)/);
+  assert.match(html, /aria-current="page"[^>]*>MCs/);
+  assert.match(html, /Aguardando aprovação/);
+  assert.match(html, /data-aprovar-mc="id-mc-pendente"/);
+  assert.match(html, /data-recusar-mc="id-mc-pendente"/);
+  assert.match(html, /data-revogar-mc="id-mc"/);
+  assert.match(html, /data-aprovar-mc="id-mc-recusado"/);
+  assert.match(html, /MC &lt;Pendente&gt;/);
+  assert.match(html, /A conta de MC é separada/);
+  assert.doesNotMatch(html, /data-aprovar="id-pendente"/);
+});
+
+test('aba de MCs vazia mostra estado claro', () => {
+  const html = renderizarAdmin({ perfis: PERFIS, aba: 'mcs' });
+
+  assert.match(html, /MCs \(0\)/);
+  assert.match(html, /Nenhuma conta de MC pendente/);
+  assert.match(html, /Quando alguém se cadastrar como MC/);
 });
 
 test('abas vazias mostram estados claros', () => {

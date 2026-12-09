@@ -100,6 +100,43 @@ test('cadastro exige confirmação igual', () => {
   assert.match(erros.confirmacao, /não conferem/);
 });
 
+test('cadastro de MC não exige batalha', () => {
+  const erros = validarCadastro({
+    nome: 'MC Alfa',
+    email: 'alfa@exemplo.com',
+    batalha: '',
+    senha: 'senha-forte',
+    confirmacao: 'senha-forte',
+    tipo_conta: 'mc'
+  });
+  assert.deepEqual(erros, {});
+});
+
+test('cadastro de organizador continua exigindo batalha', () => {
+  const erros = validarCadastro({
+    nome: 'Arthur',
+    email: 'arthur@exemplo.com',
+    batalha: '',
+    senha: 'senha-forte',
+    confirmacao: 'senha-forte',
+    tipo_conta: 'organizador'
+  });
+  assert.match(erros.batalha, /Informe o nome da batalha/);
+  assert.equal(erros.tipo_conta, undefined);
+});
+
+test('cadastro recusa tipo de conta desconhecido', () => {
+  const erros = validarCadastro({
+    nome: 'Arthur',
+    email: 'arthur@exemplo.com',
+    batalha: 'Batalha do Vale',
+    senha: 'senha-forte',
+    confirmacao: 'senha-forte',
+    tipo_conta: 'outro'
+  });
+  assert.match(erros.tipo_conta, /organizador ou de MC/);
+});
+
 test('troca de senha exige senha atual e nova diferente', () => {
   const iguais = validarTrocaSenha({
     atual: 'senha-atual',

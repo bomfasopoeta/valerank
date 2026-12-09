@@ -8,6 +8,7 @@
 - **Etapa 5 — Motor de pontuação e chaveamento:** concluída, testada e publicada em 08/12/2026 na mesma URL. O motor é puro, sem tela, usa chave explícita de 8 ou 16 com direta/pré-fase/repescagem, cobre de 6 a 26 lados e o caso da seção 7.3.
 - **Etapa 6 — Registro de edição:** em andamento em 08/12/2026; núcleo, banco e telas prontos. O passo 4 virou uma chave visual editável com pré-fase, repescagem e bracket 1-2 à esquerda / 3-4 à direita (1-4 / 5-8 na chave de 16); a primeira fase não tem vaga reservada (quem vence a pré-fase entra na lista de nomes e o organizador coloca no confronto que quiser), cada MC só pode ocupar um lado da edição e a conta fecha com o total de MCs distintos (chave + confrontos de pré-fase). O passo 5 mostra o pódio e a lista de resultados por fase, sem repetir o bracket. O teste real logado no navegador salvou a chave com 9 MCs distintos e conferiu o ranking em 08/12/2026. Publicada no GitHub Pages em 08/12/2026 depois do “ok” de Arthur.
 - **Etapa 7 — Páginas públicas, busca e “Copiar ranking”:** concluída, testada por Arthur e publicada em 09/12/2026 na mesma URL. O ranking é calculado no navegador a partir das edições publicadas. Como o banco ainda não tem edição publicada, o estado vazio foi testado na batalha real e o ranking preenchido foi conferido com dados fictícios fora do Git. Ajustes manuais ficaram para a futura aba de MCs.
+- **Contas de MC — cadastro, vínculo e perfil:** em andamento em 09/12/2026. SQL 09 e SQL 10, front da conta e fila do organizador prontos e testados localmente (228 testes). Falta Arthur rodar os dois SQLs no Supabase e fazer o teste ponta a ponta antes de publicar.
 
 ## Feito
 
@@ -343,6 +344,30 @@ Correções aplicadas depois do teste real:
 - [x] Conferido por HTTP: `index.html` 200 com `?v=20261209a`; `busca.js`, `batalha-publica.js`, `publico.js` e `telas.css` 200 com os símbolos novos. Conferido anonimamente no navegador: topo só com “Entrar”, busca “jacarei” com “1 batalha encontrada”, abas e estados vazios corretos e link inexistente com “Batalha não encontrada”, sem erros no console.
 - Decisão de Arthur em 09/12/2026: os **ajustes manuais** ficam para quando ele fizer a **aba de MCs**. Até lá, o ranking público soma só edições publicadas. Quando os ajustes forem criados, entram no ranking e no detalhe do MC sem mostrar o motivo ao público.
 
+### Contas de MC — cadastro, vínculo e perfil (09/12/2026)
+
+Plano em partes:
+1. SQL 09 (conta de MC) — concluído; aguarda Arthur rodar no Supabase.
+2. Front da conta de MC (cadastro, estado, guardas, conta, admin) — concluído e testado (parte 1, 208 testes).
+3. SQL 10 (vínculo e pedidos) — concluído; aguarda Arthur rodar no Supabase.
+4. Área do MC e fila do organizador no front-end — concluído e testado (228 testes).
+5. Teste ponta a ponta com o banco real — depende dos SQLs 09 e 10.
+
+- [x] Uma conta é **só MC ou só organizador**; para os dois, outro e-mail. Modelo com `perfis.tipo_conta` (`organizador`/`mc`) + papéis `mc_pendente` e `mc`; o trigger de cadastro lê o tipo dos metadados e ninguém escolhe o próprio papel.
+- [x] `sql/09_contas_mc.sql`: `tipo_conta`, coerência tipo × papel, trigger atualizado, RPCs `aprovar_conta_mc`, `recusar_conta_mc` e `revogar_conta_mc`, e proteção em `aprovar_organizador`/`recusar_organizador` para não aceitar conta de MC.
+- [x] Cadastro com escolha organizador/MC; cadastro de MC não pede batalha e nasce `mc_pendente`. Topo, guardas, tela de aguardando, conta e aba MCs do admin ajustados.
+- [x] `sql/10_vinculos_mc.sql`: `mcs.usuario_id`, tabela `mc_reivindicacoes`, helpers `private.eh_organizador_da_batalha`/`private.eh_conta_mc`, RLS, RPCs `buscar_nomes_mc`, `solicitar_vinculo_mc`, `cancelar_reivindicacao_mc`, `listar_minhas_reivindicacoes_mc`, `listar_reivindicacoes_batalha`, `aprovar_vinculo_mc` e `recusar_vinculo_mc`.
+- [x] Regras do vínculo: o MC só pede depois de aprovado; a busca mostra só nomes de edições publicadas de batalhas ativas e não excluídas; vários MCs podem pedir o mesmo nome e o organizador escolhe; aprovar grava `mcs.usuario_id` e recusa os outros pedidos pendentes do mesmo nome; a mesma conta não pede o mesmo nome duas vezes; só o responsável/co-organizador decide (o admin vê a fila, mas não aprova/recusa).
+- [x] Área do MC em `/mc`: dados da conta, busca do nome, pedidos (com cancelamento do pendente) e resumo por batalha com posição, pontos, twolalas, títulos, vices, participações e link público — **sem somar pontos entre batalhas**.
+- [x] Fila do organizador em `/batalhas/:id/mcs` com a aba “MCs” e contador de pendentes; abas extraídas para `abasBatalha` em `batalha-html.js`.
+- [x] `index.html` em `?v=20261209c`; CSS novo para área do MC/fila, `.nota--erro` e espaçamento das seções.
+- [x] Fallback temporário em `js/estado.js`: se a coluna `tipo_conta` ainda não existe (`42703`), a conta é tratada como organizadora, mantendo o site local funcionando antes do SQL 09.
+- [x] Testes: **228 passando** (novos `tests/mc.test.js` e `tests/mc-html.test.js`, ajustes em `batalha-html.test.js`), `node --check` limpo e `git diff --check` limpo.
+- [x] Conferência visual local: painel abre com o fallback; a batalha mostra a aba “MCs”; a fila sem o SQL 10 mostra erro amigável; fixture em desktop e 390px sem overflow horizontal (só as abas roláveis) em `tmp/mc-fixture.html` e `tmp/iframe-mc-390.html` (fora do Git).
+- [ ] Arthur rodar `sql/09_contas_mc.sql` e depois `sql/10_vinculos_mc.sql` no SQL Editor do Supabase e conferir os selects finais.
+- [ ] Teste ponta a ponta com o banco real: criar conta de MC, aprovar no admin, pesquisar nome publicado, pedir vínculo, aprovar como organizador e conferir o resumo por batalha.
+- [ ] Publicar no GitHub Pages só depois do “ok” de Arthur.
+
 ## Pendente
 
 - [x] Arthur testar **Revogar** e **Liberar** na conta “Teste Diagnostico”.
@@ -364,7 +389,9 @@ Correções aplicadas depois do teste real:
 - [x] Etapa 6: publicar a correção do placar dentro do card e dos nomes das fases acima das colunas em 08/12/2026.
 - [x] Etapa 6: publicar a remoção dos rótulos “Lado 1/2” da chave e dos demais textos da interface em 09/12/2026.
 - [x] Etapa 7: Arthur testou busca, abas, estados vazios e o layout no celular; deu o “ok” e a etapa foi publicada em 09/12/2026.
-- [ ] Etapa 8 (ou aba de MCs): decidir a ordem com Arthur antes de começar.
+- [ ] Contas de MC: Arthur rodar `sql/09_contas_mc.sql` e `sql/10_vinculos_mc.sql` no SQL Editor e conferir os selects finais.
+- [ ] Contas de MC: teste ponta a ponta no banco real (cadastro, aprovação, busca, pedido, fila e resumo) e “ok” para publicar.
+- [ ] Etapa 8 (ou aba de MCs completa): decidir a ordem com Arthur antes de começar. A primeira entrega de MCs cobre conta, vínculo e perfil; a aba completa de MCs do organizador, a união de duplicados e os ajustes manuais ficam para depois.
 - [ ] Publicar uma edição real (ou de teste) para o ranking público sair do estado vazio e ser conferido no site.
 
 ## Decisões já tomadas (não perguntar de novo)
@@ -422,6 +449,7 @@ Correções aplicadas depois do teste real:
 
 ## Próximo passo
 
-1. Etapa 7 concluída e publicada em `https://bomfasopoeta.github.io/valerank/`.
-2. Arthur conferir o site publicado no celular e, quando quiser, publicar uma edição de teste para ver o ranking preenchido (hoje o banco não tem edição publicada).
-3. Decidir com Arthur a ordem do que vem agora: **aba de MCs** (com os ajustes manuais) ou **etapa 8 — histórico importado**.
+1. Arthur rodar `sql/09_contas_mc.sql` e depois `sql/10_vinculos_mc.sql` no SQL Editor do Supabase e conferir os selects finais.
+2. Testar o fluxo completo de MC no navegador: criar conta de MC, aprovar no admin, pesquisar nome publicado, pedir vínculo, aprovar como organizador e conferir o resumo por batalha.
+3. Com o “ok” de Arthur, publicar no GitHub Pages (commit e push) e conferir o site publicado.
+4. Na sequência, decidir com Arthur a ordem do que vem agora: **aba completa de MCs do organizador** (com união de duplicados e ajustes manuais) ou **etapa 8 — histórico importado**.

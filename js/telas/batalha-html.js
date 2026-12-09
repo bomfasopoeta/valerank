@@ -118,7 +118,40 @@ function blocoDados(batalha) {
   `;
 }
 
-export function renderizarBatalha({ batalha, status = null, perfilId = null, ehAdmin = false } = {}) {
+export function abasBatalha(batalhaId, atual = 'resumo', mcsPendentes = 0) {
+  const abas = [
+    { chave: 'resumo', rotulo: 'Resumo', sufixo: '' },
+    { chave: 'regras', rotulo: 'Regras', sufixo: '/regras' },
+    { chave: 'temporadas', rotulo: 'Temporadas', sufixo: '/temporadas' },
+    { chave: 'edicoes', rotulo: 'Edições', sufixo: '/edicoes' },
+    { chave: 'equipe', rotulo: 'Equipe', sufixo: '/equipe' },
+    {
+      chave: 'mcs',
+      rotulo: mcsPendentes > 0 ? `MCs (${mcsPendentes})` : 'MCs',
+      sufixo: '/mcs'
+    }
+  ];
+
+  return `
+    <nav class="abas batalha__abas" aria-label="Seções da batalha">
+      ${abas.map((aba) => `
+        <a
+          class="aba"
+          href="#/batalhas/${escaparHtml(batalhaId)}${aba.sufixo}"
+          ${atual === aba.chave ? 'aria-current="page"' : ''}
+        >${escaparHtml(aba.rotulo)}</a>
+      `).join('')}
+    </nav>
+  `;
+}
+
+export function renderizarBatalha({
+  batalha,
+  status = null,
+  perfilId = null,
+  ehAdmin = false,
+  mcsPendentes = 0
+} = {}) {
   const ehResponsavel = ehAdmin || perfilId === batalha.responsavel_id;
   const excluida = Boolean(batalha.excluida_em);
 
@@ -163,15 +196,7 @@ export function renderizarBatalha({ batalha, status = null, perfilId = null, ehA
           </div>
         ` : ''}
 
-        ${excluida ? '' : `
-          <nav class="abas batalha__abas" aria-label="Seções da batalha">
-            <a class="aba" href="#/batalhas/${escaparHtml(batalha.id)}" aria-current="page">Resumo</a>
-            <a class="aba" href="#/batalhas/${escaparHtml(batalha.id)}/regras">Regras</a>
-            <a class="aba" href="#/batalhas/${escaparHtml(batalha.id)}/temporadas">Temporadas</a>
-            <a class="aba" href="#/batalhas/${escaparHtml(batalha.id)}/edicoes">Edições</a>
-            <a class="aba" href="#/batalhas/${escaparHtml(batalha.id)}/equipe">Equipe</a>
-          </nav>
-        `}
+        ${excluida ? '' : abasBatalha(batalha.id, 'resumo', mcsPendentes)}
 
         <div class="batalha__grade">
           ${blocoFoto(batalha, { somenteLeitura: excluida })}

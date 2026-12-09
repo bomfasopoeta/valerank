@@ -11,20 +11,26 @@ export const telaAguardando = {
   titulo: 'Aguardando liberação — ValeRANK',
   render() {
     const { perfil } = obterEstado();
+    const ehMc = perfil?.tipo_conta === 'mc' || perfil?.papel === 'mc_pendente';
 
     return layoutAuth({
-      selo: 'Pendente',
-      titulo: 'Aguardando liberação',
-      texto: 'Sua conta foi criada. O administrador precisa liberar o acesso antes de você organizar batalhas.',
+      selo: ehMc ? 'Conta de MC' : 'Pendente',
+      titulo: ehMc ? 'Aguardando aprovação' : 'Aguardando liberação',
+      texto: ehMc
+        ? 'Sua conta de MC foi criada. O administrador precisa aprovar antes de você usar o perfil de MC.'
+        : 'Sua conta foi criada. O administrador precisa liberar o acesso antes de você organizar batalhas.',
       conteudo: `
         <div class="nota nota--aviso">
-          Enquanto a conta está pendente, você pode entrar no site e consultar o que é público, mas ainda não pode organizar batalhas.
+          ${ehMc
+            ? 'Enquanto a conta está pendente, você já pode procurar seu nome nas edições publicadas. Os pedidos de vínculo só podem ser enviados depois da aprovação.'
+            : 'Enquanto a conta está pendente, você pode entrar no site e consultar o que é público, mas ainda não pode organizar batalhas.'}
         </div>
         ${resumoPerfil(perfil, { mostrarPapel: false })}
         <div class="formulario__acoes">
           <button class="botao botao--principal botao--bloco" type="button" data-acao="verificar">
             Verificar de novo
           </button>
+          ${ehMc ? '<a class="botao botao--fantasma botao--bloco" href="#/mc">Procurar meu nome</a>' : ''}
           <a class="botao botao--fantasma botao--bloco" href="${CONFIG.contatoUrl}" target="_blank" rel="noopener noreferrer">
             Falar com o administrador
           </a>
@@ -46,18 +52,31 @@ export const telaAguardando = {
       try {
         const estado = await carregarEstado({ forcar: true });
 
-        if (estado.perfil?.papel && estado.perfil.papel !== 'pendente') {
-          toast('Sua conta foi liberada.', 'sucesso');
-          navegar(caminhoInicial(estado.perfil, Boolean(estado.erroPerfil)));
-          return;
-        }
-
         if (estado.erroPerfil || !estado.perfil) {
           navegar('/perfil-indisponivel');
           return;
         }
 
-        toast('Sua conta ainda está pendente.', 'info');
+        const aindaPendente = estado.perfil.papel === 'pendente'
+          || estado.perfil.papel === 'mc_pendente';
+
+        if (!aindaPendente) {
+          toast(
+            estado.perfil.tipo_conta === 'mc'
+              ? 'Sua conta de MC foi aprovada.'
+              : 'Sua conta foi liberada.',
+            'sucesso'
+          );
+          navegar(caminhoInicial(estado.perfil, Boolean(estado.erroPerfil)));
+          return;
+        }
+
+        toast(
+          estado.perfil.tipo_conta === 'mc'
+            ? 'Sua conta de MC ainda está pendente.'
+            : 'Sua conta ainda está pendente.',
+          'info'
+        );
         recarregarRota();
       } catch (erro) {
         console.error('[ValeRANK] Falha ao verificar a liberação.', erro);

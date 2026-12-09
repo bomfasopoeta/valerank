@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { formatarData, formatarDataSimples, normalizarBusca, rotuloPapel } from '../js/core/formato.js';
+import { formatarData, formatarDataSimples, normalizarBusca, rotuloPapel, rotuloTipoConta } from '../js/core/formato.js';
 
 test('normaliza busca sem acentos e maiúsculas', () => {
   assert.equal(normalizarBusca('  Carla Organizadora  '), 'carla organizadora');
@@ -13,7 +13,15 @@ test('rotula os papéis em português', () => {
   assert.equal(rotuloPapel('publico'), 'Público');
   assert.equal(rotuloPapel('organizador'), 'Organizador');
   assert.equal(rotuloPapel('admin'), 'Administrador');
+  assert.equal(rotuloPapel('mc_pendente'), 'MC pendente');
+  assert.equal(rotuloPapel('mc'), 'MC');
   assert.equal(rotuloPapel('outro'), 'Desconhecido');
+});
+
+test('rotula o tipo de conta', () => {
+  assert.equal(rotuloTipoConta('mc'), 'MC');
+  assert.equal(rotuloTipoConta('organizador'), 'Organizador');
+  assert.equal(rotuloTipoConta(undefined), 'Organizador');
 });
 
 test('formata datas válidas e inválidas', () => {

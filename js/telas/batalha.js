@@ -26,15 +26,25 @@ function telaErro(erro) {
 export const telaBatalha = {
   titulo: 'Batalha — ValeRANK',
   async render({ params }) {
-    const resultado = await carregarBatalhaComStatus(params.id);
+    const [resultado, fila] = await Promise.all([
+      carregarBatalhaComStatus(params.id),
+      supabase.rpc('listar_reivindicacoes_batalha', { p_batalha_id: params.id })
+    ]);
     if (resultado.erro) return telaErro(resultado.erro);
+
+    // Se o SQL 10 ainda não foi rodado, a contagem fica em zero e a aba
+    // continua abrindo a tela, que mostra o erro no lugar da fila.
+    const mcsPendentes = fila.error
+      ? 0
+      : (fila.data ?? []).filter((pedido) => pedido.status === 'pendente').length;
 
     const { perfil } = obterEstado();
     return renderizarBatalha({
       batalha: resultado.batalha,
       status: resultado.status,
       perfilId: perfil?.id ?? null,
-      ehAdmin: perfil?.papel === 'admin'
+      ehAdmin: perfil?.papel === 'admin',
+      mcsPendentes
     });
   },
   montar(container, { params }) {

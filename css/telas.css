@@ -547,6 +547,60 @@
   display: none;
 }
 
+/* Escolha do tipo de conta (organizador ou MC) */
+.escolha-conta {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.escolha-conta .campo__rotulo {
+  margin-bottom: 0.2rem;
+}
+
+.escolha-conta__opcao {
+  display: flex;
+  min-height: 44px;
+  align-items: flex-start;
+  gap: 0.7rem;
+  padding: 0.8rem 0.9rem;
+  border: 1px solid var(--borda);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.02);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.escolha-conta__opcao:has(input:checked),
+.escolha-conta__opcao--ativa {
+  border-color: var(--amarelo);
+  background: rgba(245, 255, 0, 0.06);
+}
+
+.escolha-conta__opcao input {
+  width: 18px;
+  height: 18px;
+  margin-top: 0.15rem;
+  accent-color: var(--amarelo);
+}
+
+.escolha-conta__texto {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.escolha-conta__texto strong {
+  font-size: 0.95rem;
+}
+
+.escolha-conta__texto small {
+  color: var(--texto-fraco);
+  font-size: 0.82rem;
+  line-height: 1.35;
+}
+
 .campo__check {
   display: inline-flex;
   min-height: 44px;
@@ -677,6 +731,15 @@
   display: grid;
   gap: 0.75rem;
   margin-top: 1rem;
+}
+
+.admin__subtitulo {
+  margin-top: 1.4rem;
+  color: var(--texto-suave);
+  font-size: 0.78rem;
+  font-weight: 850;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .admin-item {
@@ -3097,4 +3160,394 @@
   .tabela--publica {
     min-width: 22rem;
   }
+}
+
+/* ---------------------------------------------------------------
+   Conta de MC: busca, pedidos, resumo e fila do organizador
+   --------------------------------------------------------------- */
+.nota--erro {
+  border-left: 3px solid var(--erro);
+  background: rgba(255, 92, 92, 0.08);
+  color: var(--texto);
+}
+
+.mc__topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--esp-3);
+}
+
+.mc__topo-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.mc__titulo {
+  margin-top: 0.6rem;
+  font-size: clamp(1.7rem, 4vw, 2.6rem);
+  font-weight: 900;
+  letter-spacing: -0.05em;
+  line-height: 1.05;
+}
+
+.mc__texto {
+  max-width: 42rem;
+  margin-top: 0.5rem;
+  color: var(--texto-suave);
+  font-size: 0.95rem;
+}
+
+.mc__bloco {
+  margin-top: 1rem;
+  padding: clamp(1rem, 3vw, 1.4rem);
+}
+
+.mc__subtitulo {
+  font-size: 1.05rem;
+  font-weight: 850;
+  letter-spacing: -0.02em;
+}
+
+.mc__ajuda {
+  margin-top: 0.35rem;
+  color: var(--texto-fraco);
+  font-size: 0.86rem;
+}
+
+.mc-busca {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+
+.mc-busca__campo {
+  flex: 1 1 14rem;
+}
+
+.mc-busca .botao {
+  min-height: 44px;
+}
+
+.mc-resultado-area {
+  margin-top: 1rem;
+}
+
+.mc-resultados {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mc-resultado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.85rem 0.9rem;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.mc-resultado__info {
+  display: grid;
+  min-width: 0;
+  gap: 0.15rem;
+}
+
+.mc-resultado__nome {
+  overflow-wrap: anywhere;
+  font-size: 1rem;
+}
+
+.mc-resultado__batalha {
+  color: var(--texto-suave);
+  font-size: 0.88rem;
+}
+
+.mc-resultado__edicoes {
+  color: var(--texto-fraco);
+  font-size: 0.78rem;
+}
+
+.mc-resultado__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.mc-resultado__aviso {
+  max-width: 16rem;
+  color: var(--texto-fraco);
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+.mc-vazio {
+  margin-top: 0.8rem;
+  color: var(--texto-fraco);
+  font-size: 0.9rem;
+}
+
+.mc-vazio--erro {
+  color: var(--erro);
+}
+
+.mc-pedidos {
+  display: grid;
+  gap: 0.6rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mc-pedido {
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.9rem;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.mc-pedido__topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.mc-pedido__nome {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.mc-pedido__batalha {
+  display: block;
+  color: var(--texto-suave);
+  font-size: 0.86rem;
+}
+
+.mc-pedido__data {
+  color: var(--texto-fraco);
+  font-size: 0.8rem;
+}
+
+.mc-pedido__motivo {
+  padding: 0.45rem 0.6rem;
+  border-radius: 10px;
+  background: rgba(255, 92, 92, 0.08);
+  color: var(--texto-suave);
+  font-size: 0.84rem;
+}
+
+.mc-pedido .botao {
+  justify-self: start;
+}
+
+.mc-link {
+  color: var(--amarelo);
+  font-size: 0.82rem;
+  font-weight: 750;
+  text-decoration: none;
+}
+
+.mc-link:hover {
+  text-decoration: underline;
+}
+
+.mc-batalhas {
+  display: grid;
+  gap: 0.8rem;
+  margin-top: 1rem;
+}
+
+.mc-batalha {
+  padding: 1rem;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.mc-batalha__topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.mc-batalha__nome {
+  overflow-wrap: anywhere;
+  font-size: 1rem;
+  font-weight: 850;
+}
+
+.mc-batalha__nota {
+  margin-top: 0.2rem;
+  color: var(--texto-fraco);
+  font-size: 0.78rem;
+}
+
+.mc-batalha__mc {
+  margin-top: 0.9rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--borda);
+}
+
+.mc-batalha__mc-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.mc-batalha__vazio {
+  margin-top: 0.5rem;
+  color: var(--texto-fraco);
+  font-size: 0.86rem;
+}
+
+.mc-numeros {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr));
+  gap: 0.6rem;
+  margin-top: 0.75rem;
+}
+
+.mc-numeros dt {
+  color: var(--texto-fraco);
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.mc-numeros dd {
+  margin-top: 0.15rem;
+  color: var(--amarelo);
+  font-family: var(--fonte-num);
+  font-size: 1.15rem;
+}
+
+.mc-fila {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.mc-fila__item {
+  padding: 1rem;
+}
+
+.mc-fila__topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.mc-fila__nome {
+  overflow-wrap: anywhere;
+  font-size: 1.05rem;
+  font-weight: 850;
+}
+
+.mc-fila__conta {
+  margin-top: 0.1rem;
+  overflow-wrap: anywhere;
+  color: var(--texto-fraco);
+  font-size: 0.84rem;
+}
+
+.mc-fila__dados {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.45rem 1rem;
+  margin-top: 0.8rem;
+}
+
+.mc-fila__dados dt {
+  color: var(--texto-fraco);
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.mc-fila__dados dd {
+  margin-top: 0.15rem;
+  color: var(--texto-suave);
+  font-size: 0.86rem;
+}
+
+.mc-fila__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.9rem;
+}
+
+.mc-fila__nota {
+  width: 100%;
+  color: var(--texto-fraco);
+  font-size: 0.82rem;
+}
+
+.mc-fila__motivo {
+  margin-top: 0.7rem;
+  color: var(--texto-suave);
+  font-size: 0.84rem;
+}
+
+@media (max-width: 560px) {
+  .mc__topo-acoes {
+    width: 100%;
+  }
+
+  .mc__topo-acoes .botao {
+    flex: 1 1 auto;
+  }
+
+  .mc-busca {
+    align-items: stretch;
+  }
+
+  .mc-busca .botao {
+    width: 100%;
+  }
+
+  .mc-resultado {
+    flex-direction: column;
+  }
+
+  .mc-resultado__acoes {
+    width: 100%;
+  }
+
+  .mc-resultado__acoes .botao {
+    width: 100%;
+  }
+}
+
+.mc-fila__secao {
+  margin-top: 1.6rem;
+}
+
+.mc-fila__secao .batalha__subtitulo {
+  margin-bottom: 0.2rem;
 }

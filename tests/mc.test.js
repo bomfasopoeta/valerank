@@ -1,0 +1,174 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  montarResumoMc,
+  podeCancelarReivindicacao,
+  rotuloStatusReivindicacao
+} from '../js/core/mc.js';
+
+const LADOS_8 = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'].map((id) => ({
+  id,
+  nome: `Lado ${id}`,
+  integrantes: [id]
+}));
+
+const REGRAS_8 = {
+  pontosPorFase: {
+    primeira: 1,
+    semifinal: 2,
+    vice: 3,
+    campeao: 5
+  },
+  pontosTwolala: 1,
+  twolalaPreFase: false,
+  desempate: ['pontos', 'twolalas', 'titulos', 'vices', 'participacoes']
+};
+
+const CONFRONTOS_8 = [
+  { id: 'q1', fase: 'primeira', lados: ['A', 'B'], vencedor: 'A', placar: { A: 2, B: 0 }, rounds: 3 },
+  { id: 'q2', fase: 'primeira', lados: ['C', 'D'], vencedor: 'C', placar: { C: 2, D: 1 }, rounds: 3 },
+  { id: 'q3', fase: 'primeira', lados: ['E', 'F'], vencedor: 'E', placar: { E: 2, F: 0 }, rounds: 3 },
+  { id: 'q4', fase: 'primeira', lados: ['G', 'H'], vencedor: 'H', wo: true, ausente: 'G', rounds: 3 },
+  { id: 's1', fase: 'semifinal', lados: ['A', 'C'], vencedor: 'A', placar: { A: 2, C: 1 }, rounds: 3 },
+  { id: 's2', fase: 'semifinal', lados: ['E', 'H'], vencedor: 'E', placar: { E: 2, H: 0 }, rounds: 3 },
+  { id: 'f1', fase: 'final', lados: ['A', 'E'], vencedor: 'A', placar: { A: 2, E: 0 }, rounds: 3 }
+];
+
+function item(numero) {
+  return {
+    edicao: {
+      id: `edicao-${numero}`,
+      numero,
+      data: '2026-12-08',
+      temporada_id: 'temp-1',
+      tamanho_chave: 8,
+      formato_chave: 'direta',
+      conta_pontos: true,
+      especial: false,
+      especial_efeito: null,
+      especial_multiplicador: null,
+      especial_bonus: null,
+      especial_afeta_twolala: false,
+      wo_ausente_pontua: false,
+      wo_como_twolala: false,
+      rounds: 3,
+      regras_snapshot: REGRAS_8
+    },
+    lados: LADOS_8,
+    confrontos: CONFRONTOS_8
+  };
+}
+
+function vinculo(partes) {
+  return {
+    status: 'aprovada',
+    batalha_id: 'b1',
+    batalha_nome: 'Batalha A',
+    batalha_slug: 'batalha-a',
+    mc_id: 'A',
+    mc_nome: 'MC A',
+    ...partes
+  };
+}
+
+test('rotula as situações do pedido de vínculo', () => {
+  assert.equal(rotuloStatusReivindicacao('pendente'), 'Aguardando o organizador');
+  assert.equal(rotuloStatusReivindicacao('aprovada'), 'Vinculado');
+  assert.equal(rotuloStatusReivindicacao('recusada'), 'Recusado');
+  assert.equal(rotuloStatusReivindicacao('cancelada'), 'Cancelado');
+  assert.equal(rotuloStatusReivindicacao('outra'), 'Desconhecido');
+});
+
+test('só pedido pendente pode ser cancelado', () => {
+  assert.equal(podeCancelarReivindicacao('pendente'), true);
+  assert.equal(podeCancelarReivindicacao('aprovada'), false);
+  assert.equal(podeCancelarReivindicacao('recusada'), false);
+  assert.equal(podeCancelarReivindicacao('cancelada'), false);
+});
+
+test('resumo separa as batalhas e não soma pontos entre elas', () => {
+  const dados = new Map([
+    ['b1', { porEdicao: new Map([['edicao-1', item(1)]]) }],
+    ['b2', { porEdicao: new Map([['edicao-2', item(2)]]) }]
+  ]);
+
+  const resumos = montarResumoMc([
+    vinculo({}),
+    vinculo({}),
+    vinculo({
+      batalha_id: 'b2',
+      batalha_nome: 'Batalha B',
+      batalha_slug: 'batalha-b',
+      mc_id: 'E',
+      mc_nome: 'MC E'
+    }),
+    vinculo({
+      batalha_id: 'b3',
+      batalha_nome: 'Batalha C',
+      batalha_slug: 'batalha-c',
+      mc_id: 'X',
+      mc_nome: 'MC X'
+    }),
+    vinculo({
+      status: 'pendente',
+      batalha_id: 'b1',
+      mc_id: 'B',
+      mc_nome: 'MC B'
+    })
+  ], dados);
+
+  assert.equal(resumos.length, 3);
+  assert.deepEqual(resumos.map((grupo) => grupo.batalhaNome), [
+    'Batalha A',
+    'Batalha B',
+    'Batalha C'
+  ]);
+
+  const [primeira, segunda, terceira] = resumos;
+
+  assert.equal(primeira.nomes.length, 1);
+  assert.equal(primeira.nomes[0].mcId, 'A');
+  assert.equal(primeira.nomes[0].encontrado, true);
+  assert.equal(primeira.nomes[0].posicao, 1);
+  assert.equal(primeira.nomes[0].pontos, 7);
+  assert.equal(primeira.nomes[0].twolalas, 2);
+  assert.equal(primeira.nomes[0].titulos, 1);
+  assert.equal(primeira.nomes[0].vices, 0);
+  assert.equal(primeira.nomes[0].participacoes, 1);
+  assert.equal(primeira.nomes[0].edicoes, 1);
+
+  assert.equal(segunda.nomes[0].mcId, 'E');
+  assert.equal(segunda.nomes[0].posicao, 2);
+  assert.equal(segunda.nomes[0].pontos, 5);
+  assert.equal(segunda.nomes[0].vices, 1);
+
+  assert.match(terceira.erro, /Não foi possível carregar/);
+  assert.equal(terceira.nomes[0].encontrado, false);
+});
+
+test('resumo marca nome sem campanha e batalha sem edição publicada', () => {
+  const dados = new Map([
+    ['b1', { porEdicao: new Map([['edicao-1', item(1)]]) }],
+    ['b2', { porEdicao: new Map() }]
+  ]);
+
+  const resumos = montarResumoMc([
+    vinculo({ mc_id: 'Z', mc_nome: 'MC Z' }),
+    vinculo({
+      batalha_id: 'b2',
+      batalha_nome: 'Batalha B',
+      mc_id: 'Y',
+      mc_nome: 'MC Y'
+    })
+  ], dados);
+
+  assert.equal(resumos[0].nomes[0].encontrado, false);
+  assert.equal(resumos[0].semDados, false);
+  assert.equal(resumos[1].semDados, true);
+});
+
+test('resumo aceita listas vazias', () => {
+  assert.deepEqual(montarResumoMc(), []);
+  assert.deepEqual(montarResumoMc(null, null), []);
+  assert.deepEqual(montarResumoMc([vinculo({ status: 'recusada' })]), []);
+});
