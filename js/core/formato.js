@@ -12,7 +12,9 @@ export function rotuloPapel(papel) {
 }
 
 export function rotuloTipoConta(tipo) {
-  return tipo === 'mc' ? 'MC' : 'Organizador';
+  if (tipo === 'mc') return 'MC';
+  if (tipo === 'publico') return 'Público';
+  return 'Organizador';
 }
 
 export function normalizarBusca(valor) {

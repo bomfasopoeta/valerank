@@ -5,6 +5,7 @@ export function resumoPerfil(perfil, { mostrarPapel = true } = {}) {
   if (!perfil) return '';
 
   const ehMc = perfil.tipo_conta === 'mc';
+  const mostraBatalha = perfil.tipo_conta !== 'mc' && perfil.tipo_conta !== 'publico';
 
   return `
     <dl class="perfil">
@@ -17,14 +18,14 @@ export function resumoPerfil(perfil, { mostrarPapel = true } = {}) {
         <dd class="perfil__valor">${escaparHtml(perfil.email)}</dd>
       </div>
       ${
-        ehMc
-          ? ''
-          : `
+        mostraBatalha
+          ? `
             <div class="perfil__linha">
               <dt class="perfil__rotulo">Batalha pretendida</dt>
               <dd class="perfil__valor">${escaparHtml(perfil.batalha_pretendida || 'Não informada')}</dd>
             </div>
           `
+          : ''
       }
       ${
         mostrarPapel

@@ -78,12 +78,13 @@ export function validarCadastro({ nome, email, batalha, senha, confirmacao, tipo
   const erroEmail = validarEmail(email);
   if (erroEmail) erros.email = erroEmail;
 
-  // Cadastro de MC não pede batalha: o vínculo com as batalhas vem depois.
-  if (tipo_conta && !['organizador', 'mc'].includes(tipo_conta)) {
-    erros.tipo_conta = 'Escolha se a conta é de organizador ou de MC.';
+  // Cadastro de MC e de público não pede batalha: no MC, o vínculo com as
+  // batalhas vem depois; na conta pública, não há organização.
+  if (tipo_conta && !['organizador', 'mc', 'publico'].includes(tipo_conta)) {
+    erros.tipo_conta = 'Escolha se a conta é de organizador, de MC ou pública.';
   }
 
-  if (tipo_conta !== 'mc') {
+  if (!tipo_conta || tipo_conta === 'organizador') {
     const erroBatalha = validarBatalha(batalha);
     if (erroBatalha) erros.batalha = erroBatalha;
   }

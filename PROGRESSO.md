@@ -8,7 +8,7 @@
 - **Etapa 5 — Motor de pontuação e chaveamento:** concluída, testada e publicada em 08/12/2026 na mesma URL. O motor é puro, sem tela, usa chave explícita de 8 ou 16 com direta/pré-fase/repescagem, cobre de 6 a 26 lados e o caso da seção 7.3.
 - **Etapa 6 — Registro de edição:** em andamento em 08/12/2026; núcleo, banco e telas prontos. O passo 4 virou uma chave visual editável com pré-fase, repescagem e bracket 1-2 à esquerda / 3-4 à direita (1-4 / 5-8 na chave de 16); a primeira fase não tem vaga reservada (quem vence a pré-fase entra na lista de nomes e o organizador coloca no confronto que quiser), cada MC só pode ocupar um lado da edição e a conta fecha com o total de MCs distintos (chave + confrontos de pré-fase). O passo 5 mostra o pódio e a lista de resultados por fase, sem repetir o bracket. O teste real logado no navegador salvou a chave com 9 MCs distintos e conferiu o ranking em 08/12/2026. Publicada no GitHub Pages em 08/12/2026 depois do “ok” de Arthur.
 - **Etapa 7 — Páginas públicas, busca e “Copiar ranking”:** concluída, testada por Arthur e publicada em 09/12/2026 na mesma URL. O ranking é calculado no navegador a partir das edições publicadas. Como o banco ainda não tem edição publicada, o estado vazio foi testado na batalha real e o ranking preenchido foi conferido com dados fictícios fora do Git. Ajustes manuais ficaram para a futura aba de MCs.
-- **Contas de MC — cadastro, vínculo e perfil:** em andamento em 09/12/2026. SQL 09 e SQL 10, front da conta e fila do organizador prontos e testados localmente (228 testes). Falta Arthur rodar os dois SQLs no Supabase e fazer o teste ponta a ponta antes de publicar.
+- **Contas de MC — cadastro, vínculo e perfil:** em andamento em 09/12/2026. SQL 09 e SQL 10, front da conta, fila do organizador e cadastro único com escolha de organizador/MC/público prontos e testados localmente (230 testes). Falta Arthur rodar os dois SQLs no Supabase e fazer o teste ponta a ponta antes de publicar.
 
 ## Feito
 
@@ -353,9 +353,9 @@ Plano em partes:
 4. Área do MC e fila do organizador no front-end — concluído e testado (228 testes).
 5. Teste ponta a ponta com o banco real — depende dos SQLs 09 e 10.
 
-- [x] Uma conta é **só MC ou só organizador**; para os dois, outro e-mail. Modelo com `perfis.tipo_conta` (`organizador`/`mc`) + papéis `mc_pendente` e `mc`; o trigger de cadastro lê o tipo dos metadados e ninguém escolhe o próprio papel.
+- [x] Uma conta é **só de organizador, MC ou público**; para ter mais de um tipo, outro e-mail. Modelo com `perfis.tipo_conta` (`organizador`/`mc`/`publico`) + papéis `mc_pendente`, `mc` e `publico`; o trigger de cadastro lê o tipo dos metadados e ninguém escolhe o próprio papel.
 - [x] `sql/09_contas_mc.sql`: `tipo_conta`, coerência tipo × papel, trigger atualizado, RPCs `aprovar_conta_mc`, `recusar_conta_mc` e `revogar_conta_mc`, e proteção em `aprovar_organizador`/`recusar_organizador` para não aceitar conta de MC.
-- [x] Cadastro com escolha organizador/MC; cadastro de MC não pede batalha e nasce `mc_pendente`. Topo, guardas, tela de aguardando, conta e aba MCs do admin ajustados.
+- [x] Cadastro único com escolha de organizador, MC ou público; só o organizador pede batalha. MC nasce `mc_pendente`; público nasce ativo com papel `publico`. Topo, guardas, tela de aguardando, conta e aba MCs do admin ajustados.
 - [x] `sql/10_vinculos_mc.sql`: `mcs.usuario_id`, tabela `mc_reivindicacoes`, helpers `private.eh_organizador_da_batalha`/`private.eh_conta_mc`, RLS, RPCs `buscar_nomes_mc`, `solicitar_vinculo_mc`, `cancelar_reivindicacao_mc`, `listar_minhas_reivindicacoes_mc`, `listar_reivindicacoes_batalha`, `aprovar_vinculo_mc` e `recusar_vinculo_mc`.
 - [x] Regras do vínculo: o MC só pede depois de aprovado; a busca mostra só nomes de edições publicadas de batalhas ativas e não excluídas; vários MCs podem pedir o mesmo nome e o organizador escolhe; aprovar grava `mcs.usuario_id` e recusa os outros pedidos pendentes do mesmo nome; a mesma conta não pede o mesmo nome duas vezes; só o responsável/co-organizador decide (o admin vê a fila, mas não aprova/recusa).
 - [x] Área do MC em `/mc`: dados da conta, busca do nome, pedidos (com cancelamento do pendente) e resumo por batalha com posição, pontos, twolalas, títulos, vices, participações e link público — **sem somar pontos entre batalhas**.
@@ -364,9 +364,17 @@ Plano em partes:
 - [x] Fallback temporário em `js/estado.js`: se a coluna `tipo_conta` ainda não existe (`42703`), a conta é tratada como organizadora, mantendo o site local funcionando antes do SQL 09.
 - [x] Testes: **228 passando** (novos `tests/mc.test.js` e `tests/mc-html.test.js`, ajustes em `batalha-html.test.js`), `node --check` limpo e `git diff --check` limpo.
 - [x] Conferência visual local: painel abre com o fallback; a batalha mostra a aba “MCs”; a fila sem o SQL 10 mostra erro amigável; fixture em desktop e 390px sem overflow horizontal (só as abas roláveis) em `tmp/mc-fixture.html` e `tmp/iframe-mc-390.html` (fora do Git).
-- [ ] Arthur rodar `sql/09_contas_mc.sql` e depois `sql/10_vinculos_mc.sql` no SQL Editor do Supabase e conferir os selects finais.
-- [ ] Teste ponta a ponta com o banco real: criar conta de MC, aprovar no admin, pesquisar nome publicado, pedir vínculo, aprovar como organizador e conferir o resumo por batalha.
+- [ ] Arthur rodar `sql/09_contas_mc.sql` e depois `sql/10_vinculos_mc.sql` no SQL Editor do Supabase e conferir os selects finais. Se o 09 já tiver sido rodado antes desta atualização, rode-o de novo: a versão atual aceita conta pública.
+- [ ] Teste ponta a ponta com o banco real: criar conta de MC, aprovar no admin, pesquisar nome publicado, pedir vínculo, aprovar como organizador e conferir o resumo por batalha. Criar também uma conta pública e conferir que ela entra direto em Minha conta.
 - [ ] Publicar no GitHub Pages só depois do “ok” de Arthur.
+
+### Login único com escolha do tipo (09/12/2026)
+
+- A tela de entrar deixou de ter dois links de cadastro: agora tem só **“Criar conta”**. A escolha do tipo fica dentro do cadastro.
+- O cadastro passou a oferecer **organizador, MC ou público**, com uma explicação curta em cada opção. Só o organizador pede batalha; MC e público escondem o campo.
+- **Conta pública** nasce ativa (`tipo_conta = 'publico'`, papel `publico`) e entra direto em Minha conta; não organiza batalhas nem reivindica nome. O administrador continua podendo promovê-la a organizadora pela aba Usuários (a aprovação troca o tipo para `organizador`).
+- `sql/09_contas_mc.sql` atualizado: `tipo_conta` aceita `publico`, o trigger cria a conta pública ativa e `aprovar_organizador` converte conta pública em organizadora. O script continua idempotente.
+- `index.html` em `?v=20261209d`. Testes: **230 passando**; conferido no navegador em 1296px e 390px: três opções, campo de batalha some para MC/público, rótulo “Nome de MC” só no MC, sem rolagem horizontal e sem erros no console.
 
 ## Pendente
 
@@ -446,10 +454,11 @@ Plano em partes:
 - Etapa 7: aba Campeões mostra só campeões das edições do sistema; o histórico importado fica para a etapa 8, com aviso na tela.
 - Etapa 7: busca olha só nome e cidade, sem acentos e caixa; batalha `demo` não aparece na busca.
 - Ajustes manuais: decisão de Arthur em 09/12/2026 — ficam para quando ele fizer a aba de MCs; quando existirem, entram no ranking e no detalhe do MC, sem mostrar o motivo ao público.
+- Contas (09/12/2026): uma conta é só de organizador, MC ou público; para ter mais de um tipo, outro e-mail. A conta pública nasce ativa e entra direto; organizador e MC aguardam a aprovação do administrador. O cadastro é único e a escolha do tipo fica nele.
 
 ## Próximo passo
 
-1. Arthur rodar `sql/09_contas_mc.sql` e depois `sql/10_vinculos_mc.sql` no SQL Editor do Supabase e conferir os selects finais.
-2. Testar o fluxo completo de MC no navegador: criar conta de MC, aprovar no admin, pesquisar nome publicado, pedir vínculo, aprovar como organizador e conferir o resumo por batalha.
+1. Arthur rodar `sql/09_contas_mc.sql` e depois `sql/10_vinculos_mc.sql` no SQL Editor do Supabase e conferir os selects finais. Se o 09 já tiver sido rodado antes desta atualização, rode-o de novo para liberar a conta pública.
+2. Testar o fluxo completo no navegador: criar conta pública (deve entrar direto), criar conta de MC, aprovar no admin, pesquisar nome publicado, pedir vínculo, aprovar como organizador e conferir o resumo por batalha.
 3. Com o “ok” de Arthur, publicar no GitHub Pages (commit e push) e conferir o site publicado.
 4. Na sequência, decidir com Arthur a ordem do que vem agora: **aba completa de MCs do organizador** (com união de duplicados e ajustes manuais) ou **etapa 8 — histórico importado**.

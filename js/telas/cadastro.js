@@ -16,41 +16,61 @@ import {
 } from '../ui/formulario.js';
 import { layoutAuth } from './auth-layout.js';
 
-function escolhaTipo(tipoInicial) {
-  const ehMc = tipoInicial === 'mc';
+const TIPOS_CONTA = [
+  {
+    valor: 'organizador',
+    titulo: 'Organizador',
+    texto: 'Para criar batalhas e registrar edições. Aguarda a aprovação do administrador.'
+  },
+  {
+    valor: 'mc',
+    titulo: 'MC',
+    texto: 'Para acompanhar seus títulos e reivindicar seu nome. Aguarda a aprovação.'
+  },
+  {
+    valor: 'publico',
+    titulo: 'Público',
+    texto: 'Para acompanhar rankings e batalhas, sem organizar nem reivindicar nome. Entra direto.'
+  }
+];
 
+function escolhaTipo(tipoInicial) {
   return `
     <fieldset class="escolha-conta" data-escolha-conta>
       <legend class="campo__rotulo">Tipo de conta</legend>
-      <label class="escolha-conta__opcao${ehMc ? '' : ' escolha-conta__opcao--ativa'}">
-        <input type="radio" name="tipo_conta" value="organizador" ${ehMc ? '' : 'checked'}>
-        <span class="escolha-conta__texto">
-          <strong>Organizador</strong>
-          <small>Para criar batalhas e registrar edições.</small>
-        </span>
-      </label>
-      <label class="escolha-conta__opcao${ehMc ? ' escolha-conta__opcao--ativa' : ''}">
-        <input type="radio" name="tipo_conta" value="mc" ${ehMc ? 'checked' : ''}>
-        <span class="escolha-conta__texto">
-          <strong>MC</strong>
-          <small>Para acompanhar seus títulos e reivindicar seu nome.</small>
-        </span>
-      </label>
+      ${TIPOS_CONTA.map((tipo) => `
+        <label class="escolha-conta__opcao${tipo.valor === tipoInicial ? ' escolha-conta__opcao--ativa' : ''}">
+          <input
+            type="radio"
+            name="tipo_conta"
+            value="${tipo.valor}"
+            ${tipo.valor === tipoInicial ? 'checked' : ''}
+          >
+          <span class="escolha-conta__texto">
+            <strong>${tipo.titulo}</strong>
+            <small>${tipo.texto}</small>
+          </span>
+        </label>
+      `).join('')}
     </fieldset>
     <p class="campo__erro" data-erro="tipo_conta" hidden></p>
   `;
 }
 
+function tipoValido(valor) {
+  return TIPOS_CONTA.some((tipo) => tipo.valor === valor) ? valor : 'organizador';
+}
+
 export const telaCadastro = {
   titulo: 'Criar conta — ValeRANK',
   render({ query } = {}) {
-    const tipoInicial = query?.get?.('tipo') === 'mc' ? 'mc' : 'organizador';
+    const tipoInicial = tipoValido(query?.get?.('tipo'));
     const ehMc = tipoInicial === 'mc';
 
     return layoutAuth({
       selo: 'Conta',
       titulo: 'Criar conta',
-      texto: 'Escolha o tipo de conta. O cadastro fica pendente até o administrador liberar.',
+      texto: 'Escolha o tipo de conta. Organizador e MC aguardam a aprovação do administrador; a conta pública entra direto.',
       conteudo: `
         <form class="formulario" novalidate data-form="cadastro">
           ${escolhaTipo(tipoInicial)}
@@ -72,7 +92,7 @@ export const telaCadastro = {
             maxlength: 254,
             enterkeyhint: 'next'
           })}
-          <div data-campo-batalha ${ehMc ? 'hidden' : ''}>
+          <div data-campo-batalha ${tipoInicial === 'organizador' ? '' : 'hidden'}>
             ${campo({
               id: 'cadastro-batalha',
               nome: 'batalha',
@@ -103,7 +123,7 @@ export const telaCadastro = {
           })}
           ${caixaMostrarSenha()}
           <p class="nota nota--aviso" data-aviso-tipo>
-            Uma conta é só de organizador ou só de MC. Para ter os dois, use outro e-mail.
+            Uma conta é só de organizador, MC ou público. Para ter mais de um tipo, use outro e-mail.
           </p>
           <div class="formulario__erro" data-erro-geral role="alert" hidden></div>
           <button class="botao botao--principal botao--bloco" type="submit" data-acao="enviar">
@@ -125,20 +145,21 @@ export const telaCadastro = {
     const opcoes = [...form.querySelectorAll('[data-escolha-conta] .escolha-conta__opcao')];
 
     function tipoAtual() {
-      return form.elements.namedItem('tipo_conta')?.value === 'mc' ? 'mc' : 'organizador';
+      return tipoValido(form.elements.namedItem('tipo_conta')?.value);
     }
 
     function atualizarTipo() {
-      const ehMc = tipoAtual() === 'mc';
+      const tipo = tipoAtual();
+      const ehOrganizador = tipo === 'organizador';
 
-      if (campoBatalha) campoBatalha.hidden = ehMc;
+      if (campoBatalha) campoBatalha.hidden = !ehOrganizador;
 
       if (inputBatalha instanceof HTMLElement) {
-        inputBatalha.required = !ehMc;
-        if (ehMc) inputBatalha.value = '';
+        inputBatalha.required = ehOrganizador;
+        if (!ehOrganizador) inputBatalha.value = '';
       }
 
-      if (rotuloNome) rotuloNome.textContent = ehMc ? 'Nome de MC' : 'Seu nome';
+      if (rotuloNome) rotuloNome.textContent = tipo === 'mc' ? 'Nome de MC' : 'Seu nome';
 
       for (const opcao of opcoes) {
         const radio = opcao.querySelector('input[type="radio"]');
@@ -174,13 +195,15 @@ export const telaCadastro = {
           batalha: dados.batalha,
           tipoConta: dados.tipo_conta
         });
-        const ehMc = dados.tipo_conta === 'mc';
+        const tipo = tipoValido(dados.tipo_conta);
 
         if (!resultado.session) {
           toast(
-            ehMc
+            tipo === 'mc'
               ? 'Conta de MC criada. Entre com seu e-mail e senha.'
-              : 'Conta criada. Entre com seu e-mail e senha.',
+              : tipo === 'publico'
+                ? 'Conta pública criada. Entre com seu e-mail e senha.'
+                : 'Conta criada. Entre com seu e-mail e senha.',
             'sucesso'
           );
           navegar('/entrar');
@@ -193,8 +216,14 @@ export const telaCadastro = {
           console.error('[ValeRANK] Conta criada, mas o estado não carregou.', erro);
         }
 
+        if (tipo === 'publico') {
+          toast('Conta pública criada. Você já pode entrar.', 'sucesso');
+          navegar('/conta');
+          return;
+        }
+
         toast(
-          ehMc
+          tipo === 'mc'
             ? 'Conta de MC criada. Agora aguarde a aprovação.'
             : 'Conta criada. Agora aguarde a liberação.',
           'sucesso'

@@ -23,7 +23,7 @@ export const telaEntrar = {
     return layoutAuth({
       selo: 'Conta',
       titulo: 'Entrar no ValeRANK',
-      texto: 'Use o e-mail e a senha da sua conta. Contas novas só entram depois da liberação do administrador.',
+      texto: 'Use o e-mail e a senha da sua conta. Contas de organizador e de MC entram depois da aprovação do administrador; a conta pública já pode entrar.',
       conteudo: `
         <form class="formulario" novalidate data-form="entrar">
           ${campo({
@@ -54,8 +54,7 @@ export const telaEntrar = {
       `,
       links: `
         <a href="#/senha">Esqueci minha senha</a>
-        <a href="#/cadastro">Criar conta de organizador</a>
-        <a href="#/cadastro?tipo=mc">Criar conta de MC</a>
+        <a href="#/cadastro">Criar conta</a>
       `
     });
   },

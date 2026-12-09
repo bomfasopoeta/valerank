@@ -60,7 +60,7 @@ export const telaInicio = {
                 Entrar como público
               </button>
               <button class="botao botao--texto" type="button" data-acao="cadastro">
-                Criar conta de organizador
+                Criar conta
               </button>
             </div>
           </div>
