@@ -190,10 +190,7 @@ function cartaoConfronto({
   return `
     <article class="chave-conf ${final ? 'chave-conf--final' : ''} ${decidido ? 'chave-conf--decidido' : ''}" data-confronto-id="${escaparHtml(confronto.id)}">
       <header class="chave-conf__topo">
-        <span class="chave-conf__titulo">
-          <span class="chave-conf__fase">${escaparHtml(rotuloFase(confronto.fase))}</span>
-          <span>Confronto ${escaparHtml(confronto.ordem)} · ${rounds} rounds</span>
-        </span>
+        <span class="chave-conf__titulo">Confronto ${escaparHtml(confronto.ordem)} · ${rounds} rounds</span>
         <span class="chave-conf__selos">
           ${twolala ? '<span class="selo selo--neon">Twolala</span>' : ''}
           ${wo ? '<span class="selo selo--demo">W.O.</span>' : ''}
@@ -340,7 +337,9 @@ function cartaoDaColuna({
   ladosPorId,
   confrontosPorId,
   somenteLeitura,
-  tamanhoLado
+  tamanhoLado,
+  rotulo,
+  final
 }) {
   const classes = ['chave__jogo', `chave__jogo--${coluna.lado}`];
   if (posicao.alvo) classes.push(`chave__jogo--alvo-${coluna.lado}`);
@@ -359,6 +358,9 @@ function cartaoDaColuna({
       data-lado="${escaparHtml(coluna.lado)}"
       style="${estilo}"
     >
+      ${rotulo
+        ? `<span class="chave__coluna-rotulo ${final ? 'chave__coluna-rotulo--final' : ''}">${escaparHtml(rotulo)}</span>`
+        : '<span class="chave__coluna-rotulo chave__coluna-rotulo--vazio" aria-hidden="true"></span>'}
       ${cartaoConfronto({
         confronto: posicao.confronto,
         edicao,
@@ -444,7 +446,7 @@ export function renderizarChave({
           style="grid-template-columns:repeat(${totalColunas}, minmax(${tamanhoChave === 16 ? '9rem' : '10.75rem'}, 1fr));"
         >
           ${colunas.map((coluna, indiceColuna) => `
-            ${posicoesDaColuna(coluna, linhas).map((posicao) => cartaoDaColuna({
+            ${posicoesDaColuna(coluna, linhas).map((posicao, indicePosicao) => cartaoDaColuna({
               posicao,
               coluna,
               indiceColuna,
@@ -453,7 +455,9 @@ export function renderizarChave({
               ladosPorId,
               confrontosPorId,
               somenteLeitura,
-              tamanhoLado
+              tamanhoLado,
+              rotulo: indicePosicao === 0 ? rotuloFase(coluna.fase) : '',
+              final: coluna.fase === 'final'
             })).join('')}
           `).join('')}
         </div>

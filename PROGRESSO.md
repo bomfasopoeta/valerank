@@ -309,6 +309,14 @@ Correções aplicadas depois do teste real:
 - Testes: **166 passando**. `index.html` em `?v=20261208v`.
 - Publicado no GitHub Pages em 08/12/2026 depois do “ok” de Arthur: push de `9686436` para `15c947a` na `main`; a execução “pages build and deployment” do commit `15c947a` terminou com sucesso e o site passou a servir `?v=20261208v`, com o formulário em `minmax(0, 1fr)`, as colunas compactas da chave de 16 e a dica de rolagem.
 
+### Placar dentro do card e fase acima de cada coluna (08/12/2026)
+
+- Na chave de 16 compacta, o quadrado do placar estava saindo do slot porque o rótulo e o input não cabiam nos 148px da coluna. O placar da chave de 16 passou a ter `2.25rem`, o gap da linha caiu para `0.3rem` e o rótulo para `0.6rem`; os 30 placares ficaram dentro dos slots no desktop e no celular.
+- O nome da fase saiu de dentro de cada confronto: agora é um selo preso 5px acima do primeiro confronto de cada coluna (Primeira fase, Segunda fase, Semifinal e Final, nas duas laterais), como no exemplo de bracket. Um selo vazio mantém a altura das linhas alinhada nas demais posições.
+- A final continua com o selo dourado e o card com borda e brilho.
+- Conferido no navegador em 08/12/2026: chave real de 16 (repescagem) e chave de 8; nenhum placar fora do slot, sete selos de fase na chave de 16 e cinco na de 8, todos a 5px do card; nada fora do cartão e página sem estouro.
+- Testes: **166 passando**. `index.html` em `?v=20261208x`. Nada enviado ao GitHub; aguardando o “ok” de Arthur.
+
 ## Pendente
 
 - [x] Arthur testar **Revogar** e **Liberar** na conta “Teste Diagnostico”.
@@ -327,6 +335,7 @@ Correções aplicadas depois do teste real:
 - [x] Etapa 6: Arthur rodar `sql/08_mc_repetido_edicao.sql` — rodado em 08/12/2026; o banco segue permissivo, mas o cliente agora bloqueia MC repetido e mantém a melhor campanha só para dados antigos.
 - [x] Etapa 6: commitar o bracket 1-2/3-4, a lista de nomes com os vencedores da pré-fase, a regra de um MC por lado, a conta de MCs distintos e o resumo do passo 5; publicado no GitHub Pages em 08/12/2026 depois do “ok” de Arthur.
 - [x] Etapa 6: manter a chave de 16 dentro do cartão, compactar as colunas e publicar a correção no GitHub Pages em 08/12/2026.
+- [ ] Etapa 6: publicar a correção do placar dentro do card e dos nomes das fases acima das colunas (aguardando o “ok” de Arthur).
 
 ## Decisões já tomadas (não perguntar de novo)
 

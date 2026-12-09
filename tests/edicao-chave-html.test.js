@@ -251,7 +251,7 @@ test('chave de 8: confrontos 1-2 à esquerda, 3-4 à direita e final no centro',
   assert.doesNotMatch(html, /chave__rolagem-dica/);
 });
 
-test('mostra a fase dentro do confronto e destaca a final', () => {
+test('mostra a fase no topo de cada coluna e destaca a final', () => {
   const estrutura = montarEstruturaChave({
     tamanhoChave: 8,
     formatoChave: 'direta',
@@ -265,11 +265,12 @@ test('mostra a fase dentro do confronto e destaca a final', () => {
     mcs: []
   });
 
-  assert.match(html, /chave-conf__fase">Primeira fase</);
-  assert.match(html, /chave-conf__fase">Semifinal</);
-  assert.match(html, /chave-conf__fase">Final</);
+  assert.equal((html.match(/>Primeira fase<\/span>/g) ?? []).length, 2);
+  assert.equal((html.match(/>Semifinal<\/span>/g) ?? []).length, 2);
+  assert.match(html, />Final<\/span>/);
+  assert.match(html, /chave__coluna-rotulo--final/);
   assert.match(html, /chave-conf--final/);
-  assert.doesNotMatch(html, /class="chave__fase"/);
+  assert.doesNotMatch(html, /chave-conf__fase/);
 });
 
 test('chave de 16: confrontos 1-4 à esquerda, 5-8 à direita e final no centro', () => {

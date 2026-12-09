@@ -2178,6 +2178,32 @@
   --chave-gap: 1rem;
 }
 
+.chave__coluna-rotulo {
+  align-self: center;
+  padding: 0.1rem 0.45rem;
+  border: 1px solid rgba(245, 255, 0, 0.28);
+  border-radius: 999px;
+  background: rgba(245, 255, 0, 0.06);
+  color: var(--amarelo);
+  font-size: 0.62rem;
+  font-weight: 850;
+  letter-spacing: 0.07em;
+  line-height: 1.5;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.chave__coluna-rotulo--vazio {
+  visibility: hidden;
+}
+
+.chave__coluna-rotulo--final {
+  border-color: var(--amarelo);
+  background: var(--amarelo);
+  color: #0b0b0b;
+  box-shadow: 0 0 14px rgba(245, 255, 0, 0.18);
+}
+
 .chave__contagem {
   display: inline-flex;
   min-width: 1.5rem;
@@ -2195,12 +2221,15 @@
 .chave__jogo {
   position: relative;
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 0.3rem;
   min-width: 0;
 }
 
 .chave__jogo > .chave-conf {
-  flex: 1;
+  flex: 0 0 auto;
   min-width: 0;
 }
 
@@ -2308,23 +2337,8 @@
   text-transform: uppercase;
 }
 
-.chave-conf__fase {
-  color: var(--amarelo);
-  font-size: 0.68rem;
-  font-weight: 850;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-}
-
 .chave-conf--final .chave-conf__titulo {
   color: var(--amarelo);
-}
-
-.chave-conf--final .chave-conf__fase {
-  padding: 0.1rem 0.45rem;
-  border-radius: 999px;
-  background: var(--amarelo);
-  color: #0b0b0b;
 }
 
 .chave-conf__selos {
@@ -2377,9 +2391,14 @@
 
 .chave-slot__linha {
   display: flex;
+  min-width: 0;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
+}
+
+.chave-slot__linha > .chave-slot__rotulo {
+  min-width: 0;
 }
 
 .chave-slot__rotulo {
@@ -2388,7 +2407,22 @@
   font-weight: 850;
   letter-spacing: 0.05em;
   line-height: 1.2;
+  overflow-wrap: anywhere;
   text-transform: uppercase;
+}
+
+.chave__bracket--16 .chave-slot__linha {
+  gap: 0.3rem;
+}
+
+.chave__bracket--16 .chave-slot__rotulo {
+  font-size: 0.6rem;
+  letter-spacing: 0.03em;
+}
+
+.chave__bracket--16 .chave-slot__placar {
+  inline-size: 2.25rem;
+  min-width: 2.25rem;
 }
 
 .chave-slot__nome {
