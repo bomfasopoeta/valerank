@@ -491,9 +491,11 @@ export function gerarConfrontosDaChave({ chave, rounds = 3, criarId } = {}) {
  *
  * `origem` diz de onde cada espaço vem:
  * - `livre`: o organizador preenche;
- * - `pre`: vem do vencedor de um confronto de pré-fase;
  * - `vencedor`: vem do vencedor de um confronto anterior;
  * - `repescagem`: vaga aberta preenchida por quem perdeu.
+ *
+ * A pré-fase não reserva vaga na chave principal: o vencedor entra na lista
+ * de nomes e o organizador escolhe em qual confronto livre ele joga.
  *
  * `links` guarda o id do confronto que alimenta cada espaço (quando houver).
  */
@@ -590,8 +592,9 @@ export function montarEstruturaChave({
         origem.push('repescagem');
         links.push(null);
       } else if (vaga?.tipo === 'vencedor') {
-        origem.push(gerada.preFase.some((pre) => pre.id === vaga.ref) ? 'pre' : 'vencedor');
-        links.push(ids.get(vaga.ref) ?? null);
+        const daPreFase = gerada.preFase.some((pre) => pre.id === vaga.ref);
+        origem.push(daPreFase ? 'livre' : 'vencedor');
+        links.push(daPreFase ? null : (ids.get(vaga.ref) ?? null));
       } else {
         origem.push('livre');
         links.push(null);
@@ -855,15 +858,14 @@ export function validarRepescagem(confrontos = []) {
 }
 
 /**
- * Recusa o mesmo lado duas vezes na mesma fase ou em fases de entrada
- * diferentes (pré-fase e primeira fase).
+ * Recusa o mesmo lado duas vezes na mesma fase.
  *
- * As vagas de repescagem são a exceção: o repescado já jogou a primeira fase,
- * então o mesmo lado pode aparecer no confronto normal e na vaga de repescagem.
+ * O mesmo lado pode aparecer na pré-fase e na primeira fase: é o vencedor da
+ * pré-fase avançando. As vagas de repescagem também são exceção: o repescado
+ * já jogou a primeira fase.
  */
 export function validarLadosRepetidos(confrontos = []) {
   const porFase = new Map();
-  const entradasLivres = new Map();
 
   for (const confronto of confrontos) {
     const [primeiro, segundo] = confronto.lados ?? [];
@@ -890,14 +892,6 @@ export function validarLadosRepetidos(confrontos = []) {
         return `O mesmo lado aparece duas vezes na ${rotuloFase(confronto.fase)}.`;
       }
       vistos.add(ladoId);
-
-      if (origem === 'livre') {
-        const faseAnterior = entradasLivres.get(ladoId);
-        if (faseAnterior && faseAnterior !== confronto.fase) {
-          return `O mesmo lado aparece na ${rotuloFase(faseAnterior)} e na ${rotuloFase(confronto.fase)}.`;
-        }
-        entradasLivres.set(ladoId, confronto.fase);
-      }
     }
 
     porFase.set(confronto.fase, vistos);
@@ -934,8 +928,8 @@ function limparConfronto(confronto) {
 
 /**
  * Propaga os vencedores para as vagas da fase seguinte.
- * Na pré-fase, o organizador escolhe em qual vaga da primeira fase cada
- * classificado entra; a função não escolhe sozinha e preserva a escolha.
+ * A pré-fase não tem vaga reservada: o organizador coloca o classificado em
+ * qualquer confronto livre da primeira fase e a função preserva a escolha.
  * Na repescagem, as vagas resgatadas são mantidas como estão; só o vencedor
  * do confronto de repescagem avança.
  * Devolve uma cópia da lista, sem alterar a entrada.

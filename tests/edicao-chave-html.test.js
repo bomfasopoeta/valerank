@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { montarEstruturaChave } from '../js/core/edicao.js';
-import { renderizarChave } from '../js/telas/batalha-edicao-chave-html.js';
+import { nomesDosVencedoresDaPre, renderizarChave } from '../js/telas/batalha-edicao-chave-html.js';
 
 const EDICAO = {
   id: 'edicao-1',
@@ -125,10 +125,11 @@ test('mostra a pré-fase antes da chave principal', () => {
 
   assert.match(html, /Pré-fase/);
   assert.match(html, /Chave principal/);
-  assert.match(html, /Classificado da pré-fase/);
+  assert.doesNotMatch(html, /data-pre-slot/);
+  assert.doesNotMatch(html, /Classificado da pré-fase/);
 });
 
-test('deixa o organizador escolher a vaga do classificado da pré-fase', () => {
+test('põe o vencedor da pré-fase na lista de nomes, sem vaga reservada', () => {
   const estrutura = montarEstruturaChave({
     tamanhoChave: 8,
     formatoChave: 'pre-fase',
@@ -162,12 +163,19 @@ test('deixa o organizador escolher a vaga do classificado da pré-fase', () => {
     mcs
   });
 
-  assert.match(html, /data-pre-slot=/);
-  assert.match(html, new RegExp(`value="${pre[0].id}:0"`));
-  assert.match(html, new RegExp(`value="${pre[1].id}:0"`));
-  assert.match(html, /Pré-fase 1 · MC Um/);
-  assert.match(html, /Pré-fase 2 · MC Três/);
-  assert.doesNotMatch(html, /Vencedor da pré-fase 1/);
+  assert.doesNotMatch(html, /data-pre-slot/);
+  assert.doesNotMatch(html, /Pré-fase 1 · MC Um/);
+
+  const nomes = nomesDosVencedoresDaPre(pre, new Map(lados.map((lado) => [lado.id, lado])), new Map(mcs.map((mc) => [mc.id, mc])));
+  assert.deepEqual(nomes, ['MC Um', 'MC Três']);
+
+  for (const nome of nomes) {
+    assert.match(html, new RegExp(`<option value="${nome}"></option>`));
+  }
+
+  const primeira = estrutura.filter((confronto) => confronto.fase === 'primeira');
+  assert.match(html, new RegExp(`data-mc-slot="${primeira[0].id}:0:0"`));
+  assert.match(html, new RegExp(`data-mc-slot="${primeira[0].id}:1:0"`));
 });
 
 test('mostra as vagas de repescagem', () => {

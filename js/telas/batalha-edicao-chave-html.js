@@ -61,33 +61,23 @@ function campoPlacar({ confronto, indice, ladoId, origem, somenteLeitura, maxPla
   `;
 }
 
-function opcoesClassificado({ preFase = [], ladoId, ladosPorId, mcsPorId }) {
-  const vencedores = preFase
-    .filter((pre) => pre.vencedor)
-    .sort((a, b) => Number(a.ordem) - Number(b.ordem));
+export function nomesDosVencedoresDaPre(
+  preFase = [],
+  ladosPorId = new Map(),
+  mcsPorId = new Map()
+) {
+  const nomes = [];
 
-  const opcoes = ['<option value="">Escolha o classificado</option>'];
-
-  for (const pre of vencedores) {
-    const indice = (pre.lados ?? []).findIndex((id) => id === pre.vencedor);
-    if (indice < 0) continue;
-
-    const lado = ladosPorId.get(pre.vencedor);
-    const nome = lado ? rotuloDoLadoChave(lado, mcsPorId) : '';
-    const rotulo = nome
-      ? `Pré-fase ${pre.ordem} · ${nome}`
-      : `Vencedor da pré-fase ${pre.ordem}`;
-    const valor = `${pre.id}:${indice}`;
-    const selecionado = pre.vencedor === ladoId ? ' selected' : '';
-
-    opcoes.push(`
-      <option value="${escaparHtml(valor)}"${selecionado}>
-        ${escaparHtml(rotulo)}
-      </option>
-    `);
+  for (const confronto of preFase) {
+    if (!confronto.vencedor) continue;
+    const lado = ladosPorId.get(confronto.vencedor);
+    for (const mcId of lado?.integrantes ?? []) {
+      const nome = mcsPorId.get(mcId)?.nome;
+      if (nome) nomes.push(nome);
+    }
   }
 
-  return opcoes.join('');
+  return [...new Set(nomes)];
 }
 
 function slot({
@@ -96,8 +86,6 @@ function slot({
   lado,
   origem,
   rotuloOrigem,
-  preFase,
-  ladosPorId,
   mcsPorId,
   somenteLeitura,
   tamanhoLado,
@@ -114,38 +102,6 @@ function slot({
     somenteLeitura,
     maxPlacar
   });
-
-  if (origem === 'pre') {
-    if (somenteLeitura) {
-      return `
-        <div class="chave-slot ${vencedor ? 'chave-slot--vencedor' : ''}">
-          <div class="chave-slot__linha">
-            <span class="chave-slot__rotulo">${escaparHtml(rotuloOrigem)}</span>
-            ${placar}
-          </div>
-          <p class="chave-slot__nome">${escaparHtml(nome || 'Aguardando…')}</p>
-        </div>
-      `;
-    }
-
-    return `
-      <div class="chave-slot ${vencedor ? 'chave-slot--vencedor' : ''}">
-        <div class="chave-slot__linha">
-          <span class="chave-slot__rotulo">${escaparHtml(rotuloOrigem)}</span>
-          ${placar}
-        </div>
-        <div class="chave-slot__edicao">
-          <select
-            class="campo__controle chave-slot__mc"
-            data-pre-slot="${escaparHtml(confronto.id)}:${indice}"
-            aria-label="Quem passou da pré-fase para o lado ${indice + 1} do confronto ${escaparHtml(confronto.ordem)}"
-          >
-            ${opcoesClassificado({ preFase, ladoId, ladosPorId, mcsPorId })}
-          </select>
-        </div>
-      </div>
-    `;
-  }
 
   if (origem === 'vencedor') {
     return `
@@ -185,8 +141,6 @@ function slot({
 }
 
 function rotuloDaOrigem(origem, link, confrontosPorId) {
-  if (origem === 'pre') return 'Classificado da pré-fase';
-
   const fonte = link ? confrontosPorId.get(link) : null;
   return fonte ? `Vencedor do confronto ${fonte.ordem}` : 'Vencedor do confronto anterior';
 }
@@ -197,7 +151,6 @@ function cartaoConfronto({
   mcsPorId,
   ladosPorId,
   confrontosPorId,
-  preFase = [],
   somenteLeitura,
   tamanhoLado
 }) {
@@ -260,8 +213,6 @@ function cartaoConfronto({
           Array.isArray(confronto.links) ? confronto.links[indice] : null,
           confrontosPorId
         ),
-        preFase,
-        ladosPorId,
         mcsPorId,
         somenteLeitura,
         tamanhoLado,
@@ -384,7 +335,6 @@ function cartaoDaColuna({
   mcsPorId,
   ladosPorId,
   confrontosPorId,
-  preFase,
   somenteLeitura,
   tamanhoLado
 }) {
@@ -411,7 +361,6 @@ function cartaoDaColuna({
         mcsPorId,
         ladosPorId,
         confrontosPorId,
-        preFase,
         somenteLeitura,
         tamanhoLado
       })}
@@ -442,11 +391,17 @@ export function renderizarChave({
   const linhas = Math.max(1, Math.ceil(primeira.length / 2));
   const colunas = colunasDoBracket(tamanhoChave, principal);
   const totalColunas = Math.max(1, colunas.length);
+  const nomesDaLista = [
+    ...new Set([
+      ...nomesDosVencedoresDaPre(preFase, ladosPorId, mcsPorId),
+      ...mcs.map((mc) => mc.nome).filter(Boolean)
+    ])
+  ];
 
   return `
     ${somenteLeitura ? '' : `
       <datalist id="lista-mcs-chave">
-        ${mcs.map((mc) => `<option value="${escaparHtml(mc.nome)}"></option>`).join('')}
+        ${nomesDaLista.map((nome) => `<option value="${escaparHtml(nome)}"></option>`).join('')}
       </datalist>
     `}
 
@@ -463,7 +418,6 @@ export function renderizarChave({
             mcsPorId,
             ladosPorId,
             confrontosPorId,
-            preFase,
             somenteLeitura,
             tamanhoLado
           })).join('')}
@@ -498,7 +452,6 @@ export function renderizarChave({
               mcsPorId,
               ladosPorId,
               confrontosPorId,
-              preFase,
               somenteLeitura,
               tamanhoLado
             })).join('')}
@@ -510,7 +463,7 @@ export function renderizarChave({
     ${somenteLeitura ? '' : `
       <p class="chave__dica">
         Preencha os espaços com MCs cadastrados ou digite um nome novo. Quem vence a
-        pré-fase aparece na lista para você escolher o confronto da chave principal. Nas
+        pré-fase entra na lista de nomes para você colocar no confronto que quiser. Nas
         fases seguintes, o vencedor avança sozinho quando o placar é salvo. Na repescagem,
         o espaço aceita quem perdeu a primeira fase. O twolala aparece no 2x0.
       </p>

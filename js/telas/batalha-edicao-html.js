@@ -561,7 +561,7 @@ function passo4({
               >
               <p class="campo__dica">
                 Informe quantos confrontos aconteceram antes da chave principal. Cada vencedor
-                entra em um espaço da chave.
+                entra na lista de nomes para você colocar no confronto que quiser.
               </p>
             </div>
           ` : ''}
