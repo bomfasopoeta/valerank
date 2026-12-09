@@ -228,7 +228,8 @@ test('lista lados vazios e preenchidos', () => {
   assert.match(renderizarListaLados(), /Nenhum lado ainda\./);
 
   const html = renderizarListaLados({ lados: LADOS, mcs: MCS });
-  assert.match(html, /Lado 1/);
+  assert.doesNotMatch(html, /Lado [12]/);
+  assert.doesNotMatch(html, /edicao-lado__titulo/);
   assert.match(html, /Lado A \(MC Um\)/);
   assert.match(html, /Lado B \(MC Dois\)/);
 });

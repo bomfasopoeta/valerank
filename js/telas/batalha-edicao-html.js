@@ -401,17 +401,14 @@ function nomesDoLado(lado, mcsPorId) {
 function rotuloDoLado(lado, mcsPorId) {
   const nomes = nomesDoLado(lado, mcsPorId);
   if (lado?.nome && nomes) return `${lado.nome} (${nomes})`;
-  return lado?.nome || nomes || 'Lado sem MC';
+  return lado?.nome || nomes || 'Sem MC';
 }
 
 function cartaoLado(lado, indice, total, mcsPorId) {
   return `
     <article class="edicao-lado" data-lado-id="${escaparHtml(lado.id)}">
       <div class="edicao-lado__topo">
-        <div>
-          <h3 class="edicao-lado__titulo">Lado ${indice + 1}</h3>
-          <p class="edicao-lado__mcs">${escaparHtml(rotuloDoLado(lado, mcsPorId))}</p>
-        </div>
+        <p class="edicao-lado__mcs">${escaparHtml(rotuloDoLado(lado, mcsPorId))}</p>
         <div class="edicao-lado__acoes">
           <button
             class="botao botao--fantasma botao--pequeno"
@@ -419,7 +416,7 @@ function cartaoLado(lado, indice, total, mcsPorId) {
             data-acao="subir-lado"
             data-id="${escaparHtml(lado.id)}"
             ${indice === 0 ? 'disabled' : ''}
-            aria-label="Subir o lado ${indice + 1}"
+            aria-label="Mover para cima"
           >↑</button>
           <button
             class="botao botao--fantasma botao--pequeno"
@@ -427,7 +424,7 @@ function cartaoLado(lado, indice, total, mcsPorId) {
             data-acao="descer-lado"
             data-id="${escaparHtml(lado.id)}"
             ${indice === total - 1 ? 'disabled' : ''}
-            aria-label="Descer o lado ${indice + 1}"
+            aria-label="Mover para baixo"
           >↓</button>
           <button
             class="botao botao--perigo botao--pequeno"
@@ -619,7 +616,7 @@ function resultadoDoLado(confronto, ladoId, ladosPorId, mcsPorId) {
     : (valor == null ? '—' : String(valor));
 
   return {
-    nome: rotuloDoLado(lado, mcsPorId) || 'Lado sem MC',
+    nome: rotuloDoLado(lado, mcsPorId) || 'Sem MC',
     placar,
     venceu: confronto.vencedor === ladoId
   };

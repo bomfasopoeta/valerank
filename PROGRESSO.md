@@ -318,13 +318,14 @@ Correções aplicadas depois do teste real:
 - Testes: **166 passando**. `index.html` em `?v=20261208x`.
 - Publicado no GitHub Pages em 08/12/2026 depois do “ok” de Arthur: push de `7843c87` para `fb9f128` na `main`; a execução “pages build and deployment” do commit `fb9f128` terminou com sucesso e o site passou a servir `?v=20261208x`, com os selos de fase acima do primeiro card de cada coluna e o placar da chave de 16 dentro do slot (`2.25rem`).
 
-### Rótulos “Lado 1/2” removidos dos espaços livres (09/12/2026)
+### Rótulos “Lado 1/2” removidos (09/12/2026)
 
 - Os espaços livres da chave não mostram mais “Lado 1”/“Lado 2”: não existe regra que dê significado a esses rótulos. A linha fica só com o placar, alinhado à direita (`chave-slot__linha--so-placar`).
 - Os rótulos com significado continuam: “Vencedor do confronto X” nas vagas de vencedor e “Repescado” nas vagas de repescagem.
+- Arthur pediu para remover também os “Lado 1/2” restantes: o seletor “Quem faltou?” do W.O. agora usa “Espaço 1/2”, os rótulos de acessibilidade falam “espaço 1/2”, a mensagem de preenchimento fala “espaço”, e o cabeçalho “Lado N” saiu da lista de lados (o cartão mostra só os nomes dos MCs).
 - Conferido no navegador em 09/12/2026: chave real de 16 no desktop e chave de 16 renderizada no celular (390px) sem nenhum “Lado 1/2”; 16 linhas só-placar, 0 placares fora do slot, nenhum estouro e rolagem de 1104px dentro de 321px no celular.
-- Testes: **167 passando** (teste novo “não mostra Lado 1/2 nos espaços livres da chave”). `index.html` em `?v=20261208y`.
-- Nada enviado ao GitHub; aguardando o “ok” de Arthur.
+- Testes: **167 passando** (o teste da chave agora garante que “Lado 1/2” não aparece em nenhum lugar do HTML). `index.html` em `?v=20261208z`.
+- Arthur autorizou publicar direto em 09/12/2026.
 
 ## Pendente
 

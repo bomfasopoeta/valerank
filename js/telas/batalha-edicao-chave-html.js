@@ -11,7 +11,7 @@ function nomesDoLado(lado, mcsPorId) {
 export function rotuloDoLadoChave(lado, mcsPorId) {
   const nomes = nomesDoLado(lado, mcsPorId);
   if (lado?.nome && nomes) return `${lado.nome} (${nomes})`;
-  return lado?.nome || nomes || 'Lado sem MC';
+  return lado?.nome || nomes || 'Sem MC';
 }
 
 function valorPlacar(confronto, ladoId) {
@@ -31,7 +31,7 @@ function campoMc({ confronto, indice, lado, mcsPorId, tamanhoLado }) {
         data-mc-slot="${escaparHtml(confronto.id)}:${indice}:${mcIndice}"
         value="${escaparHtml(nome)}"
         placeholder="MC ${mcIndice + 1}"
-        aria-label="MC ${mcIndice + 1} do lado ${indice + 1} do confronto ${escaparHtml(confronto.ordem)}"
+        aria-label="MC ${mcIndice + 1} do espaço ${indice + 1} do confronto ${escaparHtml(confronto.ordem)}"
         autocomplete="off"
       >
     `;
@@ -55,7 +55,7 @@ function campoPlacar({ confronto, indice, ladoId, origem, somenteLeitura, maxPla
       data-origem="${escaparHtml(origem)}"
       data-tem-lado="${ladoId ? '1' : '0'}"
       value="${escaparHtml(ladoId ? valorPlacar(confronto, ladoId) : '')}"
-      aria-label="Gols do lado ${indice + 1} do confronto ${escaparHtml(confronto.ordem)}"
+      aria-label="Gols do espaço ${indice + 1} do confronto ${escaparHtml(confronto.ordem)}"
       ${desabilitado ? 'disabled' : ''}
     >
   `;
@@ -240,7 +240,7 @@ function cartaoConfronto({
               const ladoId = confronto.lados?.[indice];
               const nome = ladoId
                 ? rotuloDoLadoChave(ladosPorId.get(ladoId), mcsPorId)
-                : `Lado ${indice + 1}`;
+                : `Espaço ${indice + 1}`;
               return `
                 <option value="${indice}" ${ausenteIndice === indice ? 'selected' : ''}>
                   ${escaparHtml(nome)}

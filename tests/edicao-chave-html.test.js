@@ -192,7 +192,7 @@ test('não mostra Lado 1/2 nos espaços livres da chave', () => {
     mcs: []
   });
 
-  assert.doesNotMatch(html, /chave-slot__rotulo">Lado [12]</);
+  assert.doesNotMatch(html, /Lado [12]/);
   assert.match(html, /chave-slot__rotulo">Vencedor do confronto 1</);
   assert.match(html, /chave-slot__linha--so-placar/);
 });

@@ -1933,14 +1933,6 @@
   gap: 0.5rem;
 }
 
-.edicao-lado__titulo {
-  color: var(--texto-fraco);
-  font-size: 0.78rem;
-  font-weight: 850;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
 .edicao-lado__mcs {
   margin-top: 0.15rem;
   font-size: 0.95rem;

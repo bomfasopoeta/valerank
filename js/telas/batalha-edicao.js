@@ -918,7 +918,7 @@ async function preencherSlots(form, confrontos, edicao) {
 
     if (nomes.some((nome) => !nome)) {
       throw new Error(
-        `Preencha os ${tamanhoLado} MCs do lado ${indice + 1} do confronto ${confronto.ordem}.`
+        `Preencha os ${tamanhoLado} MCs do espaço ${indice + 1} do confronto ${confronto.ordem}.`
       );
     }
 
@@ -1144,7 +1144,7 @@ function ligarRotulosAusente(form) {
         .map((input) => input.value.trim())
         .filter(Boolean);
 
-      opcao.textContent = nomes.length ? nomes.join(' + ') : `Lado ${indice + 1}`;
+      opcao.textContent = nomes.length ? nomes.join(' + ') : `Espaço ${indice + 1}`;
     }
   };
 
