@@ -325,7 +325,7 @@ Correções aplicadas depois do teste real:
 - Arthur pediu para remover também os “Lado 1/2” restantes: o seletor “Quem faltou?” do W.O. agora usa “Espaço 1/2”, os rótulos de acessibilidade falam “espaço 1/2”, a mensagem de preenchimento fala “espaço”, e o cabeçalho “Lado N” saiu da lista de lados (o cartão mostra só os nomes dos MCs).
 - Conferido no navegador em 09/12/2026: chave real de 16 no desktop e chave de 16 renderizada no celular (390px) sem nenhum “Lado 1/2”; 16 linhas só-placar, 0 placares fora do slot, nenhum estouro e rolagem de 1104px dentro de 321px no celular.
 - Testes: **167 passando** (o teste da chave agora garante que “Lado 1/2” não aparece em nenhum lugar do HTML). `index.html` em `?v=20261208z`.
-- Arthur autorizou publicar direto em 09/12/2026.
+- Arthur autorizou publicar direto em 09/12/2026: push de `fab3c83` para `9a9d9e6` na `main`; a execução “pages build and deployment” disparada pelo push terminou com sucesso e o site passou a servir `?v=20261208z`. Conferido por HTTP: o CSS não tem mais `.edicao-lado__titulo`, o JS não tem mais “Lado ${indice + 1}” nem “Subir o lado”/“Descer o lado”, e o seletor de W.O. usa “Espaço 1/2”.
 
 ## Pendente
 
@@ -346,7 +346,7 @@ Correções aplicadas depois do teste real:
 - [x] Etapa 6: commitar o bracket 1-2/3-4, a lista de nomes com os vencedores da pré-fase, a regra de um MC por lado, a conta de MCs distintos e o resumo do passo 5; publicado no GitHub Pages em 08/12/2026 depois do “ok” de Arthur.
 - [x] Etapa 6: manter a chave de 16 dentro do cartão, compactar as colunas e publicar a correção no GitHub Pages em 08/12/2026.
 - [x] Etapa 6: publicar a correção do placar dentro do card e dos nomes das fases acima das colunas em 08/12/2026.
-- [ ] Etapa 6: publicar a remoção dos rótulos “Lado 1/2” dos espaços livres da chave (aguardando o “ok” de Arthur).
+- [x] Etapa 6: publicar a remoção dos rótulos “Lado 1/2” da chave e dos demais textos da interface em 09/12/2026.
 
 ## Decisões já tomadas (não perguntar de novo)
 
