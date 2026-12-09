@@ -250,6 +250,27 @@ test('chave de 8: confrontos 1-2 à esquerda, 3-4 à direita e final no centro',
   assert.equal(colunaDoConfronto(html, final.id), 3);
 });
 
+test('mostra a fase dentro do confronto e destaca a final', () => {
+  const estrutura = montarEstruturaChave({
+    tamanhoChave: 8,
+    formatoChave: 'direta',
+    criarId: comContador()
+  });
+
+  const html = renderizarChave({
+    edicao: EDICAO,
+    confrontos: estrutura,
+    lados: [],
+    mcs: []
+  });
+
+  assert.match(html, /chave-conf__fase">Primeira fase</);
+  assert.match(html, /chave-conf__fase">Semifinal</);
+  assert.match(html, /chave-conf__fase">Final</);
+  assert.match(html, /chave-conf--final/);
+  assert.doesNotMatch(html, /class="chave__fase"/);
+});
+
 test('chave de 16: confrontos 1-4 à esquerda, 5-8 à direita e final no centro', () => {
   const estrutura = montarEstruturaChave({
     tamanhoChave: 16,

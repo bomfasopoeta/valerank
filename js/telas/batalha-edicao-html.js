@@ -1,5 +1,6 @@
 import {
   anotarEstrutura,
+  ehTwolalaConfronto,
   FORMATOS_CHAVE,
   FORMATOS_LADO,
   limitesLadosChave,
@@ -532,7 +533,7 @@ function passo4({
               Salvar chave e resultados
             </button>
             <a class="botao botao--fantasma" href="${urlEdicao(batalha.id, edicao.id, 5)}">
-              Conferir chave
+              Conferir resultados
             </a>
           </div>
         </form>
@@ -604,6 +605,132 @@ function passo4({
   `;
 }
 
+const FASES_RESULTADO = Object.freeze(['pre', 'primeira', 'segunda', 'semifinal', 'final']);
+
+function resultadoDoLado(confronto, ladoId, ladosPorId, mcsPorId) {
+  if (!ladoId) {
+    return { nome: 'Aguardando…', placar: '—', venceu: false };
+  }
+
+  const lado = ladosPorId.get(ladoId);
+  const valor = confronto.placar?.[ladoId];
+  const placar = confronto.wo && confronto.ausente === ladoId
+    ? 'W.O.'
+    : (valor == null ? '—' : String(valor));
+
+  return {
+    nome: rotuloDoLado(lado, mcsPorId) || 'Lado sem MC',
+    placar,
+    venceu: confronto.vencedor === ladoId
+  };
+}
+
+function linhaResultado({ confronto, edicao, ladosPorId, mcsPorId }) {
+  const [lado1 = null, lado2 = null] = confronto.lados ?? [];
+  const a = resultadoDoLado(confronto, lado1, ladosPorId, mcsPorId);
+  const b = resultadoDoLado(confronto, lado2, ladosPorId, mcsPorId);
+  const rounds = Number(confronto.rounds ?? edicao?.rounds) === 5 ? 5 : 3;
+  const twolala = ehTwolalaConfronto(
+    {
+      lados: confronto.lados,
+      placar: confronto.placar,
+      rounds,
+      wo: Boolean(confronto.wo)
+    },
+    { woComoTwolala: Boolean(edicao?.wo_como_twolala) }
+  );
+  const final = confronto.fase === 'final';
+
+  return `
+    <article class="resultado ${final ? 'resultado--final' : ''}">
+      <div class="resultado__topo">
+        <span class="resultado__confronto">Confronto ${escaparHtml(confronto.ordem)} · ${rounds} rounds</span>
+        <span class="resultado__selos">
+          ${twolala ? '<span class="selo selo--neon">Twolala</span>' : ''}
+          ${confronto.wo ? '<span class="selo selo--demo">W.O.</span>' : ''}
+          ${confronto.vencedor ? '<span class="selo selo--verde">Decidido</span>' : ''}
+        </span>
+      </div>
+      <div class="resultado__duelo">
+        <div class="resultado__lado ${a.venceu ? 'resultado__lado--vencedor' : ''}">
+          <span class="resultado__nome">${escaparHtml(a.nome)}</span>
+          <span class="resultado__placar">${escaparHtml(a.placar)}</span>
+        </div>
+        <span class="resultado__x" aria-hidden="true">×</span>
+        <div class="resultado__lado ${b.venceu ? 'resultado__lado--vencedor' : ''}">
+          <span class="resultado__nome">${escaparHtml(b.nome)}</span>
+          <span class="resultado__placar">${escaparHtml(b.placar)}</span>
+        </div>
+      </div>
+      ${lado1 && lado2 && !confronto.vencedor
+        ? '<p class="resultado__nota">Sem resultado.</p>'
+        : ''}
+    </article>
+  `;
+}
+
+function resumoResultados({ edicao, confrontos = [], lados = [], mcs = [] }) {
+  const mcsPorId = new Map(mcs.map((mc) => [mc.id, mc]));
+  const ladosPorId = new Map(lados.map((lado) => [lado.id, lado]));
+  const fases = FASES_RESULTADO.filter((fase) => (
+    confrontos.some((confronto) => confronto.fase === fase)
+  ));
+  const final = confrontos.find(
+    (confronto) => confronto.fase === 'final' && confronto.vencedor
+  );
+  const campeao = final
+    ? resultadoDoLado(final, final.vencedor, ladosPorId, mcsPorId)
+    : null;
+  const viceId = final
+    ? (final.lados ?? []).find((id) => id && id !== final.vencedor)
+    : null;
+  const vice = viceId
+    ? resultadoDoLado(final, viceId, ladosPorId, mcsPorId)
+    : null;
+
+  return `
+    <div class="resultados">
+      ${campeao ? `
+        <div class="resultados__podio">
+          <div class="resultados__podio-item resultados__podio-item--campeao">
+            <span class="resultados__podio-rotulo">Campeão</span>
+            <strong class="resultados__podio-nome">${escaparHtml(campeao.nome)}</strong>
+          </div>
+          ${vice ? `
+            <div class="resultados__podio-item">
+              <span class="resultados__podio-rotulo">Vice-campeão</span>
+              <strong class="resultados__podio-nome">${escaparHtml(vice.nome)}</strong>
+            </div>
+          ` : ''}
+        </div>
+      ` : ''}
+
+      ${fases.map((fase) => {
+        const lista = confrontos
+          .filter((confronto) => confronto.fase === fase)
+          .sort((a, b) => Number(a.ordem) - Number(b.ordem));
+
+        return `
+          <section class="resultados__fase ${fase === 'final' ? 'resultados__fase--final' : ''}">
+            <h3 class="resultados__titulo">
+              <span>${escaparHtml(rotuloFase(fase))}</span>
+              <span class="chave__contagem">${lista.length}</span>
+            </h3>
+            <div class="resultados__lista">
+              ${lista.map((confronto) => linhaResultado({
+                confronto,
+                edicao,
+                ladosPorId,
+                mcsPorId
+              })).join('')}
+            </div>
+          </section>
+        `;
+      }).join('')}
+    </div>
+  `;
+}
+
 function passo5({
   batalha,
   edicao,
@@ -628,18 +755,14 @@ function passo5({
 
   return `
     <section class="cartao edicao__cartao" aria-labelledby="titulo-conferencia">
-      <h2 class="edicao__subtitulo" id="titulo-conferencia">Conferência da chave</h2>
+      <h2 class="edicao__subtitulo" id="titulo-conferencia">Conferência dos resultados</h2>
       <p class="edicao__texto">
-        Confira o chaveamento e os resultados registrados. Para corrigir algo, volte à chave.
+        Confira o resultado de cada confronto. Para corrigir algo, volte à chave.
       </p>
 
-      ${renderizarChave({
-        edicao,
-        confrontos: anotados,
-        lados,
-        mcs,
-        somenteLeitura: true
-      })}
+      ${anotados.length === 0
+        ? '<p class="edicao__vazio">A chave ainda não foi montada.</p>'
+        : resumoResultados({ edicao, confrontos: anotados, lados, mcs })}
 
       ${anotados.length === 0
         ? ''
@@ -813,7 +936,7 @@ const SUBTITULOS = {
   2: 'Formato do lado, rounds, tamanho da chave e tipo de chaveamento.',
   3: 'Edição especial, W.O. e como os pontos extras funcionam.',
   4: 'Monte a chave e lance os resultados de cada confronto.',
-  5: 'Confira a chave e os resultados antes de revisar.',
+  5: 'Confira os resultados de cada confronto antes de revisar.',
   6: 'Confira campeão, pontos e twolalas antes de publicar.'
 };
 

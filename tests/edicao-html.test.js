@@ -97,12 +97,15 @@ test('renderiza os seis passos do assistente sem quebrar', () => {
   assert.match(passo4, /Confronto 1/);
   assert.match(passo4, /Salvar chave e resultados/);
   assert.match(passo4, /MCs cadastrados/);
+  assert.match(passo4, /chave__bracket/);
 
   const passo5 = renderizarEdicao(base(5));
-  assert.match(passo5, /Conferência da chave/);
+  assert.match(passo5, /Conferência dos resultados/);
   assert.match(passo5, /Primeira fase/);
   assert.match(passo5, /Decidido/);
+  assert.match(passo5, /resultado__duelo/);
   assert.match(passo5, /Voltar à chave/);
+  assert.doesNotMatch(passo5, /chave__bracket/);
 
   const passo6 = renderizarEdicao(base(6));
   assert.match(passo6, /Resumo da edição/);
@@ -142,6 +145,59 @@ test('pede a quantidade de pré-fase e de lados da repescagem', () => {
   });
   assert.match(repescagem, /Lados na chave/);
   assert.match(repescagem, /value="6"/);
+});
+
+test('mostra o pódio e o destaque da final na conferência', () => {
+  const confrontos = [
+    {
+      id: 's1',
+      fase: 'semifinal',
+      ordem: 1,
+      lados: ['lado-1', 'lado-2'],
+      vencedor: 'lado-1',
+      placar: { 'lado-1': 2, 'lado-2': 0 },
+      rounds: 3
+    },
+    {
+      id: 'f1',
+      fase: 'final',
+      ordem: 1,
+      lados: ['lado-1', 'lado-2'],
+      vencedor: 'lado-1',
+      placar: { 'lado-1': 2, 'lado-2': 1 },
+      rounds: 3
+    }
+  ];
+  const html = renderizarEdicao({ ...base(5), confrontos });
+
+  assert.match(html, /resultados__podio/);
+  assert.match(html, /Campeão/);
+  assert.match(html, /Vice-campeão/);
+  assert.match(html, /resultado--final/);
+  assert.match(html, /resultados__fase--final/);
+  assert.match(html, /Lado A \(MC Um\)/);
+});
+
+test('mostra resultado pendente e W.O. na conferência', () => {
+  const pendente = renderizarEdicao({
+    ...base(5),
+    confrontos: [{ ...CONFRONTOS[0], vencedor: null, placar: {} }]
+  });
+  assert.match(pendente, /Sem resultado/);
+  assert.match(pendente, /resultado__nota/);
+
+  const wo = renderizarEdicao({
+    ...base(5),
+    confrontos: [{
+      ...CONFRONTOS[0],
+      placar: {},
+      wo: true,
+      ausente: 'lado-2',
+      vencedor: 'lado-1'
+    }]
+  });
+  assert.match(wo, /resultado__placar">W\.O\./);
+  assert.match(wo, /selo--demo">W\.O\./);
 });
 
 test('mostra campeão e tabela de pontos na edição publicada', () => {

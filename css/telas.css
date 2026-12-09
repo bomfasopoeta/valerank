@@ -2154,22 +2154,6 @@
   align-items: stretch;
 }
 
-.chave__fase {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  align-self: end;
-  margin: 0;
-  padding-bottom: 0.2rem;
-  border-bottom: 1px solid var(--borda);
-  color: var(--amarelo);
-  font-size: 0.72rem;
-  font-weight: 850;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
 .chave__contagem {
   display: inline-flex;
   min-width: 1.5rem;
@@ -2237,6 +2221,26 @@
   box-shadow: 0 0 0 1px rgba(245, 255, 0, 0.08);
 }
 
+.chave__jogo--centro .chave-conf--final {
+  border: 2px solid var(--amarelo);
+  background:
+    radial-gradient(circle at 50% 0%, rgba(245, 255, 0, 0.14), transparent 62%),
+    linear-gradient(180deg, rgba(245, 255, 0, 0.05), var(--superficie));
+  box-shadow:
+    0 0 0 1px rgba(245, 255, 0, 0.18),
+    0 0 28px rgba(245, 255, 0, 0.16),
+    0 18px 40px rgba(0, 0, 0, 0.35);
+}
+
+.chave-conf--final .chave-conf__topo {
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid rgba(245, 255, 0, 0.25);
+}
+
+.chave-conf--final .chave-slot {
+  border-color: rgba(245, 255, 0, 0.35);
+}
+
 .chave__dica {
   margin-top: 0.75rem;
   color: var(--texto-fraco);
@@ -2265,11 +2269,34 @@
 }
 
 .chave-conf__titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
   color: var(--texto-fraco);
   font-size: 0.68rem;
   font-weight: 850;
   letter-spacing: 0.07em;
   text-transform: uppercase;
+}
+
+.chave-conf__fase {
+  color: var(--amarelo);
+  font-size: 0.68rem;
+  font-weight: 850;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.chave-conf--final .chave-conf__titulo {
+  color: var(--amarelo);
+}
+
+.chave-conf--final .chave-conf__fase {
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: var(--amarelo);
+  color: #0b0b0b;
 }
 
 .chave-conf__selos {
@@ -2371,4 +2398,168 @@
 
 .chave-conf__aviso {
   color: var(--aviso);
+}
+
+.resultados {
+  display: grid;
+  gap: 1.1rem;
+}
+
+.resultados__podio {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.6rem;
+}
+
+.resultados__podio-item {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  background: var(--superficie-2);
+}
+
+.resultados__podio-item--campeao {
+  border-color: var(--amarelo);
+  background: linear-gradient(135deg, rgba(245, 255, 0, 0.12), var(--superficie-2));
+  box-shadow: 0 0 18px rgba(245, 255, 0, 0.12);
+}
+
+.resultados__podio-rotulo {
+  color: var(--texto-fraco);
+  font-size: 0.66rem;
+  font-weight: 850;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.resultados__podio-nome {
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.resultados__fase {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.resultados__titulo {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0;
+  color: var(--amarelo);
+  font-size: 0.78rem;
+  font-weight: 850;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.resultados__fase--final .resultados__titulo {
+  font-size: 0.88rem;
+}
+
+.resultados__lista {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.resultado {
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  background: var(--superficie-2);
+}
+
+.resultado--final {
+  border: 2px solid var(--amarelo);
+  background:
+    radial-gradient(circle at 50% 0%, rgba(245, 255, 0, 0.12), transparent 62%),
+    var(--superficie-2);
+  box-shadow: 0 0 22px rgba(245, 255, 0, 0.14);
+}
+
+.resultado__topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.resultado__confronto {
+  color: var(--texto-fraco);
+  font-size: 0.68rem;
+  font-weight: 850;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.resultado--final .resultado__confronto {
+  color: var(--amarelo);
+}
+
+.resultado__selos {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.resultado__duelo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.resultado__lado {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  min-width: 0;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--borda);
+  border-radius: 9px;
+  background: var(--superficie);
+}
+
+.resultado__lado--vencedor {
+  border-color: var(--amarelo);
+  background: rgba(245, 255, 0, 0.06);
+}
+
+.resultado__nome {
+  font-size: 0.85rem;
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+
+.resultado__placar {
+  font-size: 0.95rem;
+  font-weight: 900;
+}
+
+.resultado__x {
+  color: var(--texto-fraco);
+  font-size: 0.8rem;
+  font-weight: 850;
+}
+
+.resultado__nota {
+  color: var(--texto-fraco);
+  font-size: 0.76rem;
+}
+
+@media (max-width: 560px) {
+  .resultado__duelo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .resultado__x {
+    display: none;
+  }
 }

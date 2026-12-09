@@ -185,11 +185,15 @@ function cartaoConfronto({
     ? rotuloDoLadoChave(ladosPorId.get(confronto.ausente), mcsPorId)
     : '';
   const temPlacar = Object.keys(confronto.placar ?? {}).length > 0;
+  const final = confronto.fase === 'final';
 
   return `
-    <article class="chave-conf ${decidido ? 'chave-conf--decidido' : ''}" data-confronto-id="${escaparHtml(confronto.id)}">
+    <article class="chave-conf ${final ? 'chave-conf--final' : ''} ${decidido ? 'chave-conf--decidido' : ''}" data-confronto-id="${escaparHtml(confronto.id)}">
       <header class="chave-conf__topo">
-        <span class="chave-conf__titulo">Confronto ${escaparHtml(confronto.ordem)} · ${rounds} rounds</span>
+        <span class="chave-conf__titulo">
+          <span class="chave-conf__fase">${escaparHtml(rotuloFase(confronto.fase))}</span>
+          <span>Confronto ${escaparHtml(confronto.ordem)} · ${rounds} rounds</span>
+        </span>
         <span class="chave-conf__selos">
           ${twolala ? '<span class="selo selo--neon">Twolala</span>' : ''}
           ${wo ? '<span class="selo selo--demo">W.O.</span>' : ''}
@@ -343,7 +347,7 @@ function cartaoDaColuna({
 
   const estilo = [
     `grid-column:${indiceColuna + 1}`,
-    `grid-row:${posicao.inicio + 1} / span ${posicao.span}`,
+    `grid-row:${posicao.inicio} / span ${posicao.span}`,
     posicao.span > 1 ? `--chave-span:${posicao.span}` : ''
   ].filter(Boolean).join(';');
 
@@ -440,14 +444,6 @@ export function renderizarChave({
           style="grid-template-columns:repeat(${totalColunas}, minmax(10.75rem, 1fr));"
         >
           ${colunas.map((coluna, indiceColuna) => `
-            <h3
-              class="chave__fase"
-              id="chave-fase-${escaparHtml(coluna.fase)}-${escaparHtml(coluna.lado)}"
-              style="grid-column:${indiceColuna + 1};grid-row:1"
-            >
-              <span>${escaparHtml(rotuloFase(coluna.fase))}</span>
-              <span class="chave__contagem">${coluna.confrontos.length}</span>
-            </h3>
             ${posicoesDaColuna(coluna, linhas).map((posicao) => cartaoDaColuna({
               posicao,
               coluna,
