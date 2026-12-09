@@ -2,18 +2,17 @@
 -- Conta de MC: tipo de conta, papéis de aprovação e funções do administrador.
 --
 -- O que este script faz:
---   1. Cria `public.perfis.tipo_conta` ('organizador', 'mc' ou 'publico').
---      Uma conta é só de um tipo; para ter mais de um, a pessoa usa outro
---      e-mail. A conta pública já nasce ativa; organizador e MC aguardam o
---      administrador.
+--   1. Cria `public.perfis.tipo_conta` ('organizador' ou 'mc'). Uma conta é
+--      só de um tipo; para ser MC e organizador, a pessoa usa outro e-mail.
+--      Não existe cadastro de público: quem não tem conta navega pelo site
+--      normalmente. O papel `publico` continua sendo o estado de quem foi
+--      recusado ou revogado.
 --   2. Libera os papéis `mc_pendente` (aguardando o administrador) e `mc`
 --      (aprovado) na tabela `public.perfis`.
 --   3. Atualiza o trigger de cadastro para ler `tipo_conta` dos metadados.
---      Cadastro de MC nasce com `papel = 'mc_pendente'` e sem batalha; o
---      cadastro público nasce ativo com `papel = 'publico'` e sem batalha.
+--      Cadastro de MC nasce com `papel = 'mc_pendente'` e sem batalha.
 --   4. Recria `aprovar_organizador` e `recusar_organizador` para não aceitarem
---      conta de MC por engano; a aprovação de organizador também promove uma
---      conta pública ao tipo `organizador`.
+--      conta de MC por engano.
 --   5. Cria `aprovar_conta_mc`, `recusar_conta_mc` e `revogar_conta_mc`,
 --      todas exclusivas do administrador e registradas na auditoria.
 --
@@ -72,12 +71,18 @@ alter table public.perfis
 alter table public.perfis
   alter column tipo_conta set not null;
 
+-- Volta eventuais contas de teste do tipo `publico` ao tipo `organizador`:
+-- o site é aberto para quem não tem conta, então esse tipo deixou de existir.
+update public.perfis
+set tipo_conta = 'organizador'
+where tipo_conta = 'publico';
+
 alter table public.perfis
   drop constraint if exists perfis_tipo_conta_valido;
 
 alter table public.perfis
   add constraint perfis_tipo_conta_valido
-  check (tipo_conta in ('organizador', 'mc', 'publico'));
+  check (tipo_conta in ('organizador', 'mc'));
 
 create index if not exists perfis_tipo_papel_idx
   on public.perfis (tipo_conta, papel);
@@ -100,8 +105,8 @@ alter table public.perfis
   ));
 
 -- A conta de MC só pode ficar pendente, aprovada ou recusada (pública).
--- A conta pública é sempre `publico`. A conta de organizador segue com os
--- papéis antigos (inclusive `publico`, quando é recusada ou revogada).
+-- A conta de organizador segue com os papéis antigos (inclusive `publico`,
+-- quando é recusada ou revogada).
 alter table public.perfis
   drop constraint if exists perfis_tipo_papel_coerente;
 
@@ -111,10 +116,6 @@ alter table public.perfis
     (
       tipo_conta = 'mc'
       and papel in ('mc_pendente', 'mc', 'publico')
-    )
-    or (
-      tipo_conta = 'publico'
-      and papel = 'publico'
     )
     or (
       tipo_conta = 'organizador'
@@ -143,7 +144,7 @@ begin
   v_nome := nullif(btrim(coalesce(new.raw_user_meta_data ->> 'nome', '')), '');
   v_tipo := lower(btrim(coalesce(new.raw_user_meta_data ->> 'tipo_conta', 'organizador')));
 
-  if v_tipo not in ('organizador', 'mc', 'publico') then
+  if v_tipo not in ('organizador', 'mc') then
     v_tipo := 'organizador';
   end if;
 
@@ -151,11 +152,6 @@ begin
     -- MC não pertence a uma batalha só; a batalha vem dos vínculos.
     v_batalha := null;
     v_papel := 'mc_pendente';
-  elsif v_tipo = 'publico' then
-    -- Conta pública já nasce ativa: serve para acompanhar o site, sem
-    -- organizar batalhas nem reivindicar nome de MC.
-    v_batalha := null;
-    v_papel := 'publico';
   else
     v_batalha := nullif(btrim(coalesce(new.raw_user_meta_data ->> 'batalha_pretendida', '')), '');
     v_papel := 'pendente';
@@ -195,8 +191,6 @@ revoke all on function public.criar_perfil_novo_usuario() from public, anon, aut
 -- ---------------------------------------------------------------
 -- Aprovação de organizador não aceita conta de MC
 -- ---------------------------------------------------------------
--- A conta pública pode ser promovida a organizadora pelo administrador:
--- a aprovação troca o tipo para `organizador` junto com o papel.
 create or replace function public.aprovar_organizador(p_usuario_id uuid)
 returns void
 language plpgsql
@@ -220,7 +214,7 @@ begin
     raise exception 'Conta não encontrada.';
   end if;
 
-  if v_antes.tipo_conta not in ('organizador', 'publico') then
+  if v_antes.tipo_conta <> 'organizador' then
     raise exception 'Esta conta é de MC. Aprove pela aba MCs do painel.';
   end if;
 
@@ -229,15 +223,14 @@ begin
   end if;
 
   update public.perfis
-  set papel = 'organizador',
-      tipo_conta = 'organizador'
+  set papel = 'organizador'
   where id = p_usuario_id;
 
   insert into public.auditoria
     (tabela, registro_id, acao, dados_antes, dados_depois, usuario_id)
   values
     ('perfis', p_usuario_id, 'aprovar_organizador', to_jsonb(v_antes),
-     jsonb_build_object('papel', 'organizador', 'tipo_conta', 'organizador'), auth.uid());
+     jsonb_build_object('papel', 'organizador'), auth.uid());
 end;
 $$;
 
@@ -446,7 +439,7 @@ select
   ) as papel_mc_aceito,
   (
     select pg_get_constraintdef(c.oid) like '%mc%'
-      and pg_get_constraintdef(c.oid) like '%publico%'
+      and pg_get_constraintdef(c.oid) not like '%publico%'
     from pg_constraint c
     where c.conname = 'perfis_tipo_conta_valido'
       and c.conrelid = 'public.perfis'::regclass

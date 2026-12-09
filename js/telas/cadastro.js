@@ -26,11 +26,6 @@ const TIPOS_CONTA = [
     valor: 'mc',
     titulo: 'MC',
     texto: 'Para acompanhar seus títulos e reivindicar seu nome. Aguarda a aprovação.'
-  },
-  {
-    valor: 'publico',
-    titulo: 'Público',
-    texto: 'Para acompanhar rankings e batalhas, sem organizar nem reivindicar nome. Entra direto.'
   }
 ];
 
@@ -70,7 +65,7 @@ export const telaCadastro = {
     return layoutAuth({
       selo: 'Conta',
       titulo: 'Criar conta',
-      texto: 'Escolha o tipo de conta. Organizador e MC aguardam a aprovação do administrador; a conta pública entra direto.',
+      texto: 'Escolha o tipo de conta. As duas opções aguardam a aprovação do administrador.',
       conteudo: `
         <form class="formulario" novalidate data-form="cadastro">
           ${escolhaTipo(tipoInicial)}
@@ -123,7 +118,7 @@ export const telaCadastro = {
           })}
           ${caixaMostrarSenha()}
           <p class="nota nota--aviso" data-aviso-tipo>
-            Uma conta é só de organizador, MC ou público. Para ter mais de um tipo, use outro e-mail.
+            Uma conta é só de organizador ou só de MC. Para ter os dois, use outro e-mail.
           </p>
           <div class="formulario__erro" data-erro-geral role="alert" hidden></div>
           <button class="botao botao--principal botao--bloco" type="submit" data-acao="enviar">
@@ -201,9 +196,7 @@ export const telaCadastro = {
           toast(
             tipo === 'mc'
               ? 'Conta de MC criada. Entre com seu e-mail e senha.'
-              : tipo === 'publico'
-                ? 'Conta pública criada. Entre com seu e-mail e senha.'
-                : 'Conta criada. Entre com seu e-mail e senha.',
+              : 'Conta criada. Entre com seu e-mail e senha.',
             'sucesso'
           );
           navegar('/entrar');
@@ -214,12 +207,6 @@ export const telaCadastro = {
           await carregarEstado({ forcar: true });
         } catch (erro) {
           console.error('[ValeRANK] Conta criada, mas o estado não carregou.', erro);
-        }
-
-        if (tipo === 'publico') {
-          toast('Conta pública criada. Você já pode entrar.', 'sucesso');
-          navegar('/conta');
-          return;
         }
 
         toast(

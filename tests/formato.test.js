@@ -20,7 +20,6 @@ test('rotula os papéis em português', () => {
 
 test('rotula o tipo de conta', () => {
   assert.equal(rotuloTipoConta('mc'), 'MC');
-  assert.equal(rotuloTipoConta('publico'), 'Público');
   assert.equal(rotuloTipoConta('organizador'), 'Organizador');
   assert.equal(rotuloTipoConta(undefined), 'Organizador');
 });

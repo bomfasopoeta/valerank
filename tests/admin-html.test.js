@@ -17,7 +17,7 @@ const PERFIS = [
     email: 'bruno@exemplo.com',
     batalha_pretendida: null,
     papel: 'publico',
-    tipo_conta: 'publico',
+    tipo_conta: 'organizador',
     criado_em: '2026-12-06T12:00:00Z'
   },
   {

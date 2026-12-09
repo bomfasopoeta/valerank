@@ -43,22 +43,6 @@ test('resumo do perfil de MC esconde a batalha pretendida', () => {
   assert.doesNotMatch(html, /Batalha pretendida/);
 });
 
-test('resumo do perfil público esconde a batalha pretendida', () => {
-  const html = resumoPerfil({
-    nome: 'Visitante',
-    email: 'visitante@exemplo.com',
-    batalha_pretendida: null,
-    papel: 'publico',
-    tipo_conta: 'publico',
-    criado_em: '2026-12-09T12:00:00Z'
-  });
-
-  assert.match(html, />Visitante</);
-  assert.match(html, /Público/);
-  assert.doesNotMatch(html, /Nome de MC/);
-  assert.doesNotMatch(html, /Batalha pretendida/);
-});
-
 test('resumo do perfil sem dados não quebra', () => {
   assert.equal(resumoPerfil(null), '');
 });

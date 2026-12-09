@@ -22,7 +22,7 @@ export async function entrar({ email, senha }) {
 }
 
 export async function cadastrar({ nome, email, senha, batalha, tipoConta }) {
-  const tipo = ['mc', 'publico'].includes(tipoConta) ? tipoConta : 'organizador';
+  const tipo = tipoConta === 'mc' ? 'mc' : 'organizador';
 
   const { data, error } = await supabase.auth.signUp({
     email: normalizarEmail(email),
@@ -30,7 +30,7 @@ export async function cadastrar({ nome, email, senha, batalha, tipoConta }) {
     options: {
       data: {
         nome: String(nome ?? '').trim(),
-        batalha_pretendida: tipo === 'organizador' ? String(batalha ?? '').trim() : '',
+        batalha_pretendida: tipo === 'mc' ? '' : String(batalha ?? '').trim(),
         tipo_conta: tipo
       }
     }
