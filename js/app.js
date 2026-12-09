@@ -7,7 +7,6 @@ import { atualizarTopo } from './ui/layout.js';
 import { telaInicio } from './telas/inicio.js';
 import { telaBusca } from './telas/busca.js';
 import { telaNaoEncontrada } from './telas/nao-encontrada.js';
-import { criarTelaEmBreve } from './telas/em-breve.js';
 import { telaEntrar } from './telas/entrar.js';
 import { telaCadastro } from './telas/cadastro.js';
 import { telaSenha } from './telas/senha.js';
@@ -25,6 +24,7 @@ import { telaBatalhaTemporadas } from './telas/batalha-temporadas.js';
 import { telaBatalhaEdicoes } from './telas/batalha-edicoes.js';
 import { telaBatalhaEdicao } from './telas/batalha-edicao.js';
 import { telaBatalhaEquipe } from './telas/batalha-equipe.js';
+import { telaBatalhaPublica, telaMcPublico } from './telas/batalha-publica.js';
 import { telaAdmin } from './telas/admin.js';
 
 registrarRota('/', telaInicio);
@@ -50,14 +50,10 @@ registrarRota('/batalhas/:id/equipe', telaBatalhaEquipe, { acesso: 'organizador'
 registrarRota('/batalhas/:id', telaBatalha, { acesso: 'organizador' });
 registrarRota('/admin', telaAdmin, { acesso: 'admin' });
 
-registrarRota('/batalha/:slug', criarTelaEmBreve({
-  titulo: 'Página da batalha',
-  selo: 'Etapa 7',
-  texto: 'A página pública da batalha, com ranking, edições, campeões e histórico anual, será ativada na etapa 7.',
-  acoes: [
-    { rotulo: 'Voltar ao início', caminho: '/', principal: true }
-  ]
-}));
+// Páginas públicas: abertas sem login e escondidas pelo banco quando a
+// batalha está desativada ou excluída.
+registrarRota('/batalha/:slug', telaBatalhaPublica);
+registrarRota('/batalha/:slug/mc/:mcId', telaMcPublico);
 
 const container = document.querySelector('#conteudo');
 

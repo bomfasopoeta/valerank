@@ -1,0 +1,701 @@
+import { rotuloDia, rotuloFrequencia } from '../core/batalhas.js';
+import { anotarEstrutura, rotuloFase, rotuloFormatoChave, rotuloFormatoLado } from '../core/edicao.js';
+import { formatarDataSimples } from '../core/formato.js';
+import { filtrarBatalhasPublicas, vencedoresDaEdicao } from '../core/publico.js';
+import { escaparHtml, estadoVazio } from '../ui/componentes.js';
+import { renderizarChave } from './batalha-edicao-chave-html.js';
+
+const ABAS = Object.freeze([
+  { id: 'ranking', rotulo: 'Ranking' },
+  { id: 'edicoes', rotulo: 'Edições' },
+  { id: 'campeoes', rotulo: 'Campeões' },
+  { id: 'historico', rotulo: 'Histórico anual' }
+]);
+
+export function rotaBatalha(slug, query = '') {
+  return `/batalha/${encodeURIComponent(slug)}${query ? `?${query}` : ''}`;
+}
+
+// Os dois helpers abaixo devolvem o valor pronto para entrar em `href`,
+// com o `&` já escapado para o HTML.
+function hrefBatalha(slug, query = '') {
+  return escaparHtml(`#${rotaBatalha(slug, query)}`);
+}
+
+function hrefMc(slug, mcId, query = '') {
+  const rota = `/batalha/${encodeURIComponent(slug)}/mc/${encodeURIComponent(mcId)}`;
+  return escaparHtml(`#${rota}${query ? `?${query}` : ''}`);
+}
+
+function abasPublicas(slug, abaAtual) {
+  return `
+    <nav class="abas publico__abas" aria-label="Seções da batalha">
+      ${ABAS.map((aba) => `
+        <a
+          class="aba"
+          href="${hrefBatalha(slug, `aba=${aba.id}`)}"
+          ${aba.id === abaAtual ? 'aria-current="page"' : ''}
+        >${escaparHtml(aba.rotulo)}</a>
+      `).join('')}
+    </nav>
+  `;
+}
+
+function cabecalhoPublico(batalha) {
+  const detalhe = [
+    batalha.cidade,
+    rotuloDia(batalha.dia_semana),
+    rotuloFrequencia(batalha.frequencia, batalha.frequencia_detalhe)
+  ].filter(Boolean).map((item) => escaparHtml(item)).join(' · ');
+
+  return `
+    <header class="publico__topo">
+      <div class="publico__topo-texto">
+        <span class="selo selo--neon">Batalha</span>
+        ${batalha.demo ? '<span class="selo selo--demo">Demonstração</span>' : ''}
+        <h1 class="publico__titulo">${escaparHtml(batalha.nome)}</h1>
+        <p class="publico__meta">${detalhe}</p>
+        ${batalha.descricao
+          ? `<p class="publico__descricao">${escaparHtml(batalha.descricao)}</p>`
+          : ''}
+      </div>
+      <div class="publico__topo-acoes">
+        <button class="botao botao--fantasma botao--pequeno" type="button" data-acao="compartilhar">
+          Compartilhar
+        </button>
+        <a class="botao botao--texto botao--pequeno" href="#/buscar">Buscar outra batalha</a>
+      </div>
+    </header>
+  `;
+}
+
+function seletorPeriodo({ slug, temporadas, periodo, temporadaSelecionada, mcId = null }) {
+  const base = (query) => {
+    if (!mcId) return rotaBatalha(slug, `aba=ranking&${query}`);
+    return `/batalha/${encodeURIComponent(slug)}/mc/${encodeURIComponent(mcId)}?${query}`;
+  };
+
+  const opcoes = [
+    ...temporadas.map((temporada) => ({
+      valor: base(`temporada=${encodeURIComponent(temporada.id)}`),
+      rotulo: temporada.nome,
+      atual: periodo !== 'anual' && temporada.id === temporadaSelecionada
+    })),
+    {
+      valor: base('periodo=anual'),
+      rotulo: 'Anual (calculado)',
+      atual: periodo === 'anual'
+    }
+  ];
+
+  return `
+    <div class="campo publico__seletor">
+      <label class="campo__rotulo" for="publico-temporada">Temporada</label>
+      <select class="campo__controle" id="publico-temporada" data-seletor-temporada>
+        ${opcoes.map((opcao) => `
+          <option value="${escaparHtml(opcao.valor)}" ${opcao.atual ? 'selected' : ''}>
+            ${escaparHtml(opcao.rotulo)}
+          </option>
+        `).join('')}
+      </select>
+    </div>
+  `;
+}
+
+function tabelaRanking({ slug, ranking, periodoQuery }) {
+  const linhas = ranking?.linhas ?? [];
+
+  if (linhas.length === 0) {
+    return estadoVazio({
+      titulo: ranking?.periodo === 'anual'
+        ? 'Nenhuma edição publicada ainda'
+        : 'Nenhuma edição publicada nesta temporada',
+      texto: ranking?.periodo === 'anual'
+        ? 'O ranking anual aparece quando a primeira edição for publicada.'
+        : 'Escolha outra temporada ou volte quando a primeira edição desta temporada for publicada.'
+    });
+  }
+
+  return `
+    <div class="publico__ranking-topo">
+      <div>
+        <h2 class="publico__subtitulo">${escaparHtml(ranking.rotuloPeriodo)}</h2>
+        <p class="publico__nota">
+          ${ranking.periodo === 'anual'
+            ? 'Soma das edições registradas no sistema. O histórico importado não entra no cálculo.'
+            : 'Calculado a partir das edições publicadas desta temporada.'}
+          ${ranking.dataReferencia
+            ? `Última edição: ${escaparHtml(formatarDataSimples(ranking.dataReferencia))}.`
+            : ''}
+        </p>
+      </div>
+      <button class="botao botao--principal botao--pequeno" type="button" data-acao="copiar-ranking">
+        Copiar ranking
+      </button>
+    </div>
+
+    <div class="tabela-wrap">
+      <table class="tabela tabela--publica">
+        <thead>
+          <tr>
+            <th scope="col">Pos.</th>
+            <th scope="col">MC</th>
+            <th scope="col" class="num">Pts</th>
+            <th scope="col" class="num">2x0</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${linhas.map((linha) => `
+            <tr>
+              <td class="pos">${linha.posicao}º</td>
+              <td class="mc">
+                <a class="publico__mc-link" href="${hrefMc(slug, linha.mcId, periodoQuery)}">
+                  ${escaparHtml(linha.nome)}
+                </a>
+              </td>
+              <td class="num destaque">${linha.pontos}</td>
+              <td class="num">${linha.twolalas}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+
+    <textarea hidden data-texto-ranking>${escaparHtml(ranking.texto)}</textarea>
+    <p class="publico__dica">Toque no nome do MC para ver de onde vieram os pontos.</p>
+  `;
+}
+
+function itemEdicao({ item, nomesPorId, slug, temporadaNomes }) {
+  const { edicao, lados, confrontos } = item;
+  const { mcIds } = vencedoresDaEdicao({ confrontos, lados });
+  const campeoes = mcIds.map((id) => nomesPorId.get(id) ?? 'MC removido');
+  const nomeTemporada = temporadaNomes.get(edicao.temporada_id) ?? 'Temporada removida';
+
+  return `
+    <article class="cartao publico__edicao">
+      <div class="publico__edicao-topo">
+        <div>
+          <h2 class="publico__edicao-titulo">Edição ${escaparHtml(edicao.numero)}</h2>
+          <p class="publico__meta">
+            ${escaparHtml(formatarDataSimples(edicao.data))}
+            <span aria-hidden="true">·</span>
+            ${escaparHtml(nomeTemporada)}
+          </p>
+          <p class="publico__meta">
+            ${escaparHtml(rotuloFormatoLado(edicao.tamanho_lado))}
+            <span aria-hidden="true">·</span>
+            Chave ${escaparHtml(edicao.tamanho_chave)}
+            <span aria-hidden="true">·</span>
+            ${escaparHtml(rotuloFormatoChave(edicao.formato_chave))}
+          </p>
+        </div>
+        ${edicao.especial
+          ? `<span class="selo selo--neon">${escaparHtml(edicao.especial_nome || 'Especial')}</span>`
+          : ''}
+      </div>
+      <p class="publico__campeao-linha">
+        <span class="publico__campeao-rotulo">Campeão${campeoes.length === 1 ? '' : 'es'}</span>
+        <strong>${escaparHtml(campeoes.join(' + ') || 'Sem resultado')}</strong>
+      </p>
+      <a
+        class="botao botao--fantasma botao--pequeno"
+        href="${hrefBatalha(slug, `aba=edicoes&edicao=${encodeURIComponent(edicao.numero)}`)}"
+      >Ver chaveamento</a>
+    </article>
+  `;
+}
+
+const ORDEM_FASES_DA_CHAVE = Object.freeze([
+  'pre',
+  'primeira',
+  'segunda',
+  'semifinal',
+  'final'
+]);
+
+function nomeDoLado(lado, mcsPorId) {
+  const nomes = (lado?.integrantes ?? [])
+    .map((mcId) => mcsPorId.get(mcId)?.nome ?? 'MC removido');
+  return nomes.join(' + ');
+}
+
+function dueloPublico({ confronto, ladosPorId, mcsPorId }) {
+  const lados = (confronto.lados ?? []).filter(Boolean);
+  const vencedor = confronto.vencedor ?? null;
+  const ausente = confronto.ausente ?? null;
+
+  const linhas = lados.map((ladoId) => {
+    const lado = ladosPorId.get(ladoId);
+    const nome = nomeDoLado(lado, mcsPorId) || 'Vaga aberta';
+    const placar = confronto.placar?.[ladoId];
+    const venceu = vencedor === ladoId;
+    return `
+      <div class="publico__duelo-linha ${venceu ? 'publico__duelo-linha--vencedor' : ''}">
+        <span class="publico__duelo-nome">
+          ${escaparHtml(nome)}
+          ${venceu ? '<span class="selo selo--verde">Venceu</span>' : ''}
+          ${ausente === ladoId ? '<span class="selo selo--demo">Faltou</span>' : ''}
+        </span>
+        <span class="publico__duelo-placar">
+          ${placar === undefined || placar === null ? '—' : escaparHtml(String(placar))}
+        </span>
+      </div>
+    `;
+  }).join('');
+
+  return `
+    <article class="publico__duelo">
+      <div class="publico__duelo-topo">
+        <span>Confronto ${escaparHtml(confronto.ordem)}</span>
+        ${confronto.repescagem ? '<span class="selo selo--neon">Repescagem</span>' : ''}
+        ${confronto.wo ? '<span class="selo selo--demo">W.O.</span>' : ''}
+      </div>
+      ${linhas}
+      ${vencedor ? '' : '<p class="publico__duelo-nota">Sem resultado.</p>'}
+      ${confronto.wo && ausente
+        ? `<p class="publico__duelo-nota">W.O. — faltou ${escaparHtml(nomeDoLado(ladosPorId.get(ausente), mcsPorId) || 'um dos lados')}.</p>`
+        : ''}
+    </article>
+  `;
+}
+
+// No celular, a chave vira fases empilhadas em acordeão, sem rolagem lateral.
+function chaveEmAcordeao({ confrontos = [], lados = [], mcs = [] }) {
+  const mcsPorId = new Map(mcs.map((mc) => [mc.id, mc]));
+  const ladosPorId = new Map(lados.map((lado) => [lado.id, lado]));
+  const grupos = ORDEM_FASES_DA_CHAVE
+    .map((fase) => ({
+      fase,
+      confrontos: confrontos
+        .filter((confronto) => confronto.fase === fase)
+        .sort((a, b) => Number(a.ordem) - Number(b.ordem))
+    }))
+    .filter((grupo) => grupo.confrontos.length > 0);
+
+  if (grupos.length === 0) {
+    return '<p class="edicao__vazio">A chave ainda não foi montada.</p>';
+  }
+
+  const primeiraFase = grupos[0].fase;
+
+  return `
+    <div class="publico__chave-mobile" data-chave-mobile>
+      ${grupos.map((grupo) => `
+        <details class="publico__fase" ${grupo.fase === primeiraFase ? 'open' : ''}>
+          <summary class="publico__fase-topo">
+            <span>${escaparHtml(rotuloFase(grupo.fase))}</span>
+            <span class="publico__fase-contagem">${grupo.confrontos.length}</span>
+          </summary>
+          <div class="publico__fase-jogos">
+            ${grupo.confrontos.map((confronto) => dueloPublico({
+              confronto,
+              ladosPorId,
+              mcsPorId
+            })).join('')}
+          </div>
+        </details>
+      `).join('')}
+    </div>
+  `;
+}
+
+function detalheEdicao({ item, mcs, slug }) {
+  if (!item) {
+    return estadoVazio({
+      titulo: 'Edição não encontrada',
+      texto: 'Ela pode ter sido removida ou ainda não foi publicada.'
+    });
+  }
+
+  const { edicao, lados, confrontos } = item;
+  const anotados = anotarEstrutura(confrontos, {
+    tamanhoChave: edicao.tamanho_chave,
+    formatoChave: edicao.formato_chave,
+    quantidadeLados: lados.length
+  });
+
+  return `
+    <div class="publico__edicao-detalhe">
+      <div class="publico__detalhe-topo">
+        <div>
+          <h2 class="publico__subtitulo">Edição ${escaparHtml(edicao.numero)}</h2>
+          <p class="publico__meta">
+            ${escaparHtml(formatarDataSimples(edicao.data))}
+            <span aria-hidden="true">·</span>
+            ${escaparHtml(rotuloFormatoLado(edicao.tamanho_lado))}
+            <span aria-hidden="true">·</span>
+            Chave ${escaparHtml(edicao.tamanho_chave)}
+            <span aria-hidden="true">·</span>
+            ${escaparHtml(rotuloFormatoChave(edicao.formato_chave))}
+          </p>
+        </div>
+        <a class="botao botao--fantasma botao--pequeno" href="${hrefBatalha(slug, 'aba=edicoes')}">
+          Voltar às edições
+        </a>
+      </div>
+      <div class="publico__chave-desktop">
+        ${renderizarChave({
+          edicao,
+          confrontos: anotados,
+          lados,
+          mcs,
+          somenteLeitura: true
+        })}
+      </div>
+      ${chaveEmAcordeao({ confrontos: anotados, lados, mcs })}
+    </div>
+  `;
+}
+
+function abaEdicoes({
+  edicoes,
+  porEdicao,
+  mcs,
+  nomesPorId,
+  temporadas,
+  slug,
+  edicaoSelecionada,
+  edicaoPendente
+}) {
+  if (edicaoSelecionada) {
+    return detalheEdicao({
+      item: porEdicao.get(edicaoSelecionada.id),
+      mcs,
+      slug
+    });
+  }
+
+  if (edicaoPendente) {
+    return estadoVazio({
+      titulo: 'Edição não encontrada',
+      texto: 'Ela pode ter sido removida ou ainda não foi publicada.'
+    });
+  }
+
+  if (edicoes.length === 0) {
+    return estadoVazio({
+      titulo: 'Nenhuma edição publicada',
+      texto: 'As edições aparecem aqui depois de publicadas pelo organizador.'
+    });
+  }
+
+  const temporadaNomes = new Map(temporadas.map((temporada) => [temporada.id, temporada.nome]));
+  const lista = [...edicoes].sort((a, b) => Number(b.numero) - Number(a.numero));
+
+  return `
+    <div class="publico__edicoes">
+      ${lista.map((edicao) => itemEdicao({
+        item: porEdicao.get(edicao.id),
+        nomesPorId,
+        slug,
+        temporadaNomes
+      })).join('')}
+    </div>
+  `;
+}
+
+function abaCampeoes({ campeoes, slug }) {
+  if (!campeoes || campeoes.anos.length === 0) {
+    return estadoVazio({
+      titulo: 'Nenhum campeão registrado',
+      texto: 'Os campeões aparecem aqui quando a primeira edição for publicada.'
+    });
+  }
+
+  return `
+    <p class="publico__nota">
+      Campeões das edições registradas no sistema. O histórico importado do WhatsApp
+      entra na etapa 8 e não entra nesta lista.
+    </p>
+
+    <div class="publico__anos">
+      ${campeoes.anos.map((grupo) => `
+        <section class="cartao publico__ano" aria-labelledby="ano-${escaparHtml(grupo.ano)}">
+          <h2 class="publico__ano-titulo" id="ano-${escaparHtml(grupo.ano)}">${escaparHtml(grupo.ano)}</h2>
+          <ul class="publico__ano-lista">
+            ${grupo.edicoes.map((edicao) => `
+              <li class="publico__ano-item">
+                <a href="${hrefBatalha(slug, `aba=edicoes&edicao=${encodeURIComponent(edicao.numero)}`)}">
+                  Edição ${escaparHtml(edicao.numero)}
+                </a>
+                <span class="publico__meta">${escaparHtml(formatarDataSimples(edicao.data))}</span>
+                <strong>${escaparHtml(edicao.campeoes.join(' + '))}</strong>
+                ${edicao.especial
+                  ? `<span class="selo selo--neon">${escaparHtml(edicao.especial_nome || 'Especial')}</span>`
+                  : ''}
+              </li>
+            `).join('')}
+          </ul>
+        </section>
+      `).join('')}
+    </div>
+
+    <section class="cartao publico__totais" aria-labelledby="titulo-totais">
+      <h2 class="publico__subtitulo" id="titulo-totais">Títulos por MC</h2>
+      <div class="tabela-wrap">
+        <table class="tabela">
+          <thead>
+            <tr><th scope="col">MC</th><th scope="col" class="num">Títulos</th></tr>
+          </thead>
+          <tbody>
+            ${campeoes.totais.map((linha) => `
+              <tr>
+                <td class="mc">${escaparHtml(linha.nome)}</td>
+                <td class="num destaque">${linha.titulos}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  `;
+}
+
+function abaHistorico() {
+  return estadoVazio({
+    titulo: 'Histórico anual',
+    texto: 'A importação do histórico do WhatsApp entra na etapa 8. '
+      + 'Por enquanto, o ranking anual calculado usa só as edições publicadas no sistema.'
+  });
+}
+
+export function renderizarBatalhaPublica({
+  batalha,
+  slug,
+  temporadas = [],
+  aba = 'ranking',
+  periodo = 'temporada',
+  temporadaSelecionada = null,
+  ranking = null,
+  campeoes = null,
+  edicoes = [],
+  porEdicao = new Map(),
+  edicaoSelecionada = null,
+  edicaoPendente = false,
+  mcs = [],
+  nomesPorId = new Map(),
+  periodoQuery = ''
+} = {}) {
+  const conteudo = aba === 'edicoes'
+    ? abaEdicoes({
+      edicoes,
+      porEdicao,
+      mcs,
+      nomesPorId,
+      temporadas,
+      slug,
+      edicaoSelecionada,
+      edicaoPendente
+    })
+    : aba === 'campeoes'
+      ? abaCampeoes({ campeoes, slug })
+      : aba === 'historico'
+        ? abaHistorico()
+        : tabelaRanking({
+          slug,
+          ranking,
+          periodoQuery
+        });
+
+  return `
+    <div class="secao publico">
+      <div class="secao__interno">
+        ${cabecalhoPublico(batalha)}
+        ${abasPublicas(slug, aba)}
+        ${aba === 'ranking'
+          ? seletorPeriodo({
+            slug,
+            temporadas,
+            periodo,
+            temporadaSelecionada
+          })
+          : ''}
+        ${conteudo}
+      </div>
+    </div>
+  `;
+}
+
+export function renderizarBuscaPublica({ termo = '', batalhas = [] } = {}) {
+  const encontradas = filtrarBatalhasPublicas(batalhas, termo);
+  const quantidade = encontradas.length;
+  const tituloResultado = termo
+    ? `${quantidade} batalha${quantidade === 1 ? '' : 's'} encontrada${quantidade === 1 ? '' : 's'}`
+    : 'Batalhas no ValeRANK';
+
+  return `
+    <div class="secao publico publico--busca">
+      <div class="secao__interno">
+        <header class="publico__topo">
+          <div class="publico__topo-texto">
+            <span class="selo selo--neon">Busca</span>
+            <h1 class="publico__titulo">Encontre a sua batalha</h1>
+            <p class="publico__descricao">
+              Busque pelo nome da batalha ou pela cidade. A busca ignora acentos e maiúsculas.
+            </p>
+          </div>
+        </header>
+
+        <form class="publico__busca" role="search" data-form="busca-publica">
+          <label class="sr-only" for="busca-publica">Buscar batalha por nome ou cidade</label>
+          <div class="busca">
+            <input
+              class="busca__campo"
+              id="busca-publica"
+              name="q"
+              type="search"
+              placeholder="Nome da batalha ou cidade"
+              autocomplete="off"
+              enterkeyhint="search"
+              maxlength="80"
+              value="${escaparHtml(termo)}"
+            >
+            <button class="botao botao--principal" type="submit">Buscar</button>
+          </div>
+        </form>
+
+        <h2 class="publico__subtitulo publico__resultado-titulo">${escaparHtml(tituloResultado)}</h2>
+
+        ${quantidade === 0
+          ? estadoVazio({
+            titulo: termo ? 'Nenhuma batalha encontrada' : 'Nenhuma batalha ativa ainda',
+            texto: termo
+              ? 'Tente outro nome ou cidade. Se a batalha acabou de ser criada, ela pode ainda não aparecer.'
+              : 'Quando a primeira batalha for cadastrada, ela aparece aqui.'
+          })
+          : `
+            <div class="publico__lista">
+              ${encontradas.map((batalha) => `
+                <a class="cartao publico__batalha" href="${hrefBatalha(batalha.slug)}">
+                  <h3 class="publico__batalha-titulo">${escaparHtml(batalha.nome)}</h3>
+                  <p class="publico__meta">${escaparHtml(batalha.cidade)}</p>
+                  ${batalha.descricao
+                    ? `<p class="publico__batalha-texto">${escaparHtml(batalha.descricao)}</p>`
+                    : ''}
+                  <span class="publico__batalha-seta" aria-hidden="true">Ver ranking →</span>
+                </a>
+              `).join('')}
+            </div>
+          `}
+      </div>
+    </div>
+  `;
+}
+
+export function renderizarAvisoPublico({ titulo, texto }) {
+  return `
+    <div class="secao publico">
+      <div class="secao__interno">
+        <div class="cartao publico__aviso">
+          <h1 class="publico__titulo">${escaparHtml(titulo)}</h1>
+          <p class="publico__descricao">${escaparHtml(texto)}</p>
+          <a class="botao botao--fantasma" href="#/buscar">Buscar batalha</a>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+export function renderizarMcPublico({
+  batalha,
+  slug,
+  mc,
+  linha = null,
+  rotuloPeriodo = 'ANUAL',
+  periodoQuery = '',
+  temporadas = [],
+  periodo = 'temporada',
+  temporadaSelecionada = null
+} = {}) {
+  const totais = linha ?? {
+    pontos: 0,
+    twolalas: 0,
+    titulos: 0,
+    vices: 0,
+    participacoes: 0,
+    edicoes: []
+  };
+
+  return `
+    <div class="secao publico">
+      <div class="secao__interno">
+        <a class="botao botao--texto botao--pequeno" href="${hrefBatalha(slug, ['aba=ranking', periodoQuery].filter(Boolean).join('&'))}">
+          ← Voltar ao ranking
+        </a>
+
+        <header class="publico__topo publico__topo--mc">
+          <div class="publico__topo-texto">
+            <span class="selo selo--neon">MC</span>
+            <h1 class="publico__titulo">${escaparHtml(mc.nome)}</h1>
+            ${(mc.apelidos ?? []).length
+              ? `<p class="publico__meta">Também conhecido como ${escaparHtml((mc.apelidos ?? []).join(', '))}</p>`
+              : ''}
+            <p class="publico__descricao">
+              ${escaparHtml(batalha.nome)} · ${escaparHtml(rotuloPeriodo)}
+            </p>
+          </div>
+        </header>
+
+        ${seletorPeriodo({
+          slug,
+          temporadas,
+          periodo,
+          temporadaSelecionada,
+          mcId: mc.id
+        })}
+
+        <div class="publico__numeros">
+          <div class="cartao publico__numero"><span>Pontos</span><strong>${totais.pontos}</strong></div>
+          <div class="cartao publico__numero"><span>Twolalas</span><strong>${totais.twolalas}</strong></div>
+          <div class="cartao publico__numero"><span>Títulos</span><strong>${totais.titulos}</strong></div>
+          <div class="cartao publico__numero"><span>Vices</span><strong>${totais.vices}</strong></div>
+          <div class="cartao publico__numero"><span>Participações</span><strong>${totais.participacoes}</strong></div>
+        </div>
+
+        ${totais.edicoes.length === 0
+          ? estadoVazio({
+            titulo: 'Sem campanha neste período',
+            texto: 'Este MC não tem edição publicada na temporada escolhida.'
+          })
+          : `
+            <section class="cartao publico__campanhas" aria-labelledby="titulo-campanhas">
+              <h2 class="publico__subtitulo" id="titulo-campanhas">De onde vieram os pontos</h2>
+              <div class="tabela-wrap">
+                <table class="tabela">
+                  <thead>
+                    <tr>
+                      <th scope="col">Edição</th>
+                      <th scope="col">Parou em</th>
+                      <th scope="col" class="num">Pts</th>
+                      <th scope="col" class="num">2x0</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${totais.edicoes.map((campanha) => `
+                      <tr>
+                        <td>
+                          <a href="${hrefBatalha(slug, `aba=edicoes&edicao=${encodeURIComponent(campanha.numero)}`)}">
+                            Edição ${escaparHtml(campanha.numero)}
+                          </a>
+                          <span class="publico__meta">${escaparHtml(formatarDataSimples(campanha.data))}</span>
+                        </td>
+                        <td>
+                          ${escaparHtml(rotuloFase(campanha.faseParou))}
+                          ${campanha.titulos ? '<span class="selo selo--verde">Título</span>' : ''}
+                          ${campanha.vices ? '<span class="selo selo--demo">Vice</span>' : ''}
+                          ${campanha.contaPontos ? '' : '<span class="selo selo--demo">Somente registro</span>'}
+                        </td>
+                        <td class="num destaque">${campanha.pontos}</td>
+                        <td class="num">${campanha.twolalas}</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          `}
+      </div>
+    </div>
+  `;
+}

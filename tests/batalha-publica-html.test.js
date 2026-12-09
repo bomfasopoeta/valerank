@@ -1,0 +1,339 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  calcularRankingPublico,
+  montarCampeoes,
+  montarTextoRanking,
+  ultimaDataDasEdicoes
+} from '../js/core/publico.js';
+import {
+  renderizarAvisoPublico,
+  renderizarBatalhaPublica,
+  renderizarBuscaPublica,
+  renderizarMcPublico
+} from '../js/telas/batalha-publica-html.js';
+
+const BATALHA = {
+  id: 'batalha-1',
+  slug: 'batalha-teste',
+  nome: 'Batalha Teste',
+  cidade: 'Jacareí',
+  dia_semana: 'quinta',
+  frequencia: 'semanal',
+  frequencia_detalhe: null,
+  descricao: 'Batalha de teste do ValeRANK.',
+  demo: false
+};
+
+const TEMPORADAS = [
+  { id: 'temp-1', nome: 'Temporada 1', encerrada_em: null, criado_em: '2026-01-01T00:00:00Z' }
+];
+
+const LADOS_8 = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'].map((id) => ({
+  id,
+  nome: `Lado ${id}`,
+  integrantes: [id]
+}));
+
+const MCS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'].map((id) => ({
+  id,
+  nome: `MC ${id}`,
+  apelidos: []
+}));
+
+const REGRAS_8 = {
+  pontosPorFase: { primeira: 1, semifinal: 2, vice: 3, campeao: 5 },
+  pontosTwolala: 1,
+  twolalaPreFase: false,
+  desempate: ['pontos', 'twolalas', 'titulos', 'vices', 'participacoes']
+};
+
+const CONFRONTOS_8 = [
+  { id: 'q1', fase: 'primeira', ordem: 1, lados: ['A', 'B'], vencedor: 'A', placar: { A: 2, B: 0 }, rounds: 3 },
+  { id: 'q2', fase: 'primeira', ordem: 2, lados: ['C', 'D'], vencedor: 'C', placar: { C: 2, D: 1 }, rounds: 3 },
+  { id: 'q3', fase: 'primeira', ordem: 3, lados: ['E', 'F'], vencedor: 'E', placar: { E: 2, F: 0 }, rounds: 3 },
+  { id: 'q4', fase: 'primeira', ordem: 4, lados: ['G', 'H'], vencedor: 'H', wo: true, ausente: 'G', rounds: 3 },
+  { id: 's1', fase: 'semifinal', ordem: 1, lados: ['A', 'C'], vencedor: 'A', placar: { A: 2, C: 1 }, rounds: 3 },
+  { id: 's2', fase: 'semifinal', ordem: 2, lados: ['E', 'H'], vencedor: 'E', placar: { E: 2, H: 0 }, rounds: 3 },
+  { id: 'f1', fase: 'final', ordem: 1, lados: ['A', 'E'], vencedor: 'A', placar: { A: 2, E: 0 }, rounds: 3 }
+];
+
+const EDICAO = {
+  id: 'edicao-1',
+  numero: 1,
+  data: '2026-12-08',
+  temporada_id: 'temp-1',
+  tamanho_chave: 8,
+  formato_chave: 'direta',
+  tamanho_lado: 1,
+  lados_por_confronto: 2,
+  rounds: 3,
+  conta_pontos: true,
+  especial: false,
+  especial_nome: null,
+  wo_ausente_pontua: false,
+  wo_como_twolala: false,
+  publicada_em: '2026-12-09T10:00:00Z',
+  regras_snapshot: REGRAS_8
+};
+
+const ITEM = { edicao: EDICAO, lados: LADOS_8, confrontos: CONFRONTOS_8 };
+const NOMES = new Map(MCS.map((mc) => [mc.id, mc.nome]));
+
+function rankingDaTemporada(itens = [ITEM]) {
+  const calculado = calcularRankingPublico(itens);
+  const linhas = calculado.linhas.map((linha) => ({
+    ...linha,
+    nome: NOMES.get(linha.mcId) ?? 'MC removido'
+  }));
+  const dataReferencia = ultimaDataDasEdicoes(itens);
+
+  return {
+    periodo: 'temporada',
+    rotuloPeriodo: 'Temporada 1',
+    linhas,
+    dataReferencia,
+    texto: montarTextoRanking({
+      batalha: BATALHA,
+      rotuloPeriodo: 'Temporada 1',
+      linhas,
+      dataReferencia
+    })
+  };
+}
+
+function base(extra = {}) {
+  return renderizarBatalhaPublica({
+    batalha: BATALHA,
+    slug: BATALHA.slug,
+    temporadas: TEMPORADAS,
+    aba: 'ranking',
+    periodo: 'temporada',
+    temporadaSelecionada: 'temp-1',
+    ranking: rankingDaTemporada(),
+    campeoes: null,
+    edicoes: [EDICAO],
+    porEdicao: new Map([[EDICAO.id, ITEM]]),
+    edicaoSelecionada: null,
+    mcs: MCS,
+    nomesPorId: NOMES,
+    periodoQuery: 'temporada=temp-1',
+    ...extra
+  });
+}
+
+test('página pública mostra cabeçalho, abas e ranking da temporada', () => {
+  const html = base();
+
+  assert.match(html, /Batalha Teste/);
+  assert.match(html, /Jacareí/);
+  assert.match(html, /publico__abas/);
+  assert.match(html, /aria-current="page"/);
+  assert.match(html, /Ranking/);
+  assert.match(html, /Edições/);
+  assert.match(html, /Campeões/);
+  assert.match(html, /Histórico anual/);
+  assert.match(html, /tabela--publica/);
+  assert.match(html, /1º/);
+  assert.match(html, /MC A/);
+  assert.match(html, /Copiar ranking/);
+  assert.match(html, /data-texto-ranking/);
+  assert.match(html, /RANKING — Batalha Teste — Temporada 1/);
+  assert.match(html, /#\/batalha\/batalha-teste\/mc\/A\?temporada=temp-1/);
+  assert.match(html, /Toque no nome do MC/);
+});
+
+test('ranking anual vazio mostra estado vazio e opção Anual', () => {
+  const html = base({
+    temporadas: [],
+    periodo: 'anual',
+    temporadaSelecionada: null,
+    periodoQuery: 'periodo=anual',
+    ranking: {
+      periodo: 'anual',
+      rotuloPeriodo: 'ANUAL',
+      linhas: [],
+      dataReferencia: null,
+      texto: ''
+    }
+  });
+
+  assert.match(html, /Nenhuma edição publicada ainda/);
+  assert.match(html, /O ranking anual aparece quando a primeira edição for publicada/);
+  assert.match(html, /Anual \(calculado\)/);
+  assert.doesNotMatch(html, /data-acao="copiar-ranking"/);
+});
+
+test('aba Edições lista as edições publicadas com campeão e link do chaveamento', () => {
+  const html = base({ aba: 'edicoes' });
+
+  assert.match(html, /Edição 1/);
+  assert.match(html, /08\/12\/2026/);
+  assert.match(html, /Campeão/);
+  assert.match(html, /MC A/);
+  assert.match(html, /aba=edicoes&amp;edicao=1/);
+  assert.doesNotMatch(html, /Copiar ranking/);
+});
+
+test('aba Edições sem edição publicada mostra estado vazio', () => {
+  const html = base({ aba: 'edicoes', edicoes: [], porEdicao: new Map() });
+
+  assert.match(html, /Nenhuma edição publicada/);
+});
+
+test('edição pedida que não existe mostra aviso honesto', () => {
+  const html = base({ aba: 'edicoes', edicaoPendente: true });
+
+  assert.match(html, /Edição não encontrada/);
+});
+
+test('detalhe da edição mostra a chave somente leitura', () => {
+  const html = base({ aba: 'edicoes', edicaoSelecionada: EDICAO });
+
+  assert.match(html, /publico__edicao-detalhe/);
+  assert.match(html, /Voltar às edições/);
+  assert.match(html, /chave/);
+  assert.match(html, /MC A/);
+  assert.match(html, /Final/);
+  assert.doesNotMatch(html, /data-mc-slot/);
+  assert.doesNotMatch(html, /data-ausente/);
+});
+
+test('detalhe da edição tem acordeão por fase para o celular', () => {
+  const html = base({ aba: 'edicoes', edicaoSelecionada: EDICAO });
+  const mobile = html.slice(html.indexOf('publico__chave-mobile'));
+
+  assert.match(html, /publico__chave-desktop/);
+  assert.match(mobile, /<details class="publico__fase" open>/);
+  assert.match(mobile, /Confronto 1/);
+  assert.match(mobile, /Venceu/);
+  assert.match(mobile, /W\.O\./);
+  assert.match(mobile, /MC A/);
+
+  const posicao = (texto) => mobile.indexOf(`>${texto}</span>`);
+  assert.ok(posicao('Primeira fase') < posicao('Semifinal'));
+  assert.ok(posicao('Semifinal') < posicao('Final'));
+});
+
+test('aba Campeões mostra anos, títulos por MC e o aviso do histórico', () => {
+  const html = base({
+    aba: 'campeoes',
+    campeoes: montarCampeoes([ITEM], NOMES)
+  });
+
+  assert.match(html, /2026/);
+  assert.match(html, /Edição 1/);
+  assert.match(html, /MC A/);
+  assert.match(html, /Títulos por MC/);
+  assert.match(html, /O histórico importado do WhatsApp/);
+  assert.doesNotMatch(html, /Copiar ranking/);
+});
+
+test('aba Campeões sem edições mostra estado vazio', () => {
+  const html = base({
+    aba: 'campeoes',
+    campeoes: { anos: [], totais: [] }
+  });
+
+  assert.match(html, /Nenhum campeão registrado/);
+});
+
+test('aba Histórico anual explica que a importação vem na etapa 8', () => {
+  const html = base({ aba: 'historico' });
+
+  assert.match(html, /Histórico anual/);
+  assert.match(html, /etapa 8/);
+});
+
+test('página pública escapa o conteúdo digitado', () => {
+  const html = base({
+    batalha: { ...BATALHA, nome: '<script>alert(1)</script>' }
+  });
+
+  assert.doesNotMatch(html, /<script>alert\(1\)<\/script>/);
+  assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
+});
+
+test('busca pública lista batalhas e esconde demonstração', () => {
+  const html = renderizarBuscaPublica({
+    termo: 'jacarei',
+    batalhas: [
+      { id: '1', slug: 'batalha-teste', nome: 'Batalha Teste', cidade: 'Jacareí', descricao: null, demo: false },
+      { id: '2', slug: 'demo', nome: 'Batalha Demonstração', cidade: 'Jacareí', descricao: null, demo: true }
+    ]
+  });
+
+  assert.match(html, /1 batalha encontrada/);
+  assert.match(html, /Batalha Teste/);
+  assert.match(html, /#\/batalha\/batalha-teste/);
+  assert.doesNotMatch(html, /Batalha Demonstração/);
+  assert.match(html, /data-form="busca-publica"/);
+});
+
+test('busca pública sem resultado mostra estado vazio', () => {
+  const html = renderizarBuscaPublica({ termo: 'inexistente', batalhas: [] });
+
+  assert.match(html, /Nenhuma batalha encontrada/);
+  assert.match(html, /Tente outro nome ou cidade/);
+});
+
+test('busca pública vazia sem batalhas explica o estado inicial', () => {
+  const html = renderizarBuscaPublica({ termo: '', batalhas: [] });
+
+  assert.match(html, /Nenhuma batalha ativa ainda/);
+});
+
+test('aviso público mostra título, texto e link de busca', () => {
+  const html = renderizarAvisoPublico({
+    titulo: 'Batalha não encontrada',
+    texto: 'Confira o endereço.'
+  });
+
+  assert.match(html, /Batalha não encontrada/);
+  assert.match(html, /Confira o endereço/);
+  assert.match(html, /#\/buscar/);
+});
+
+test('detalhe do MC mostra números, seletor e campanhas', () => {
+  const ranking = rankingDaTemporada();
+  const linha = ranking.linhas.find((item) => item.mcId === 'A');
+  const html = renderizarMcPublico({
+    batalha: BATALHA,
+    slug: BATALHA.slug,
+    mc: MCS[0],
+    linha,
+    rotuloPeriodo: 'Temporada 1',
+    periodoQuery: 'temporada=temp-1',
+    temporadas: TEMPORADAS,
+    periodo: 'temporada',
+    temporadaSelecionada: 'temp-1'
+  });
+
+  assert.match(html, /MC A/);
+  assert.match(html, /Pontos/);
+  assert.match(html, /Twolalas/);
+  assert.match(html, /Títulos/);
+  assert.match(html, /Vices/);
+  assert.match(html, /Participações/);
+  assert.match(html, /De onde vieram os pontos/);
+  assert.match(html, /Edição 1/);
+  assert.match(html, /Campeão/);
+  assert.match(html, /data-seletor-temporada/);
+  assert.match(html, /\/batalha\/batalha-teste\/mc\/A\?temporada=temp-1/);
+});
+
+test('detalhe do MC sem campanha mostra estado vazio', () => {
+  const html = renderizarMcPublico({
+    batalha: BATALHA,
+    slug: BATALHA.slug,
+    mc: MCS[0],
+    linha: null,
+    rotuloPeriodo: 'Temporada 1',
+    periodoQuery: 'temporada=temp-1',
+    temporadas: TEMPORADAS,
+    periodo: 'temporada',
+    temporadaSelecionada: 'temp-1'
+  });
+
+  assert.match(html, /Sem campanha neste período/);
+});

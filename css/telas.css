@@ -2627,3 +2627,474 @@
     display: none;
   }
 }
+
+/* ---------------------------------------------------------------
+   P�ginas p�blicas: busca, batalha, edi��es, campe�es e MC
+   --------------------------------------------------------------- */
+
+.publico__topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--esp-4);
+  margin-bottom: var(--esp-5);
+}
+
+.publico__topo--mc {
+  align-items: flex-start;
+  margin-bottom: var(--esp-3);
+}
+
+.publico__topo-texto {
+  max-width: 46rem;
+}
+
+.publico__topo-texto .selo {
+  margin-right: 0.35rem;
+  margin-bottom: 0.9rem;
+}
+
+.publico__titulo {
+  font-size: clamp(1.8rem, 4.5vw, 2.8rem);
+  font-weight: 950;
+  letter-spacing: -0.05em;
+  line-height: 1.06;
+  overflow-wrap: anywhere;
+}
+
+.publico__meta {
+  margin-top: 0.45rem;
+  color: var(--texto-fraco);
+  font-size: 0.88rem;
+}
+
+.publico__descricao {
+  max-width: 62ch;
+  margin-top: 0.6rem;
+  color: var(--texto-suave);
+  font-size: 0.95rem;
+}
+
+.publico__topo-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.publico__abas {
+  margin-bottom: var(--esp-5);
+}
+
+.publico__seletor {
+  width: min(100%, 22rem);
+  margin-bottom: var(--esp-5);
+}
+
+.publico__ranking-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--esp-3);
+  margin-bottom: var(--esp-4);
+}
+
+.publico__subtitulo {
+  font-size: clamp(1.15rem, 2.6vw, 1.5rem);
+  font-weight: 850;
+  letter-spacing: -0.03em;
+}
+
+.publico__nota {
+  max-width: 64ch;
+  margin-top: 0.35rem;
+  color: var(--texto-fraco);
+  font-size: 0.82rem;
+}
+
+.publico__dica {
+  margin-top: 0.8rem;
+  color: var(--texto-fraco);
+  font-size: 0.8rem;
+}
+
+.tabela-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.tabela--publica {
+  min-width: 26rem;
+}
+
+.tabela--publica th,
+.tabela--publica td {
+  padding-block: 0.6rem;
+}
+
+.tabela--publica .mc {
+  max-width: none;
+  white-space: normal;
+}
+
+.publico__mc-link {
+  font-weight: 750;
+}
+
+.publico__mc-link:hover {
+  color: var(--amarelo);
+}
+
+.publico__chave-mobile {
+  display: none;
+}
+
+.publico__fase {
+  border: 1px solid var(--borda);
+  border-radius: 14px;
+  background: var(--superficie-2);
+}
+
+.publico__fase-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.8rem 1rem;
+  color: var(--texto);
+  font-size: 0.92rem;
+  font-weight: 850;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+}
+
+.publico__fase-topo::marker {
+  color: var(--amarelo);
+}
+
+.publico__fase-contagem {
+  display: inline-flex;
+  min-width: 1.5rem;
+  min-height: 1.5rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--borda);
+  border-radius: 999px;
+  color: var(--texto-fraco);
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.publico__fase-jogos {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0 0.7rem 0.7rem;
+}
+
+.publico__duelo {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.7rem;
+  border: 1px solid var(--borda);
+  border-radius: 11px;
+  background: var(--superficie);
+}
+
+.publico__duelo-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--texto-fraco);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.publico__duelo-linha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.25rem 0.35rem;
+  border-radius: 8px;
+}
+
+.publico__duelo-linha--vencedor {
+  background: rgba(245, 255, 0, 0.06);
+  color: var(--amarelo);
+  font-weight: 800;
+}
+
+.publico__duelo-nome {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  overflow-wrap: anywhere;
+}
+
+.publico__duelo-placar {
+  font-family: var(--fonte-num);
+  font-size: 0.95rem;
+  font-weight: 900;
+}
+
+.publico__duelo-nota {
+  color: var(--texto-fraco);
+  font-size: 0.76rem;
+}
+
+.publico__edicoes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--esp-4);
+}
+
+.publico__edicao {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.8rem;
+  padding: clamp(1rem, 3vw, 1.4rem);
+}
+
+.publico__edicao-topo {
+  display: flex;
+  width: 100%;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.8rem;
+}
+
+.publico__edicao-titulo {
+  font-size: 1.15rem;
+  font-weight: 850;
+  letter-spacing: -0.03em;
+}
+
+.publico__campeao-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.publico__campeao-rotulo {
+  color: var(--texto-fraco);
+  font-size: 0.72rem;
+  font-weight: 850;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.publico__edicao-detalhe {
+  display: grid;
+  gap: var(--esp-4);
+}
+
+.publico__detalhe-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--esp-3);
+  margin-bottom: var(--esp-3);
+}
+
+.publico__anos {
+  display: grid;
+  gap: var(--esp-4);
+  margin-top: var(--esp-4);
+}
+
+.publico__ano {
+  padding: clamp(1rem, 3vw, 1.4rem);
+}
+
+.publico__ano-titulo {
+  color: var(--amarelo);
+  font-size: 1.2rem;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+}
+
+.publico__ano-lista {
+  display: grid;
+  gap: 0.7rem;
+  margin-top: 0.8rem;
+}
+
+.publico__ano-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.7rem;
+  padding-top: 0.7rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.publico__ano-item:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.publico__ano-item a {
+  font-weight: 750;
+}
+
+.publico__ano-item a:hover {
+  color: var(--amarelo);
+}
+
+.publico__ano-item strong {
+  font-weight: 800;
+}
+
+.publico__totais {
+  margin-top: var(--esp-5);
+  padding: clamp(1rem, 3vw, 1.4rem);
+}
+
+.publico__totais .tabela-wrap {
+  margin-top: 0.8rem;
+}
+
+.publico__numeros {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin-block: var(--esp-4) var(--esp-5);
+}
+
+.publico__numero {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.8rem 0.9rem;
+}
+
+.publico__numero span {
+  color: var(--texto-fraco);
+  font-size: 0.68rem;
+  font-weight: 850;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.publico__numero strong {
+  color: var(--amarelo);
+  font-family: var(--fonte-num);
+  font-size: 1.35rem;
+}
+
+.publico__campanhas {
+  padding: clamp(1rem, 3vw, 1.4rem);
+}
+
+.publico__campanhas .tabela-wrap {
+  margin-top: 0.8rem;
+}
+
+.publico__busca {
+  width: min(100%, 42rem);
+  margin-block: var(--esp-4) var(--esp-5);
+}
+
+.publico__resultado-titulo {
+  margin-bottom: var(--esp-3);
+}
+
+.publico__lista {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--esp-3);
+}
+
+.publico__batalha {
+  display: grid;
+  gap: 0.35rem;
+  padding: clamp(1rem, 3vw, 1.4rem);
+  transition: border-color var(--transicao), transform var(--transicao);
+}
+
+.publico__batalha:hover {
+  border-color: rgba(245, 255, 0, 0.45);
+  transform: translateY(-2px);
+}
+
+.publico__batalha-titulo {
+  font-size: 1.1rem;
+  font-weight: 850;
+  letter-spacing: -0.02em;
+}
+
+.publico__batalha-texto {
+  color: var(--texto-suave);
+  font-size: 0.88rem;
+}
+
+.publico__batalha-seta {
+  margin-top: 0.4rem;
+  color: var(--amarelo);
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.publico__aviso {
+  display: grid;
+  width: min(100%, 38rem);
+  justify-items: start;
+  gap: 0.9rem;
+  padding: clamp(1.2rem, 4vw, 2rem);
+}
+
+@media (max-width: 900px) {
+  .publico__numeros {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .publico__edicoes,
+  .publico__lista {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .publico__chave-desktop {
+    display: none;
+  }
+
+  .publico__chave-mobile {
+    display: grid;
+    gap: 0.7rem;
+  }
+}
+
+@media (max-width: 560px) {
+  .publico__topo {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .publico__topo-acoes {
+    width: 100%;
+  }
+
+  .publico__topo-acoes .botao {
+    flex: 1 1 auto;
+  }
+
+  .publico__ranking-topo .botao {
+    width: 100%;
+  }
+
+  .publico__numeros {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .tabela--publica {
+    min-width: 22rem;
+  }
+}

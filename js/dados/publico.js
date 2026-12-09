@@ -1,0 +1,139 @@
+import { supabase } from '../supabase.js';
+
+const CAMPOS_EDICAO = [
+  'id', 'numero', 'data', 'temporada_id', 'tamanho_chave', 'formato_chave',
+  'tamanho_lado', 'lados_por_confronto', 'rounds', 'conta_pontos',
+  'especial', 'especial_nome', 'especial_efeito', 'especial_multiplicador',
+  'especial_bonus', 'especial_afeta_twolala', 'wo_ausente_pontua',
+  'wo_como_twolala', 'regras_snapshot', 'publicada_em', 'mvp_mc_id'
+].join(', ');
+
+/**
+ * Batalhas ativas para a busca pública. A RLS já esconde as desativadas e
+ * excluídas; o filtro de demonstração é feito no núcleo.
+ */
+export async function buscarBatalhasPublicas() {
+  const { data, error } = await supabase
+    .from('batalhas')
+    .select('id, slug, nome, cidade, descricao, demo')
+    .eq('ativa', true)
+    .is('excluida_em', null)
+    .order('nome');
+
+  if (error) return { erro: error };
+  return { batalhas: data ?? [] };
+}
+
+export async function carregarBatalhaPublica(slug) {
+  const { data, error } = await supabase
+    .from('batalhas')
+    .select([
+      'id', 'slug', 'nome', 'cidade', 'endereco', 'dia_semana',
+      'frequencia', 'frequencia_detalhe', 'descricao', 'foto_path',
+      'ativa', 'excluida_em', 'demo'
+    ].join(', '))
+    .eq('slug', slug)
+    .maybeSingle();
+
+  if (error) return { erro: error };
+  if (!data) {
+    return { erro: { message: 'Batalha não encontrada.', status: 404 } };
+  }
+  return { batalha: data };
+}
+
+/**
+ * Carrega tudo o que a página pública precisa de uma vez: temporadas,
+ * edições publicadas, MCs e, para cada edição, lados e confrontos completos.
+ */
+export async function carregarDadosPublicos(batalhaId) {
+  const [temporadasResp, edicoesResp, mcsResp] = await Promise.all([
+    supabase
+      .from('temporadas')
+      .select('id, nome, encerrada_em, criado_em')
+      .eq('batalha_id', batalhaId)
+      .order('criado_em'),
+    supabase
+      .from('edicoes')
+      .select(CAMPOS_EDICAO)
+      .eq('batalha_id', batalhaId)
+      .eq('status', 'publicada')
+      .order('numero'),
+    supabase
+      .from('mcs')
+      .select('id, nome, apelidos')
+      .eq('batalha_id', batalhaId)
+      .order('nome')
+  ]);
+
+  const erro = temporadasResp.error || edicoesResp.error || mcsResp.error;
+  if (erro) return { erro };
+
+  const edicoes = edicoesResp.data ?? [];
+  const mcs = mcsResp.data ?? [];
+  const temporadas = temporadasResp.data ?? [];
+
+  if (edicoes.length === 0) {
+    return { temporadas, edicoes, mcs, porEdicao: new Map() };
+  }
+
+  const ids = edicoes.map((edicao) => edicao.id);
+  const [ladosResp, vinculosResp, confrontosResp] = await Promise.all([
+    supabase
+      .from('edicao_lados')
+      .select('id, edicao_id, nome, ordem')
+      .in('edicao_id', ids),
+    supabase
+      .from('edicao_lado_mcs')
+      .select('edicao_id, lado_id, mc_id')
+      .in('edicao_id', ids),
+    supabase
+      .from('confrontos')
+      .select('*')
+      .in('edicao_id', ids)
+  ]);
+
+  const erroDados = ladosResp.error || vinculosResp.error || confrontosResp.error;
+  if (erroDados) return { erro: erroDados };
+
+  const integrantesPorLado = new Map();
+  for (const vinculo of vinculosResp.data ?? []) {
+    if (!integrantesPorLado.has(vinculo.lado_id)) integrantesPorLado.set(vinculo.lado_id, []);
+    integrantesPorLado.get(vinculo.lado_id).push(vinculo.mc_id);
+  }
+
+  const ladosPorEdicao = new Map();
+  for (const lado of ladosResp.data ?? []) {
+    if (!ladosPorEdicao.has(lado.edicao_id)) ladosPorEdicao.set(lado.edicao_id, []);
+    ladosPorEdicao.get(lado.edicao_id).push({
+      ...lado,
+      integrantes: integrantesPorLado.get(lado.id) ?? []
+    });
+  }
+
+  const confrontosPorEdicao = new Map();
+  for (const confronto of confrontosResp.data ?? []) {
+    if (!confrontosPorEdicao.has(confronto.edicao_id)) {
+      confrontosPorEdicao.set(confronto.edicao_id, []);
+    }
+    confrontosPorEdicao.get(confronto.edicao_id).push({
+      ...confronto,
+      // O banco aceita até três lados; os nulos ficam de fora.
+      lados: [confronto.lado_1_id, confronto.lado_2_id, confronto.lado_3_id]
+        .filter(Boolean),
+      vencedor: confronto.vencedor_id ?? null,
+      ausente: confronto.ausente_id ?? null
+    });
+  }
+
+  const porEdicao = new Map();
+  for (const edicao of edicoes) {
+    porEdicao.set(edicao.id, {
+      edicao,
+      lados: ladosPorEdicao.get(edicao.id) ?? [],
+      confrontos: confrontosPorEdicao.get(edicao.id) ?? []
+    });
+  }
+
+  return { temporadas, edicoes, mcs, porEdicao };
+}

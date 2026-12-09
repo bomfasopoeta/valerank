@@ -1,0 +1,204 @@
+// Funções puras das páginas públicas: busca, ranking agregado, campeões e
+// o texto do "Copiar ranking". Sem DOM e sem rede, para testar no Node.
+import { montarEntradaPontuacao } from './edicao.js';
+import { formatarDataSimples, normalizarBusca } from './formato.js';
+import { CRITERIOS_RANKING, ordenarRanking } from './ranking.js';
+
+/**
+ * Filtra as batalhas que podem aparecer na busca pública.
+ * A busca olha só nome e cidade (decisão 15) e ignora acentos e caixa.
+ * Batalhas de demonstração não aparecem na busca (decisão 19).
+ */
+export function filtrarBatalhasPublicas(batalhas = [], termo = '') {
+  const lista = (Array.isArray(batalhas) ? batalhas : []).filter((batalha) => (
+    batalha && !batalha.demo
+  ));
+  const busca = normalizarBusca(termo);
+  if (!busca) return lista;
+
+  return lista.filter((batalha) => (
+    normalizarBusca(`${batalha.nome ?? ''} ${batalha.cidade ?? ''}`).includes(busca)
+  ));
+}
+
+export function anoDaEdicao(edicao = {}) {
+  const ano = String(edicao?.data ?? '').slice(0, 4);
+  return /^\d{4}$/.test(ano) ? ano : 'Sem ano';
+}
+
+/**
+ * Agrega o ranking de uma temporada ou do anual a partir das edições
+ * publicadas. Cada item é `{ edicao, lados, confrontos }`.
+ *
+ * O anual soma todas as edições do sistema; o histórico importado não entra
+ * (decisão 21). Edição "somente registro" não soma pontos, mas mantém
+ * twolalas, títulos, vices e participações (decisão 22).
+ */
+export function calcularRankingPublico(itens = []) {
+  const lista = (Array.isArray(itens) ? itens : [])
+    .filter((item) => item?.edicao)
+    .sort((a, b) => Number(a.edicao.numero) - Number(b.edicao.numero));
+
+  const porMc = new Map();
+  let criterios = null;
+
+  for (const item of lista) {
+    const resultado = montarEntradaPontuacao({
+      edicao: item.edicao,
+      lados: item.lados,
+      confrontos: item.confrontos
+    });
+
+    for (const campanha of resultado.mcs) {
+      let atual = porMc.get(campanha.mcId);
+      if (!atual) {
+        atual = {
+          mcId: campanha.mcId,
+          pontos: 0,
+          twolalas: 0,
+          titulos: 0,
+          vices: 0,
+          participacoes: 0,
+          edicoes: []
+        };
+        porMc.set(campanha.mcId, atual);
+      }
+
+      atual.pontos += campanha.pontos;
+      atual.twolalas += campanha.twolalas;
+      atual.titulos += campanha.titulos;
+      atual.vices += campanha.vices;
+      atual.participacoes += campanha.participacoes;
+      atual.edicoes.push({
+        edicaoId: item.edicao.id,
+        numero: item.edicao.numero,
+        data: item.edicao.data,
+        contaPontos: item.edicao.conta_pontos !== false,
+        pontos: campanha.pontos,
+        pontosFase: campanha.pontosFase,
+        pontosTwolala: campanha.pontosTwolala,
+        bonus: campanha.bonus,
+        twolalas: campanha.twolalas,
+        titulos: campanha.titulos,
+        vices: campanha.vices,
+        faseParou: campanha.faseParou
+      });
+    }
+
+    const desempate = item.edicao?.regras_snapshot?.desempate;
+    if (Array.isArray(desempate) && desempate.length > 0) {
+      criterios = desempate;
+    }
+  }
+
+  return {
+    criterios: criterios ?? CRITERIOS_RANKING,
+    linhas: ordenarRanking([...porMc.values()], criterios ?? CRITERIOS_RANKING)
+  };
+}
+
+/**
+ * Nome do MC pelo mapa de ids. Aceita Map ou objeto simples.
+ */
+export function nomeDoMc(nomesPorId, mcId) {
+  if (nomesPorId instanceof Map) return nomesPorId.get(mcId) ?? null;
+  return nomesPorId?.[mcId] ?? null;
+}
+
+/**
+ * MCs do lado vencedor da final, com ids e nomes.
+ */
+export function vencedoresDaEdicao({ confrontos = [], lados = [] } = {}) {
+  const final = (Array.isArray(confrontos) ? confrontos : [])
+    .find((confronto) => confronto?.fase === 'final');
+  const lado = (Array.isArray(lados) ? lados : [])
+    .find((item) => item?.id === final?.vencedor) ?? null;
+
+  return {
+    ladoId: lado?.id ?? null,
+    mcIds: [...(lado?.integrantes ?? [])]
+  };
+}
+
+/**
+ * Agrupa os campeões das edições do sistema por ano e conta os títulos.
+ * O histórico importado entra na etapa 8 e não é considerado aqui.
+ */
+export function montarCampeoes(itens = [], nomesPorId = new Map()) {
+  const anos = new Map();
+  const totais = new Map();
+
+  for (const item of Array.isArray(itens) ? itens : []) {
+    if (!item?.edicao) continue;
+    const { mcIds } = vencedoresDaEdicao(item);
+    if (mcIds.length === 0) continue;
+
+    const ano = anoDaEdicao(item.edicao);
+    if (!anos.has(ano)) anos.set(ano, []);
+    anos.get(ano).push({
+      ...item.edicao,
+      campeoes: mcIds.map((mcId) => nomeDoMc(nomesPorId, mcId) ?? 'MC removido')
+    });
+
+    for (const mcId of mcIds) {
+      const atual = totais.get(mcId) ?? {
+        mcId,
+        nome: nomeDoMc(nomesPorId, mcId) ?? 'MC removido',
+        titulos: 0
+      };
+      atual.titulos += 1;
+      totais.set(mcId, atual);
+    }
+  }
+
+  return {
+    anos: [...anos.entries()]
+      .map(([ano, edicoes]) => ({
+        ano,
+        edicoes: edicoes.sort((a, b) => Number(b.numero) - Number(a.numero))
+      }))
+      .sort((a, b) => String(b.ano).localeCompare(String(a.ano), 'pt-BR')),
+    totais: [...totais.values()].sort((a, b) => (
+      b.titulos - a.titulos || a.nome.localeCompare(b.nome, 'pt-BR')
+    ))
+  };
+}
+
+/**
+ * Última data (AAAA-MM-DD) entre as edições, para o cabeçalho do ranking.
+ */
+export function ultimaDataDasEdicoes(itens = []) {
+  let maior = null;
+  for (const item of Array.isArray(itens) ? itens : []) {
+    const data = item?.edicao?.data;
+    if (data && (!maior || String(data) > String(maior))) maior = data;
+  }
+  return maior;
+}
+
+function pluralTwolala(quantidade) {
+  return `${quantidade} twolala${quantidade === 1 ? '' : 's'}`;
+}
+
+/**
+ * Texto do botão "Copiar ranking", no formato aprovado na dúvida 14:
+ * cabeçalho, data e uma linha por MC (posição, nome, pontos e twolalas).
+ */
+export function montarTextoRanking({
+  batalha = {},
+  rotuloPeriodo = 'ANUAL',
+  linhas = [],
+  dataReferencia = null
+} = {}) {
+  const nomeBatalha = String(batalha?.nome ?? 'Batalha').trim() || 'Batalha';
+  const linhasTexto = (Array.isArray(linhas) ? linhas : []).map((linha) => (
+    `${Number(linha.posicao) || 0}º ${linha.nome ?? 'MC'} — `
+    + `${Number(linha.pontos) || 0} pts — ${pluralTwolala(Number(linha.twolalas) || 0)}`
+  ));
+
+  return [
+    `🏆 RANKING — ${nomeBatalha} — ${rotuloPeriodo}`,
+    dataReferencia ? `📅 ${formatarDataSimples(dataReferencia)}` : null,
+    ...linhasTexto
+  ].filter(Boolean).join('\n');
+}

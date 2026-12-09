@@ -7,7 +7,7 @@
 - **Etapa 4 — Batalhas, foto, regras, temporadas e equipe:** concluída, testada no banco real e publicada em 08/12/2026 na mesma URL. Os scripts `sql/05_batalhas_equipe.sql` e `sql/06_regras_temporadas.sql` foram executados e conferidos no Supabase. Todas as telas e fluxos foram testados por Arthur, incluindo excluir e restaurar. Modo de pontuação: **somente colocação final**.
 - **Etapa 5 — Motor de pontuação e chaveamento:** concluída, testada e publicada em 08/12/2026 na mesma URL. O motor é puro, sem tela, usa chave explícita de 8 ou 16 com direta/pré-fase/repescagem, cobre de 6 a 26 lados e o caso da seção 7.3.
 - **Etapa 6 — Registro de edição:** em andamento em 08/12/2026; núcleo, banco e telas prontos. O passo 4 virou uma chave visual editável com pré-fase, repescagem e bracket 1-2 à esquerda / 3-4 à direita (1-4 / 5-8 na chave de 16); a primeira fase não tem vaga reservada (quem vence a pré-fase entra na lista de nomes e o organizador coloca no confronto que quiser), cada MC só pode ocupar um lado da edição e a conta fecha com o total de MCs distintos (chave + confrontos de pré-fase). O passo 5 mostra o pódio e a lista de resultados por fase, sem repetir o bracket. O teste real logado no navegador salvou a chave com 9 MCs distintos e conferiu o ranking em 08/12/2026. Publicada no GitHub Pages em 08/12/2026 depois do “ok” de Arthur.
-- Etapas 7 a 9: não iniciadas.
+- **Etapa 7 — Páginas públicas, busca e “Copiar ranking”:** implementada localmente em 09/12/2026; falta o teste de Arthur e a publicação. O ranking é calculado no navegador a partir das edições publicadas. Como o banco ainda não tem edição publicada, o estado vazio foi testado na batalha real e o ranking preenchido foi conferido com dados fictícios fora do Git.
 
 ## Feito
 
@@ -327,6 +327,21 @@ Correções aplicadas depois do teste real:
 - Testes: **167 passando** (o teste da chave agora garante que “Lado 1/2” não aparece em nenhum lugar do HTML). `index.html` em `?v=20261208z`.
 - Arthur autorizou publicar direto em 09/12/2026: push de `fab3c83` para `9a9d9e6` na `main`; a execução “pages build and deployment” disparada pelo push terminou com sucesso e o site passou a servir `?v=20261208z`. Conferido por HTTP: o CSS não tem mais `.edicao-lado__titulo`, o JS não tem mais “Lado ${indice + 1}” nem “Subir o lado”/“Descer o lado”, e o seletor de W.O. usa “Espaço 1/2”.
 
+### Etapa 7 — Páginas públicas, busca e “Copiar ranking” (09/12/2026)
+
+- [x] Núcleo puro `js/core/publico.js`: busca sem acentos por nome/cidade, filtro que esconde batalha `demo`, ranking agregado por MC, campeões por ano, totais de títulos e texto do “Copiar ranking” no formato `🏆 RANKING — Batalha — TEMPORADA` / `📅 DD/MM/AAAA` / `1º MC — 46 pts — 3 twolalas`.
+- [x] Leitura pública `js/dados/publico.js`: batalha pelo slug, temporadas, edições publicadas, MCs, lados, vínculos e confrontos; consulta em bloco e sem SQL novo (as políticas de RLS já liberavam os dados públicos).
+- [x] Renderer `js/telas/batalha-publica-html.js`: cabeçalho, abas Ranking/Edições/Campeões/Histórico anual, seletor de temporada + “Anual (calculado)”, tabela posição/MC/pontos/twolalas, cartões de edição, chaveamento somente leitura, campeões por ano, totais de títulos, detalhe do MC e estados vazios/“não encontrada”.
+- [x] No celular, o chaveamento público usa fases empilhadas em acordeão (`<details>`), sem rolagem horizontal; no desktop continua em colunas.
+- [x] Controlador `js/telas/batalha-publica.js`, rotas `/batalha/:slug` e `/batalha/:slug/mc/:mcId` e busca real em `js/telas/busca.js`.
+- [x] CSS das classes `.publico__*`, `.tabela--publica`, acordeão e estados no `css/telas.css`; assets em `?v=20261209a`.
+- [x] Estados testados no navegador: batalha real sem edição publicada, abas Edições e Campeões vazias, link de batalha inexistente e busca com “jacarei” (sem acento).
+- [x] Ranking, chaveamento, campeões e detalhe do MC conferidos com dois itens fictícios em `tmp/publico-fixture.html` (fora do Git), no desktop e em 390px/360px.
+- [x] Testes: **199 passando** (32 novos em `tests/publico.test.js` e `tests/batalha-publica-html.test.js`), `node --check` limpo e `git diff --check` limpo.
+- [ ] Arthur testar no navegador/celular e dar o “ok” antes do push.
+- [ ] Publicar no GitHub Pages depois do “ok” e conferir por HTTP.
+- Pendência registrada (não bloqueia a etapa 7): a tabela `ajustes` e a tela de ajustes ainda não existem no banco nem no painel; o ranking público soma só edições publicadas. Quando os ajustes forem criados, eles precisam entrar no ranking e no detalhe do MC. Perguntar a Arthur se quer isso já na próxima etapa ou junto com a futura aba de MCs.
+
 ## Pendente
 
 - [x] Arthur testar **Revogar** e **Liberar** na conta “Teste Diagnostico”.
@@ -347,6 +362,7 @@ Correções aplicadas depois do teste real:
 - [x] Etapa 6: manter a chave de 16 dentro do cartão, compactar as colunas e publicar a correção no GitHub Pages em 08/12/2026.
 - [x] Etapa 6: publicar a correção do placar dentro do card e dos nomes das fases acima das colunas em 08/12/2026.
 - [x] Etapa 6: publicar a remoção dos rótulos “Lado 1/2” da chave e dos demais textos da interface em 09/12/2026.
+- [ ] Etapa 7: Arthur testar busca, abas, estados vazios e o layout no celular; dar o “ok” para publicar.
 
 ## Decisões já tomadas (não perguntar de novo)
 
@@ -395,9 +411,15 @@ Correções aplicadas depois do teste real:
 - Motor da etapa 5: usa ids de lados e ids/nomes de integrantes; não cria entidade MC.
 - Motor da etapa 5: a chave é explícita (8/16) e o formato é escolhido pelo organizador; o motor não calcula mais a chave pela quantidade de lados.
 - Motor da etapa 5: na repescagem, o confronto marcado como `repescagem` pode ter um lado que já perdeu; o vencedor volta para a chave e o perdedor para naquela fase.
+- Etapa 7: ranking calculado no navegador a partir das edições publicadas; sem SQL novo e sem total editável.
+- Etapa 7: temporada padrão é a aberta; se não houver, a da edição mais recente; senão “Anual”.
+- Etapa 7: aba Campeões mostra só campeões das edições do sistema; o histórico importado fica para a etapa 8, com aviso na tela.
+- Etapa 7: busca olha só nome e cidade, sem acentos e caixa; batalha `demo` não aparece na busca.
+- Ajustes manuais: ainda não existem no banco nem no painel; quando forem criados, entram no ranking e no detalhe do MC, sem mostrar o motivo ao público.
 
 ## Próximo passo
 
-1. Arthur rodar de novo `sql/07_edicoes_confrontos.sql` no SQL Editor do Supabase (é seguro repetir).
-2. Testar no navegador: criar rascunho, cadastrar MCs, montar lados, gerar chave (direta/pré-fase/repescagem), lançar resultados, preencher repescagem e publicar.
-3. Publicar no GitHub Pages somente depois do “ok” de Arthur.
+1. Arthur abrir `http://localhost:8080/index.html#/buscar` (rodando `node dev-server.js`) e conferir a busca e as abas da batalha “Batalha Teste Etapa 4”.
+2. Publicar uma edição de teste para ver o ranking preenchido; hoje o banco não tem edição publicada.
+3. Dar o “ok” para publicar no GitHub Pages; depois conferir o site por HTTP.
+4. Decidir se os ajustes manuais entram na próxima etapa ou junto com a futura aba de MCs.
