@@ -26,27 +26,41 @@ function publicar() {
 }
 
 async function buscarPerfil(id) {
+  const base = 'id, nome, email, batalha_pretendida, papel, criado_em';
+  const colunaAusente = (erro) => (
+    erro?.code === '42703'
+    || /(tipo_conta|cidade)/.test(erro?.message ?? '')
+  );
+
   let resposta = await supabase
     .from('perfis')
-    .select('id, nome, email, batalha_pretendida, papel, tipo_conta, criado_em')
+    .select(`${base}, tipo_conta, cidade`)
     .eq('id', id)
     .maybeSingle();
 
-  // Compatibilidade durante a atualização: o site novo pode abrir antes de o
-  // SQL 09 ser rodado, quando a coluna tipo_conta ainda não existe. Nesse
-  // caso, a conta antiga é tratada como organizadora.
-  if (
-    resposta.error?.code === '42703'
-    || /tipo_conta/.test(resposta.error?.message ?? '')
-  ) {
+  // Compatibilidade durante a atualização: o site novo pode abrir antes de os
+  // SQL 09 e 11 serem rodados, quando as colunas ainda não existem.
+  if (colunaAusente(resposta.error)) {
     resposta = await supabase
       .from('perfis')
-      .select('id, nome, email, batalha_pretendida, papel, criado_em')
+      .select(`${base}, tipo_conta`)
       .eq('id', id)
       .maybeSingle();
 
     if (!resposta.error && resposta.data) {
-      return { ...resposta.data, tipo_conta: 'organizador' };
+      return { ...resposta.data, cidade: null };
+    }
+  }
+
+  if (colunaAusente(resposta.error)) {
+    resposta = await supabase
+      .from('perfis')
+      .select(base)
+      .eq('id', id)
+      .maybeSingle();
+
+    if (!resposta.error && resposta.data) {
+      return { ...resposta.data, tipo_conta: 'organizador', cidade: null };
     }
   }
 

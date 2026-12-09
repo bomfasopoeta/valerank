@@ -384,6 +384,17 @@ Plano em partes:
 - Conferido por HTTP: `index.html` com `20261209e`; `cadastro.js` sem a opção `publico`, com organizador e MC; `entrar.js` com um só “Criar conta” e sem `cadastro?tipo=mc`.
 - Conferido anonimamente no navegador publicado: página inicial com busca e topo só com “Entrar”; `#/cadastro` com duas opções; `#/buscar` funcionando e “1 batalha encontrada”; sem erros no console.
 
+### Cidade do MC e busca no chaveamento (09/12/2026)
+
+- O MC agora tem o campo opcional **“Cidade e UF”** na área dele (`#/mc`), em texto livre no formato “Jacareí, SP”. O campo aceita de 2 a 80 caracteres e pode ser limpo.
+- A cidade aparece no **perfil público do MC**, embaixo do nome no **ranking público** e no bloco “MCs cadastrados” do chaveamento.
+- No **passo 4 (Participantes)**, cada espaço de MC virou um combobox: o organizador digita pelo menos 2 letras e vê **“Nome — Cidade”** das contas de MC aprovadas. A busca olha nome e cidade, sem acentos e sem diferenciar maiúsculas.
+- Escolher uma conta na lista **grava o vínculo na hora**, sem pedido nem aprovação do MC, e cria/atualiza um pedido aprovado para o resumo da área do MC continuar funcionando. O nome digitado sem escolher uma conta continua sendo cadastrado sem vínculo.
+- Se o nome já estiver vinculado a outra conta na mesma batalha, o vínculo é bloqueado com o aviso “Este nome já está vinculado a outra conta nesta batalha.”.
+- `sql/11_cidade_mc_chaveamento.sql` cria `perfis.cidade`, `salvar_minha_cidade`, `buscar_mcs_cadastrados`, `vincular_mc_na_batalha`, `cidades_mcs_da_batalha` e `cidades_mcs_publicas`. O SQL 11 **ainda não foi rodado** no Supabase; até lá, a cidade não salva e a busca de contas não funciona no banco real.
+- `index.html` em `?v=20261209f`. Testes: **231 passando**. Conferido no navegador com uma fixture em 1296px e 390px: cidade no ranking, no perfil e nos espaços da chave; combobox visível e dentro da tela; sem erros no console e sem rolagem horizontal na página (a chave mantém a rolagem interna no celular).
+- Falta testar o fluxo ponta a ponta no banco real depois de rodar o SQL 11: salvar cidade, buscar por nome/cidade, vincular uma conta e conferir o bloqueio de nome já vinculado.
+
 ## Pendente
 
 - [x] Arthur testar **Revogar** e **Liberar** na conta “Teste Diagnostico”.
@@ -407,6 +418,9 @@ Plano em partes:
 - [x] Etapa 7: Arthur testou busca, abas, estados vazios e o layout no celular; deu o “ok” e a etapa foi publicada em 09/12/2026.
 - [x] Contas de MC: Arthur rodou `sql/09_contas_mc.sql` e `sql/10_vinculos_mc.sql` no SQL Editor e conferiu os selects finais em 09/12/2026.
 - [x] Contas de MC: teste ponta a ponta no banco real (cadastro, aprovação, busca, pedido, fila e resumo) funcionou em 09/12/2026; publicado no GitHub Pages no mesmo dia.
+- [ ] Cidade do MC: Arthur rodar `sql/11_cidade_mc_chaveamento.sql` no SQL Editor e conferir o select final (as três colunas `true`).
+- [ ] Cidade do MC: testar no banco real o campo “Cidade e UF”, a busca por nome/cidade no passo 4, o vínculo automático, o bloqueio de nome já vinculado e a cidade no ranking/perfil público.
+- [ ] Cidade do MC: publicar no GitHub Pages depois do teste e do “ok” de Arthur.
 - [ ] Etapa 8 (ou aba de MCs completa): decidir a ordem com Arthur antes de começar. A primeira entrega de MCs cobre conta, vínculo e perfil; a aba completa de MCs do organizador, a união de duplicados e os ajustes manuais ficam para depois.
 - [ ] Publicar uma edição real (ou de teste) para o ranking público sair do estado vazio e ser conferido no site.
 
@@ -463,8 +477,10 @@ Plano em partes:
 - Etapa 7: busca olha só nome e cidade, sem acentos e caixa; batalha `demo` não aparece na busca.
 - Ajustes manuais: decisão de Arthur em 09/12/2026 — ficam para quando ele fizer a aba de MCs; quando existirem, entram no ranking e no detalhe do MC, sem mostrar o motivo ao público.
 - Contas (09/12/2026): uma conta é só de organizador ou só de MC; para ter os dois, outro e-mail. O cadastro é único e a escolha do tipo fica nele. Não existe conta de público: quem não tem sessão navega pelo site normalmente. O papel `publico` é só o estado de conta recusada ou revogada.
+- Cidade do MC (09/12/2026): campo único de texto livre “Cidade e UF”, opcional, editável pelo próprio MC em `#/mc`; aparece no perfil público, no ranking e na busca do organizador. A busca do chaveamento mostra nome e cidade e o vínculo é automático ao escolher a conta, sem pedido nem aprovação do MC. Nome já vinculado a outra conta na mesma batalha é bloqueado; a resolução manual fica para a futura aba de MCs.
 
 ## Próximo passo
 
-1. Decidir com Arthur a ordem do que vem agora: **aba completa de MCs do organizador** (com união de duplicados e ajustes manuais) ou **etapa 8 — histórico importado**.
-2. Publicar uma edição real (ou de teste) para o ranking público sair do estado vazio e ser conferido no site.
+1. Rodar `sql/11_cidade_mc_chaveamento.sql`, testar a cidade e o vínculo automático no banco real e publicar depois do “ok” de Arthur.
+2. Decidir com Arthur a ordem do que vem agora: **aba completa de MCs do organizador** (com união de duplicados e ajustes manuais) ou **etapa 8 — histórico importado**.
+3. Publicar uma edição real (ou de teste) para o ranking público sair do estado vazio e ser conferido no site.

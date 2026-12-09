@@ -35,14 +35,31 @@ export async function carregarEdicoes(batalhaId) {
 }
 
 export async function carregarMcS(batalhaId) {
-  const { data, error } = await supabase
+  const base = 'id, nome, apelidos';
+
+  let { data, error } = await supabase
     .from('mcs')
-    .select('id, nome, apelidos')
+    .select(`${base}, usuario_id`)
     .eq('batalha_id', batalhaId)
     .order('nome');
 
+  // Compatibilidade durante a atualização: o site novo pode abrir antes de o
+  // SQL 10 ser rodado, quando a coluna usuario_id ainda não existe.
+  if (
+    error?.code === '42703'
+    || /usuario_id/.test(error?.message ?? '')
+  ) {
+    ({ data, error } = await supabase
+      .from('mcs')
+      .select(base)
+      .eq('batalha_id', batalhaId)
+      .order('nome'));
+  }
+
   if (error) return { erro: error };
-  return { mcs: data ?? [] };
+  return {
+    mcs: (data ?? []).map((mc) => ({ ...mc, usuario_id: mc.usuario_id ?? null }))
+  };
 }
 
 export async function carregarEdicao(edicaoId) {

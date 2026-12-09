@@ -13,7 +13,7 @@ const EDICAO = {
 };
 
 const MCS = [
-  { id: 'mc-1', nome: 'MC Um', apelidos: [] },
+  { id: 'mc-1', nome: 'MC Um', apelidos: [], usuario_id: null, cidade: 'Jacareí, SP' },
   { id: 'mc-2', nome: 'MC Dois', apelidos: [] }
 ];
 
@@ -74,6 +74,38 @@ test('renderiza a chave editável com espaços, placar e W.O.', () => {
   assert.match(html, /3 rounds/);
   assert.match(html, /max="2"/);
   assert.match(html, /Twolala/);
+});
+
+test('espaço do MC é um combobox com cidade e sem datalist', () => {
+  const html = renderizarChave({
+    edicao: EDICAO,
+    confrontos: [CONFRONTO],
+    lados: LADOS,
+    mcs: MCS
+  });
+
+  assert.match(html, /role="combobox"/);
+  assert.match(html, /aria-controls="lista-mcs-busca"/);
+  assert.match(html, /data-busca-mcs/);
+  assert.match(html, /data-cidade-slot="confronto-1:0:0"/);
+  assert.match(html, /Jacareí, SP/);
+  assert.doesNotMatch(html, /<datalist/);
+  assert.doesNotMatch(html, /lista-mcs-chave/);
+});
+
+test('combobox mostra a conta vinculada e a cidade do MC', () => {
+  const html = renderizarChave({
+    edicao: EDICAO,
+    confrontos: [CONFRONTO],
+    lados: LADOS,
+    mcs: [
+      { ...MCS[0], usuario_id: 'conta-1' },
+      MCS[1]
+    ]
+  });
+
+  assert.match(html, /data-usuario-id="conta-1"/);
+  assert.match(html, /data-nome-vinculado="MC Um"/);
 });
 
 test('placar de 5 rounds vai até 3 e não marca twolala', () => {
@@ -169,9 +201,8 @@ test('põe o vencedor da pré-fase na lista de nomes, sem vaga reservada', () =>
   const nomes = nomesDosVencedoresDaPre(pre, new Map(lados.map((lado) => [lado.id, lado])), new Map(mcs.map((mc) => [mc.id, mc])));
   assert.deepEqual(nomes, ['MC Um', 'MC Três']);
 
-  for (const nome of nomes) {
-    assert.match(html, new RegExp(`<option value="${nome}"></option>`));
-  }
+  assert.match(html, /data-busca-mcs/);
+  assert.doesNotMatch(html, /<datalist/);
 
   const primeira = estrutura.filter((confronto) => confronto.fase === 'primeira');
   assert.match(html, new RegExp(`data-mc-slot="${primeira[0].id}:0:0"`));

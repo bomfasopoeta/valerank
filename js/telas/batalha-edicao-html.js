@@ -502,7 +502,8 @@ function passo4({
         <details class="chave__mcs">
           <summary>MCs cadastrados (${mcs.length})</summary>
           <p class="campo__dica">
-            Digite um nome novo em qualquer espaço para cadastrar o MC na hora.
+            Procure pelo nome ou pela cidade para reconhecer o MC. Escolher uma conta
+            cadastrada grava o vínculo na hora. Um nome novo é cadastrado sem vínculo.
           </p>
           ${mcs.length
             ? `
@@ -510,6 +511,9 @@ function passo4({
                 ${mcs.map((mc) => `
                   <li class="edicao-mcs__item">
                     <strong>${escaparHtml(mc.nome)}</strong>
+                    ${mc.cidade
+                      ? `<span class="edicao-mcs__cidade">${escaparHtml(mc.cidade)}</span>`
+                      : ''}
                     ${Array.isArray(mc.apelidos) && mc.apelidos.length
                       ? `<span class="edicao-mcs__apelidos">${escaparHtml(mc.apelidos.join(', '))}</span>`
                       : ''}

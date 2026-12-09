@@ -1,12 +1,14 @@
-import { montarResumoMc } from '../core/mc.js';
+import { montarResumoMc, normalizarCidade, validarCidade } from '../core/mc.js';
 import { mensagemErroAuth } from '../core/validacao-auth.js';
+import { salvarMinhaCidade } from '../dados/mc.js';
 import { carregarDadosPublicos } from '../dados/publico.js';
-import { obterEstado } from '../estado.js';
+import { carregarEstado, obterEstado } from '../estado.js';
 import { recarregarRota } from '../router.js';
 import { supabase } from '../supabase.js';
 import { toast } from '../ui/componentes.js';
 import { confirmar } from '../ui/dialogo.js';
 import { ligarSair } from '../ui/acoes-conta.js';
+import { definirCarregando } from '../ui/formulario.js';
 import { renderizarAreaMc, renderizarBuscaNomes } from './mc-html.js';
 
 async function carregarPedidos() {
@@ -55,6 +57,51 @@ export const telaMc = {
   },
   montar(container) {
     ligarSair(container);
+
+    const formCidade = container.querySelector('[data-form="cidade-mc"]');
+    const inputCidade = formCidade?.elements.namedItem('cidade');
+    const erroCidade = formCidade?.querySelector('[data-erro="cidade"]');
+    const botaoCidade = formCidade?.querySelector('[data-acao="salvar-cidade"]');
+
+    formCidade?.addEventListener('submit', async (evento) => {
+      evento.preventDefault();
+
+      const cidade = normalizarCidade(inputCidade?.value ?? '');
+      const mensagem = validarCidade(cidade);
+
+      if (mensagem) {
+        if (erroCidade) {
+          erroCidade.textContent = mensagem;
+          erroCidade.hidden = false;
+        }
+        inputCidade?.focus();
+        return;
+      }
+
+      if (erroCidade) {
+        erroCidade.textContent = '';
+        erroCidade.hidden = true;
+      }
+
+      definirCarregando(botaoCidade, true, 'Salvando…');
+
+      try {
+        const { error } = await salvarMinhaCidade(cidade);
+        if (error) throw error;
+
+        toast(cidade ? 'Cidade salva.' : 'Cidade removida.', 'sucesso');
+        await carregarEstado({ forcar: true });
+        await recarregarRota();
+      } catch (erro) {
+        console.error('[ValeRANK] Falha ao salvar a cidade.', erro);
+        toast(mensagemErroAuth(erro), 'erro');
+        definirCarregando(botaoCidade, false);
+      }
+    });
+
+    inputCidade?.addEventListener('input', () => {
+      if (erroCidade) erroCidade.hidden = true;
+    });
 
     const { perfil } = obterEstado();
     const pendente = perfil?.papel === 'mc_pendente';

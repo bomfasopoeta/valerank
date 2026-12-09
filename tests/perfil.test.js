@@ -26,11 +26,12 @@ test('resumo do perfil pode esconder o papel', () => {
   assert.doesNotMatch(html, /Organizador/);
 });
 
-test('resumo do perfil de MC esconde a batalha pretendida', () => {
+test('resumo do perfil de MC esconde a batalha pretendida e mostra a cidade', () => {
   const html = resumoPerfil({
     nome: 'MC Alfa',
     email: 'alfa@exemplo.com',
     batalha_pretendida: null,
+    cidade: 'Jacareí, SP',
     papel: 'mc',
     tipo_conta: 'mc',
     criado_em: '2026-12-09T12:00:00Z'
@@ -40,6 +41,8 @@ test('resumo do perfil de MC esconde a batalha pretendida', () => {
   assert.match(html, /MC Alfa/);
   assert.match(html, /Tipo de conta/);
   assert.match(html, />MC</);
+  assert.match(html, /Cidade/);
+  assert.match(html, /Jacareí, SP/);
   assert.doesNotMatch(html, /Batalha pretendida/);
 });
 

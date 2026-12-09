@@ -326,6 +326,36 @@ export function renderizarAreaMc({
           ${resumoPerfil(perfil)}
         </section>
 
+        <section class="cartao mc__bloco" aria-labelledby="titulo-cidade-mc">
+          <h2 class="mc__subtitulo" id="titulo-cidade-mc">Minha cidade</h2>
+          <p class="mc__ajuda">
+            A cidade aparece no seu perfil público e no ranking. O organizador
+            também vê a cidade ao procurar você no chaveamento.
+          </p>
+          <form class="mc-cidade" data-form="cidade-mc" novalidate>
+            <div class="campo mc-cidade__campo">
+              <label class="campo__rotulo" for="mc-cidade">Cidade e UF</label>
+              <input
+                class="campo__controle"
+                id="mc-cidade"
+                name="cidade"
+                type="text"
+                maxlength="80"
+                autocomplete="address-level2"
+                placeholder="Ex.: Jacareí, SP"
+                value="${escaparHtml(perfil?.cidade ?? '')}"
+              >
+              <p class="campo__dica">Opcional. Deixe em branco para não mostrar.</p>
+              <p class="campo__erro" data-erro="cidade" hidden></p>
+            </div>
+            <button
+              class="botao botao--principal botao--pequeno"
+              type="submit"
+              data-acao="salvar-cidade"
+            >Salvar cidade</button>
+          </form>
+        </section>
+
         <section class="cartao mc__bloco" aria-labelledby="titulo-busca-mc">
           <h2 class="mc__subtitulo" id="titulo-busca-mc">Procurar meu nome</h2>
           <p class="mc__ajuda">

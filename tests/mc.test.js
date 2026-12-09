@@ -2,8 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   montarResumoMc,
+  normalizarCidade,
   podeCancelarReivindicacao,
-  rotuloStatusReivindicacao
+  rotuloStatusReivindicacao,
+  validarCidade
 } from '../js/core/mc.js';
 
 const LADOS_8 = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'].map((id) => ({
@@ -84,6 +86,16 @@ test('só pedido pendente pode ser cancelado', () => {
   assert.equal(podeCancelarReivindicacao('aprovada'), false);
   assert.equal(podeCancelarReivindicacao('recusada'), false);
   assert.equal(podeCancelarReivindicacao('cancelada'), false);
+});
+
+test('cidade do MC é opcional e limitada a 80 caracteres', () => {
+  assert.equal(normalizarCidade('  Jacareí,   SP  '), 'Jacareí, SP');
+  assert.equal(normalizarCidade(null), '');
+  assert.equal(validarCidade(''), null);
+  assert.equal(validarCidade('  '), null);
+  assert.equal(validarCidade('Jacareí, SP'), null);
+  assert.match(validarCidade('J'), /2 a 80/);
+  assert.match(validarCidade('x'.repeat(81)), /2 a 80/);
 });
 
 test('resumo separa as batalhas e não soma pontos entre elas', () => {

@@ -27,6 +27,16 @@ export function resumoPerfil(perfil, { mostrarPapel = true } = {}) {
           `
       }
       ${
+        perfil.cidade
+          ? `
+            <div class="perfil__linha">
+              <dt class="perfil__rotulo">Cidade</dt>
+              <dd class="perfil__valor">${escaparHtml(perfil.cidade)}</dd>
+            </div>
+          `
+          : ''
+      }
+      ${
         mostrarPapel
           ? `
             <div class="perfil__linha">

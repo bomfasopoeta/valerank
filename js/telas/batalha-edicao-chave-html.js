@@ -23,17 +23,33 @@ function campoMc({ confronto, indice, lado, mcsPorId, tamanhoLado }) {
   const integrantes = lado?.integrantes ?? [];
   return Array.from({ length: tamanhoLado }, (_, mcIndice) => {
     const mcId = integrantes[mcIndice] ?? '';
-    const nome = mcsPorId.get(mcId)?.nome ?? '';
+    const mc = mcsPorId.get(mcId);
+    const nome = mc?.nome ?? '';
+    const cidade = mc?.cidade ?? '';
+    const slotId = `${confronto.id}:${indice}:${mcIndice}`;
     return `
-      <input
-        class="campo__controle chave-slot__mc"
-        list="lista-mcs-chave"
-        data-mc-slot="${escaparHtml(confronto.id)}:${indice}:${mcIndice}"
-        value="${escaparHtml(nome)}"
-        placeholder="MC ${mcIndice + 1}"
-        aria-label="MC ${mcIndice + 1} do espaço ${indice + 1} do confronto ${escaparHtml(confronto.ordem)}"
-        autocomplete="off"
-      >
+      <div class="chave-slot__campo">
+        <input
+          class="campo__controle chave-slot__mc"
+          type="text"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded="false"
+          aria-controls="lista-mcs-busca"
+          data-mc-slot="${escaparHtml(slotId)}"
+          data-usuario-id="${escaparHtml(mc?.usuario_id ?? '')}"
+          data-nome-vinculado="${escaparHtml(mc?.usuario_id ? nome : '')}"
+          value="${escaparHtml(nome)}"
+          placeholder="MC ${mcIndice + 1}"
+          aria-label="MC ${mcIndice + 1} do espaço ${indice + 1} do confronto ${escaparHtml(confronto.ordem)}"
+          autocomplete="off"
+        >
+        <span
+          class="chave-slot__cidade"
+          data-cidade-slot="${escaparHtml(slotId)}"
+          ${cidade ? '' : 'hidden'}
+        >${escaparHtml(cidade)}</span>
+      </div>
     `;
   }).join('');
 }
@@ -401,18 +417,17 @@ export function renderizarChave({
     ? (tamanhoChave + preFase.length) * tamanhoLado
     : null;
   const rotuloPre = preFase.length === 1 ? 'confronto' : 'confrontos';
-  const nomesDaLista = [
-    ...new Set([
-      ...nomesDosVencedoresDaPre(preFase, ladosPorId, mcsPorId),
-      ...mcs.map((mc) => mc.nome).filter(Boolean)
-    ])
-  ];
 
   return `
     ${somenteLeitura ? '' : `
-      <datalist id="lista-mcs-chave">
-        ${nomesDaLista.map((nome) => `<option value="${escaparHtml(nome)}"></option>`).join('')}
-      </datalist>
+      <div
+        class="chave-busca"
+        id="lista-mcs-busca"
+        role="listbox"
+        aria-label="Contas de MC cadastradas"
+        data-busca-mcs
+        hidden
+      ></div>
     `}
 
     ${preFase.length === 0 ? '' : `

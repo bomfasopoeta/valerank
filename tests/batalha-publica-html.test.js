@@ -38,7 +38,8 @@ const LADOS_8 = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'].map((id) => ({
 const MCS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'].map((id) => ({
   id,
   nome: `MC ${id}`,
-  apelidos: []
+  apelidos: [],
+  cidade: id === 'A' ? 'Jacareí, SP' : null
 }));
 
 const REGRAS_8 = {
@@ -84,7 +85,8 @@ function rankingDaTemporada(itens = [ITEM]) {
   const calculado = calcularRankingPublico(itens);
   const linhas = calculado.linhas.map((linha) => ({
     ...linha,
-    nome: NOMES.get(linha.mcId) ?? 'MC removido'
+    nome: NOMES.get(linha.mcId) ?? 'MC removido',
+    cidade: MCS.find((mc) => mc.id === linha.mcId)?.cidade ?? null
   }));
   const dataReferencia = ultimaDataDasEdicoes(itens);
 
@@ -136,6 +138,8 @@ test('página pública mostra cabeçalho, abas e ranking da temporada', () => {
   assert.match(html, /tabela--publica/);
   assert.match(html, /1º/);
   assert.match(html, /MC A/);
+  assert.match(html, /Jacareí, SP/);
+  assert.match(html, /publico__mc-cidade/);
   assert.match(html, /Copiar ranking/);
   assert.match(html, /data-texto-ranking/);
   assert.match(html, /RANKING — Batalha Teste — Temporada 1/);
@@ -300,7 +304,7 @@ test('detalhe do MC mostra números, seletor e campanhas', () => {
   const html = renderizarMcPublico({
     batalha: BATALHA,
     slug: BATALHA.slug,
-    mc: MCS[0],
+    mc: { ...MCS[0], cidade: 'Jacareí, SP' },
     linha,
     rotuloPeriodo: 'Temporada 1',
     periodoQuery: 'temporada=temp-1',
@@ -310,6 +314,7 @@ test('detalhe do MC mostra números, seletor e campanhas', () => {
   });
 
   assert.match(html, /MC A/);
+  assert.match(html, /Jacareí, SP/);
   assert.match(html, /Pontos/);
   assert.match(html, /Twolalas/);
   assert.match(html, /Títulos/);

@@ -29,6 +29,11 @@ import {
   salvarEdicao,
   salvarMc
 } from '../dados/edicao.js';
+import {
+  buscarMcsCadastrados,
+  carregarCidadesMcs,
+  vincularMcNaBatalha
+} from '../dados/mc.js';
 import { navegar, recarregarRota } from '../router.js';
 import { escaparHtml, toast } from '../ui/componentes.js';
 import { confirmar } from '../ui/dialogo.js';
@@ -205,11 +210,23 @@ async function carregarTela({ params }) {
   const mcsResp = await carregarMcS(params.id);
   if (mcsResp.erro) return { erro: mcsResp.erro };
 
+  // A cidade é opcional: se o SQL 11 ainda não foi rodado, a edição continua
+  // abrindo e os MCs aparecem sem cidade.
+  let cidades = new Map();
+  if (mcsResp.mcs.length > 0) {
+    const cidadesResp = await carregarCidadesMcs(params.id);
+    if (!cidadesResp.erro) cidades = cidadesResp.cidades;
+  }
+  const mcs = mcsResp.mcs.map((mc) => ({
+    ...mc,
+    cidade: cidades.get(mc.id) ?? null
+  }));
+
   return {
     batalha: batalhaResp.batalha,
     edicoes: lista.edicoes,
     temporadas: lista.temporadas,
-    mcs: mcsResp.mcs,
+    mcs,
     novo,
     ...detalhe
   };
@@ -772,17 +789,22 @@ function criarLado({ lados, integrantes }) {
   return lado;
 }
 
-async function resolverMcs(nomes) {
+async function resolverMcs(slots) {
   const mapa = new Map();
-  for (const mc of atual.mcs) {
-    mapa.set(normalizarNomeMc(mc.nome), mc);
-  }
+  const mapear = () => {
+    mapa.clear();
+    for (const mc of atual.mcs) {
+      mapa.set(normalizarNomeMc(mc.nome), mc);
+    }
+  };
+  mapear();
 
   const ids = [];
 
-  for (const nome of nomes) {
-    const limpo = String(nome ?? '').trim();
-    const normalizado = normalizarNomeMc(limpo);
+  for (const slot of slots) {
+    const nome = String(slot?.nome ?? '').trim();
+    const usuarioId = slot?.usuarioId || null;
+    const normalizado = normalizarNomeMc(nome);
 
     if (normalizado.length < 2) {
       throw new Error('O nome do MC precisa ter pelo menos 2 letras ou números.');
@@ -790,28 +812,73 @@ async function resolverMcs(nomes) {
 
     let mc = mapa.get(normalizado);
 
+    // Conta escolhida na busca do chaveamento: o vínculo é gravado na hora.
+    if (usuarioId) {
+      if (mc?.usuario_id === usuarioId) {
+        ids.push(mc.id);
+        continue;
+      }
+
+      const { data, error } = await vincularMcNaBatalha(
+        atual.batalha.id,
+        usuarioId
+      );
+
+      if (error) {
+        if (error.code === '23505') {
+          throw new Error('Este nome já está vinculado a outra conta nesta batalha.');
+        }
+        throw error;
+      }
+
+      const vinculado = data ?? {};
+      mc = atual.mcs.find((item) => item.id === vinculado.mc_id);
+
+      if (mc) {
+        mc.nome = vinculado.nome ?? mc.nome;
+        mc.usuario_id = usuarioId;
+        mc.cidade = vinculado.cidade ?? mc.cidade ?? null;
+      } else {
+        mc = {
+          id: vinculado.mc_id,
+          nome: vinculado.nome ?? nome,
+          apelidos: [],
+          usuario_id: usuarioId,
+          cidade: vinculado.cidade ?? null
+        };
+        atual.mcs.push(mc);
+      }
+
+      mapear();
+      ids.push(mc.id);
+      continue;
+    }
+
     if (!mc) {
       const { data, error } = await salvarMc({
         batalhaId: atual.batalha.id,
-        nome: limpo
+        nome
       });
 
       if (error) {
         if (error.code === '23505') {
+          const cidadesAtuais = new Map(
+            atual.mcs.map((item) => [item.id, item.cidade])
+          );
           const recarregado = await carregarMcS(atual.batalha.id);
           if (recarregado.erro) throw recarregado.erro;
-          atual.mcs = recarregado.mcs;
-          mapa.clear();
-          for (const item of atual.mcs) {
-            mapa.set(normalizarNomeMc(item.nome), item);
-          }
+          atual.mcs = recarregado.mcs.map((item) => ({
+            ...item,
+            cidade: cidadesAtuais.get(item.id) ?? null
+          }));
+          mapear();
           mc = mapa.get(normalizado);
           if (!mc) throw error;
         } else {
           throw error;
         }
       } else {
-        mc = { id: data, nome: limpo, apelidos: [] };
+        mc = { id: data, nome, apelidos: [], usuario_id: null, cidade: null };
         atual.mcs.push(mc);
         mapa.set(normalizado, mc);
       }
@@ -903,26 +970,29 @@ async function preencherSlots(form, confrontos, edicao) {
   ));
 
   for (const { confronto, indice } of ordenadas) {
-    const nomes = [];
+    const slots = [];
     for (let mcIndice = 0; mcIndice < tamanhoLado; mcIndice += 1) {
       const input = form.querySelector(
         `[data-mc-slot="${confronto.id}:${indice}:${mcIndice}"]`
       );
-      nomes.push(input?.value.trim() ?? '');
+      slots.push({
+        nome: input?.value.trim() ?? '',
+        usuarioId: input?.dataset.usuarioId || null
+      });
     }
 
-    if (nomes.every((nome) => !nome)) {
+    if (slots.every((slot) => !slot.nome)) {
       confronto.lados[indice] = null;
       continue;
     }
 
-    if (nomes.some((nome) => !nome)) {
+    if (slots.some((slot) => !slot.nome)) {
       throw new Error(
         `Preencha os ${tamanhoLado} MCs do espaço ${indice + 1} do confronto ${confronto.ordem}.`
       );
     }
 
-    const integrantes = await resolverMcs(nomes);
+    const integrantes = await resolverMcs(slots);
 
     if (confronto.fase === 'primeira') {
       const vencedores = obterVencedoresPre();
@@ -1063,72 +1133,362 @@ function ligarControlesChave(form) {
   });
 }
 
-function ligarNomesPreFase(form, confrontos, edicao) {
-  const lista = form.querySelector('#lista-mcs-chave');
-  if (!lista) return;
+let limparBuscaMcs = null;
 
-  const pre = confrontos
-    .filter((confronto) => confronto.fase === 'pre')
-    .sort((a, b) => Number(a.ordem) - Number(b.ordem));
-  if (pre.length === 0) return;
+function ligarBuscaMcs(form, confrontos, edicao) {
+  limparBuscaMcs?.();
+  limparBuscaMcs = null;
 
-  const nomesRegistrados = [...lista.querySelectorAll('option')]
-    .map((opcao) => opcao.value)
-    .filter(Boolean);
+  const painel = form.querySelector('[data-busca-mcs]');
+  if (!painel) return;
 
-  const nomesDoLado = (confronto, indice) => [...form.querySelectorAll(
-    `[data-mc-slot^="${confronto.id}:${indice}:"]`
-  )].map((input) => input.value.trim()).filter(Boolean);
+  let inputAtual = null;
+  let resultados = [];
+  let ativo = -1;
+  let timer = null;
+  let sequencia = 0;
+  let vinculando = false;
 
-  const vencedorDoPre = (confronto) => {
-    const wo = Boolean(form.querySelector(`[data-wo="${confronto.id}"]`)?.checked);
+  const nomesDaPreFase = () => {
+    const pre = confrontos
+      .filter((confronto) => confronto.fase === 'pre')
+      .sort((a, b) => Number(a.ordem) - Number(b.ordem));
+    if (pre.length === 0) return [];
 
-    if (wo) {
-      const ausente = form.querySelector(`[data-ausente="${confronto.id}"]`)?.value ?? '';
-      if (ausente !== '0' && ausente !== '1') return null;
-      return 1 - Number(ausente);
-    }
+    const vencedorDoPre = (confronto) => {
+      const wo = Boolean(form.querySelector(`[data-wo="${confronto.id}"]`)?.checked);
 
-    const rounds = Number(confronto.rounds ?? edicao.rounds) === 5 ? 5 : 3;
-    const limite = rounds === 5 ? 3 : 2;
-    const primeiro = form.querySelector(`[data-placar="${confronto.id}:0"]`)?.value.trim() ?? '';
-    const segundo = form.querySelector(`[data-placar="${confronto.id}:1"]`)?.value.trim() ?? '';
-    if (primeiro === '' || segundo === '') return null;
+      if (wo) {
+        const ausente = form.querySelector(`[data-ausente="${confronto.id}"]`)?.value ?? '';
+        if (ausente !== '0' && ausente !== '1') return null;
+        return 1 - Number(ausente);
+      }
 
-    const a = Number(primeiro);
-    const b = Number(segundo);
-    if (!Number.isInteger(a) || !Number.isInteger(b)) return null;
-    if (a < 0 || b < 0 || a > limite || b > limite) return null;
-    if (a === limite && b !== limite) return 0;
-    if (b === limite && a !== limite) return 1;
-    return null;
-  };
+      const rounds = Number(confronto.rounds ?? edicao.rounds) === 5 ? 5 : 3;
+      const limite = rounds === 5 ? 3 : 2;
+      const primeiro = form.querySelector(`[data-placar="${confronto.id}:0"]`)?.value.trim() ?? '';
+      const segundo = form.querySelector(`[data-placar="${confronto.id}:1"]`)?.value.trim() ?? '';
+      if (primeiro === '' || segundo === '') return null;
 
-  const atualizar = () => {
+      const a = Number(primeiro);
+      const b = Number(segundo);
+      if (!Number.isInteger(a) || !Number.isInteger(b)) return null;
+      if (a < 0 || b < 0 || a > limite || b > limite) return null;
+      if (a === limite && b !== limite) return 0;
+      if (b === limite && a !== limite) return 1;
+      return null;
+    };
+
     const nomes = [];
-
     for (const confronto of pre) {
       const indice = vencedorDoPre(confronto);
       if (indice === null) continue;
-      nomes.push(...nomesDoLado(confronto, indice));
+      nomes.push(...[...form.querySelectorAll(
+        `[data-mc-slot^="${confronto.id}:${indice}:"]`
+      )]
+        .map((input) => input.value.trim())
+        .filter(Boolean));
     }
 
-    const unicos = [...new Set([...nomes, ...nomesRegistrados])];
-    lista.innerHTML = unicos
-      .map((nome) => `<option value="${escaparHtml(nome)}"></option>`)
-      .join('');
+    return [...new Set(nomes)];
   };
 
-  // O placar decide o vencedor; o nome só muda quando o campo perde o foco,
-  // para a lista não fechar enquanto o organizador digita.
+  const posicionar = () => {
+    if (!inputAtual || painel.hidden) return;
+    const rect = inputAtual.getBoundingClientRect();
+    const largura = Math.min(360, Math.max(rect.width, 250));
+    let esquerda = rect.left;
+    if (esquerda + largura > window.innerWidth - 8) {
+      esquerda = Math.max(8, window.innerWidth - largura - 8);
+    }
+
+    painel.style.width = `${largura}px`;
+    painel.style.left = `${esquerda}px`;
+    painel.style.transform = 'none';
+
+    const espacoAbaixo = window.innerHeight - rect.bottom - 14;
+    if (espacoAbaixo >= 140 || rect.top < 220) {
+      painel.style.top = `${rect.bottom + 6}px`;
+      painel.style.maxHeight = `${Math.max(120, Math.min(300, espacoAbaixo))}px`;
+    } else {
+      painel.style.top = `${rect.top - 6}px`;
+      painel.style.transform = 'translateY(-100%)';
+      painel.style.maxHeight = `${Math.max(120, Math.min(300, rect.top - 14))}px`;
+    }
+  };
+
+  const fechar = ({ limpar = true } = {}) => {
+    clearTimeout(timer);
+    painel.hidden = true;
+    if (limpar) painel.innerHTML = '';
+    inputAtual?.setAttribute('aria-expanded', 'false');
+    inputAtual?.removeAttribute('aria-activedescendant');
+    resultados = [];
+    ativo = -1;
+  };
+
+  const atualizarCidade = (input, cidade) => {
+    const alvo = form.querySelector(
+      `[data-cidade-slot="${input.dataset.mcSlot}"]`
+    );
+    if (!alvo) return;
+    alvo.textContent = cidade ?? '';
+    alvo.hidden = !cidade;
+  };
+
+  const definirAtivo = (indice) => {
+    const itens = [...painel.querySelectorAll('[role="option"]')];
+    const proximo = Math.max(0, Math.min(itens.length - 1, indice));
+    itens.forEach((item, posicao) => {
+      item.setAttribute('aria-selected', posicao === proximo ? 'true' : 'false');
+    });
+
+    const alvo = itens[proximo];
+    if (!alvo) {
+      ativo = -1;
+      inputAtual?.removeAttribute('aria-activedescendant');
+      return;
+    }
+
+    ativo = proximo;
+    alvo.scrollIntoView({ block: 'nearest' });
+    inputAtual?.setAttribute('aria-activedescendant', alvo.id);
+  };
+
+  const mostrar = (input, lista, { erro = null, nota = null } = {}) => {
+    inputAtual = input;
+    resultados = lista;
+    ativo = -1;
+    input.removeAttribute('aria-activedescendant');
+
+    const itens = lista.map((resultado, indice) => `
+      <button
+        class="chave-busca__item"
+        type="button"
+        role="option"
+        id="busca-mc-${indice}"
+        tabindex="-1"
+        aria-selected="false"
+        data-busca-indice="${indice}"
+      >
+        <span class="chave-busca__nome">${escaparHtml(resultado.nome)}</span>
+        <span class="chave-busca__cidade">${escaparHtml(
+          resultado.cidade || (resultado.local ? 'Sem conta vinculada' : 'Sem cidade informada')
+        )}</span>
+      </button>
+    `);
+
+    const aviso = erro
+      ? `<p class="chave-busca__nota chave-busca__nota--erro" role="alert">${escaparHtml(erro)}</p>`
+      : (nota ? `<p class="chave-busca__nota">${escaparHtml(nota)}</p>` : '');
+
+    painel.innerHTML = `${itens.join('')}${aviso}`;
+    painel.hidden = false;
+    input.setAttribute('aria-expanded', 'true');
+    posicionar();
+  };
+
+  const locais = (termo) => {
+    const busca = normalizarNomeMc(termo);
+    return nomesDaPreFase()
+      .filter((nome) => !busca || normalizarNomeMc(nome).includes(busca))
+      .map((nome) => ({ id: null, nome, cidade: null, local: true }));
+  };
+
+  const buscar = async (input) => {
+    const termo = input.value.trim();
+    const locaisAgora = locais(termo);
+
+    if (termo.length < 2) {
+      if (locaisAgora.length === 0) {
+        fechar();
+        return;
+      }
+      mostrar(input, locaisAgora, {
+        nota: 'Digite pelo menos 2 letras para procurar contas de MC.'
+      });
+      return;
+    }
+
+    const minhaSequencia = (sequencia += 1);
+    mostrar(input, locaisAgora, { nota: 'Buscando contas de MC…' });
+
+    let resposta;
+    try {
+      resposta = await buscarMcsCadastrados(termo);
+    } catch (erro) {
+      resposta = { data: null, error: erro };
+    }
+
+    if (minhaSequencia !== sequencia || inputAtual !== input) return;
+
+    if (resposta.error) {
+      console.error('[ValeRANK] Falha na busca de MCs cadastrados.', resposta.error);
+      mostrar(input, locaisAgora, {
+        erro: 'Não foi possível buscar as contas de MC agora.'
+      });
+      return;
+    }
+
+    const contas = (resposta.data ?? []).filter(Boolean);
+    const nomesContas = new Set(
+      contas.map((conta) => normalizarNomeMc(conta.nome))
+    );
+    const lista = [
+      ...contas.map((conta) => ({ ...conta, local: false })),
+      ...locaisAgora.filter((local) => !nomesContas.has(normalizarNomeMc(local.nome)))
+    ];
+
+    mostrar(input, lista, {
+      nota: lista.length
+        ? null
+        : 'Nenhuma conta encontrada. Salve o nome digitado para cadastrar sem vínculo.'
+    });
+  };
+
+  const escolher = async (input, resultado) => {
+    if (!input || !resultado) return;
+
+    if (!resultado.id) {
+      input.value = resultado.nome;
+      input.dataset.usuarioId = '';
+      delete input.dataset.nomeVinculado;
+      atualizarCidade(input, '');
+      fechar();
+      input.focus();
+      return;
+    }
+
+    if (vinculando) return;
+    vinculando = true;
+    const valorAnterior = input.value;
+    input.value = resultado.nome;
+    input.readOnly = true;
+    fechar({ limpar: false });
+
+    try {
+      const { data, error } = await vincularMcNaBatalha(
+        atual.batalha.id,
+        resultado.id
+      );
+
+      if (error) {
+        console.error('[ValeRANK] Falha ao vincular o MC ao nome.', error);
+        input.value = valorAnterior;
+        toast(
+          error.code === '23505'
+            ? 'Este nome já está vinculado a outra conta nesta batalha.'
+            : 'Não foi possível vincular esta conta agora.',
+          'erro'
+        );
+        input.focus();
+        return;
+      }
+
+      const dados = data ?? {};
+      const nome = dados.nome ?? resultado.nome;
+      const cidade = dados.cidade ?? resultado.cidade ?? null;
+
+      input.value = nome;
+      input.dataset.usuarioId = resultado.id;
+      input.dataset.nomeVinculado = nome;
+
+      const existente = atual.mcs.find((mc) => mc.id === dados.mc_id);
+      if (existente) {
+        existente.nome = nome;
+        existente.usuario_id = resultado.id;
+        existente.cidade = cidade;
+      } else {
+        atual.mcs.push({
+          id: dados.mc_id,
+          nome,
+          apelidos: [],
+          usuario_id: resultado.id,
+          cidade
+        });
+      }
+
+      atualizarCidade(input, cidade);
+      toast(`MC vinculado: ${nome}.`, 'sucesso');
+      input.focus();
+    } finally {
+      input.readOnly = false;
+      vinculando = false;
+    }
+  };
+
   form.addEventListener('input', (evento) => {
-    if (evento.target.matches('[data-placar]')) atualizar();
-  });
-  form.addEventListener('change', (evento) => {
-    if (evento.target.closest('.chave__pre')) atualizar();
+    const input = evento.target.closest('[data-mc-slot]');
+    if (!input) return;
+
+    // Digitou de novo: o vínculo antigo deixa de valer até escolher na lista.
+    const vinculado = input.dataset.nomeVinculado;
+    if (vinculado && input.value.trim() !== vinculado) {
+      input.dataset.usuarioId = '';
+      delete input.dataset.nomeVinculado;
+      atualizarCidade(input, '');
+    }
+
+    clearTimeout(timer);
+    timer = setTimeout(() => buscar(input), 250);
   });
 
-  atualizar();
+  form.addEventListener('focusin', (evento) => {
+    const input = evento.target.closest('[data-mc-slot]');
+    if (!input) return;
+    if (input.dataset.usuarioId && input.value.trim() === input.dataset.nomeVinculado) {
+      return;
+    }
+    buscar(input);
+  });
+
+  form.addEventListener('keydown', (evento) => {
+    const input = evento.target.closest('[data-mc-slot]');
+    if (!input || painel.hidden) return;
+
+    if (evento.key === 'ArrowDown') {
+      evento.preventDefault();
+      definirAtivo(ativo + 1);
+    } else if (evento.key === 'ArrowUp') {
+      evento.preventDefault();
+      definirAtivo(ativo < 0 ? resultados.length - 1 : ativo - 1);
+    } else if (evento.key === 'Enter' && ativo >= 0) {
+      evento.preventDefault();
+      escolher(input, resultados[ativo]);
+    } else if (evento.key === 'Escape') {
+      fechar();
+    }
+  });
+
+  painel.addEventListener('pointerdown', (evento) => {
+    const item = evento.target.closest('[data-busca-indice]');
+    if (!item) return;
+    evento.preventDefault();
+    escolher(inputAtual, resultados[Number(item.dataset.buscaIndice)]);
+  });
+
+  form.addEventListener('focusout', () => {
+    setTimeout(() => {
+      if (painel.contains(document.activeElement)) return;
+      fechar();
+    }, 150);
+  });
+
+  const aoRedimensionar = () => posicionar();
+  const aoRolar = (evento) => {
+    if (painel.contains(evento.target)) return;
+    fechar();
+  };
+
+  window.addEventListener('resize', aoRedimensionar);
+  window.addEventListener('scroll', aoRolar, true);
+
+  limparBuscaMcs = () => {
+    clearTimeout(timer);
+    sequencia += 1;
+    window.removeEventListener('resize', aoRedimensionar);
+    window.removeEventListener('scroll', aoRolar, true);
+  };
 }
 
 function ligarRotulosAusente(form) {
@@ -1291,7 +1651,7 @@ function montarPasso4(container, params) {
 
   ligarControlesChave(form);
   ligarRotulosAusente(form);
-  ligarNomesPreFase(form, atual.confrontos, edicao);
+  ligarBuscaMcs(form, atual.confrontos, edicao);
 
   form.addEventListener('submit', async (evento) => {
     evento.preventDefault();

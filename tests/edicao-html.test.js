@@ -13,8 +13,8 @@ const TEMPORADAS = [
   { id: 'temporada-1', nome: 'Temporada 2026', encerrada_em: null }
 ];
 const MCS = [
-  { id: 'mc-1', nome: 'MC Um', apelidos: [] },
-  { id: 'mc-2', nome: 'MC Dois', apelidos: ['D2'] }
+  { id: 'mc-1', nome: 'MC Um', apelidos: [], cidade: 'Jacareí, SP' },
+  { id: 'mc-2', nome: 'MC Dois', apelidos: ['D2'], cidade: null }
 ];
 const LADOS = [
   { id: 'lado-1', nome: 'Lado A', ordem: 1, integrantes: ['mc-1'] },
@@ -97,6 +97,9 @@ test('renderiza os seis passos do assistente sem quebrar', () => {
   assert.match(passo4, /Confronto 1/);
   assert.match(passo4, /Salvar chave e resultados/);
   assert.match(passo4, /MCs cadastrados/);
+  assert.match(passo4, /Jacareí, SP/);
+  assert.match(passo4, /edicao-mcs__cidade/);
+  assert.match(passo4, /role="combobox"/);
   assert.match(passo4, /chave__bracket/);
 
   const passo5 = renderizarEdicao(base(5));

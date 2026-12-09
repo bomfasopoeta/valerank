@@ -45,9 +45,11 @@ export async function carregarBatalhaPublica(slug) {
 /**
  * Carrega tudo o que a página pública precisa de uma vez: temporadas,
  * edições publicadas, MCs e, para cada edição, lados e confrontos completos.
+ * A cidade é opcional: se o SQL 11 ainda não foi rodado, a página continua
+ * funcionando sem ela.
  */
 export async function carregarDadosPublicos(batalhaId) {
-  const [temporadasResp, edicoesResp, mcsResp] = await Promise.all([
+  const [temporadasResp, edicoesResp, mcsResp, cidadesResp] = await Promise.all([
     supabase
       .from('temporadas')
       .select('id, nome, encerrada_em, criado_em')
@@ -63,15 +65,23 @@ export async function carregarDadosPublicos(batalhaId) {
       .from('mcs')
       .select('id, nome, apelidos')
       .eq('batalha_id', batalhaId)
-      .order('nome')
+      .order('nome'),
+    supabase.rpc('cidades_mcs_publicas', { p_batalha_id: batalhaId })
   ]);
 
   const erro = temporadasResp.error || edicoesResp.error || mcsResp.error;
   if (erro) return { erro };
 
   const edicoes = edicoesResp.data ?? [];
-  const mcs = mcsResp.data ?? [];
   const temporadas = temporadasResp.data ?? [];
+  const cidades = new Map(
+    (cidadesResp.error ? [] : (cidadesResp.data ?? []))
+      .map((linha) => [linha.mc_id, linha.cidade])
+  );
+  const mcs = (mcsResp.data ?? []).map((mc) => ({
+    ...mc,
+    cidade: cidades.get(mc.id) ?? null
+  }));
 
   if (edicoes.length === 0) {
     return { temporadas, edicoes, mcs, porEdicao: new Map() };

@@ -1968,6 +1968,15 @@
   font-size: 0.82rem;
 }
 
+.edicao-mcs__cidade {
+  padding: 0.1rem 0.45rem;
+  border: 1px solid var(--borda);
+  border-radius: 999px;
+  color: var(--texto-suave);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
 .edicao__form-mc,
 .edicao__form-lado {
   margin-top: 1rem;
@@ -2495,6 +2504,85 @@
   gap: 0.3rem;
 }
 
+.chave-slot__campo {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.chave-slot__cidade {
+  color: var(--texto-fraco);
+  font-size: 0.7rem;
+  font-weight: 650;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.chave-slot__cidade[hidden] {
+  display: none;
+}
+
+/* Combobox de busca de MCs cadastrados */
+.chave-busca {
+  position: fixed;
+  z-index: 120;
+  display: grid;
+  gap: 0.15rem;
+  overflow-y: auto;
+  padding: 0.35rem;
+  border: 1px solid var(--borda-forte);
+  border-radius: 12px;
+  background: var(--superficie);
+  box-shadow: var(--sombra);
+}
+
+.chave-busca[hidden] {
+  display: none;
+}
+
+.chave-busca__item {
+  display: grid;
+  gap: 0.1rem;
+  inline-size: 100%;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--texto);
+  text-align: left;
+  cursor: pointer;
+}
+
+.chave-busca__item:hover,
+.chave-busca__item[aria-selected="true"] {
+  border-color: rgba(245, 255, 0, 0.35);
+  background: rgba(245, 255, 0, 0.08);
+}
+
+.chave-busca__nome {
+  font-size: 0.9rem;
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+
+.chave-busca__cidade {
+  color: var(--texto-fraco);
+  font-size: 0.76rem;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.chave-busca__nota {
+  margin: 0;
+  padding: 0.45rem 0.6rem;
+  color: var(--texto-fraco);
+  font-size: 0.78rem;
+}
+
+.chave-busca__nota--erro {
+  color: var(--erro);
+}
+
 .chave-slot .campo__controle {
   min-height: 42px;
   padding: 0 0.6rem;
@@ -2807,6 +2895,15 @@
 
 .publico__mc-link:hover {
   color: var(--amarelo);
+}
+
+.publico__mc-cidade {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--texto-fraco);
+  font-size: 0.74rem;
+  font-weight: 650;
+  line-height: 1.3;
 }
 
 .publico__chave-mobile {
@@ -3224,6 +3321,22 @@
   align-items: flex-end;
   gap: 0.6rem;
   margin-top: 1rem;
+}
+
+.mc-cidade {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+
+.mc-cidade__campo {
+  flex: 1 1 16rem;
+}
+
+.mc-cidade .botao {
+  min-height: 44px;
 }
 
 .mc-busca__campo {

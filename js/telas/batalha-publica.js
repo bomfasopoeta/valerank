@@ -56,10 +56,11 @@ function itensDoPeriodo(dados, temporadaId = null) {
     .filter(Boolean);
 }
 
-function linhasComNomes(linhas = [], nomesPorId = new Map()) {
+function linhasComNomes(linhas = [], nomesPorId = new Map(), cidadesPorMc = new Map()) {
   return linhas.map((linha) => ({
     ...linha,
-    nome: nomesPorId.get(linha.mcId) ?? 'MC removido'
+    nome: nomesPorId.get(linha.mcId) ?? 'MC removido',
+    cidade: cidadesPorMc.get(linha.mcId) ?? null
   }));
 }
 
@@ -191,6 +192,9 @@ export const telaBatalhaPublica = {
     const { batalha, dados } = pagina;
     const { temporadas, edicoes, mcs, porEdicao } = dados;
     const nomesPorId = new Map(mcs.map((mc) => [mc.id, mc.nome]));
+    const cidadesPorMc = new Map(
+      mcs.filter((mc) => mc.cidade).map((mc) => [mc.id, mc.cidade])
+    );
     const aba = ['ranking', 'edicoes', 'campeoes', 'historico'].includes(query.get('aba'))
       ? query.get('aba')
       : 'ranking';
@@ -209,7 +213,7 @@ export const telaBatalhaPublica = {
     const ranking = aba === 'ranking'
       ? (() => {
         const calculado = calcularRankingPublico(itens);
-        const linhas = linhasComNomes(calculado.linhas, nomesPorId);
+        const linhas = linhasComNomes(calculado.linhas, nomesPorId, cidadesPorMc);
         const dataReferencia = ultimaDataDasEdicoes(itens);
         return {
           periodo,
@@ -289,6 +293,9 @@ export const telaMcPublico = {
     }
 
     const nomesPorId = new Map(mcs.map((item) => [item.id, item.nome]));
+    const cidadesPorMc = new Map(
+      mcs.filter((item) => item.cidade).map((item) => [item.id, item.cidade])
+    );
     const escolha = escolherPeriodo({ query, temporadas, edicoes });
     const { periodo, temporada } = escolha;
     const queryPeriodo = periodoQuery(periodo, temporada);
@@ -298,7 +305,7 @@ export const telaMcPublico = {
       : itensDoPeriodo(dados, temporada?.id ?? null);
 
     const calculado = calcularRankingPublico(itens);
-    const linha = linhasComNomes(calculado.linhas, nomesPorId)
+    const linha = linhasComNomes(calculado.linhas, nomesPorId, cidadesPorMc)
       .find((item) => item.mcId === mc.id) ?? null;
 
     tituloAtual = `${mc.nome} — ${batalha.nome} — ValeRANK`;

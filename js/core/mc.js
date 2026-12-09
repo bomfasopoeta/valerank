@@ -17,6 +17,23 @@ export function podeCancelarReivindicacao(status) {
   return status === 'pendente';
 }
 
+export function normalizarCidade(valor) {
+  return String(valor ?? '').trim().replace(/\s+/g, ' ');
+}
+
+/**
+ * A cidade é opcional: vazio é válido e limpa o campo no banco. Quando
+ * preenchida, precisa ter de 2 a 80 caracteres.
+ */
+export function validarCidade(valor) {
+  const cidade = normalizarCidade(valor);
+  if (!cidade) return null;
+  if (cidade.length < 2 || cidade.length > 80) {
+    return 'A cidade precisa ter de 2 a 80 caracteres.';
+  }
+  return null;
+}
+
 function dadosDaBatalha(dadosPorBatalha, batalhaId) {
   if (dadosPorBatalha instanceof Map) return dadosPorBatalha.get(batalhaId) ?? null;
   return dadosPorBatalha?.[batalhaId] ?? null;

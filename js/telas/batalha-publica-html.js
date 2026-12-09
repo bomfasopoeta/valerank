@@ -152,6 +152,9 @@ function tabelaRanking({ slug, ranking, periodoQuery }) {
                 <a class="publico__mc-link" href="${hrefMc(slug, linha.mcId, periodoQuery)}">
                   ${escaparHtml(linha.nome)}
                 </a>
+                ${linha.cidade
+                  ? `<span class="publico__mc-cidade">${escaparHtml(linha.cidade)}</span>`
+                  : ''}
               </td>
               <td class="num destaque">${linha.pontos}</td>
               <td class="num">${linha.twolalas}</td>
@@ -628,6 +631,9 @@ export function renderizarMcPublico({
           <div class="publico__topo-texto">
             <span class="selo selo--neon">MC</span>
             <h1 class="publico__titulo">${escaparHtml(mc.nome)}</h1>
+            ${mc.cidade
+              ? `<p class="publico__meta publico__mc-cidade">${escaparHtml(mc.cidade)}</p>`
+              : ''}
             ${(mc.apelidos ?? []).length
               ? `<p class="publico__meta">Também conhecido como ${escaparHtml((mc.apelidos ?? []).join(', '))}</p>`
               : ''}

@@ -12,6 +12,7 @@ const PERFIL = {
   nome: 'MC <Alfa>',
   email: 'alfa@exemplo.com',
   batalha_pretendida: null,
+  cidade: 'Jacareí, SP',
   papel: 'mc',
   tipo_conta: 'mc',
   criado_em: '2026-12-09T12:00:00Z'
@@ -224,6 +225,9 @@ test('área do MC junta conta, busca, pedidos e resumo', () => {
 
   assert.match(html, /Meu perfil de MC/);
   assert.match(html, /Dados da conta/);
+  assert.match(html, /Minha cidade/);
+  assert.match(html, /data-form="cidade-mc"/);
+  assert.match(html, /Jacareí, SP/);
   assert.match(html, /data-form="busca-mc"/);
   assert.match(html, /Meus pedidos de vínculo/);
   assert.match(html, /Resumo por batalha/);
