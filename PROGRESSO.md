@@ -6,7 +6,7 @@
 - **Etapa 3 — Login, liberação, permissões e painel do administrador:** concluída, testada no banco real e publicada em 08/12/2026 na mesma URL. Scripts SQL rodados; contas fictícias removidas; site publicado validado por Arthur.
 - **Etapa 4 — Batalhas, foto, regras, temporadas e equipe:** concluída, testada no banco real e publicada em 08/12/2026 na mesma URL. Os scripts `sql/05_batalhas_equipe.sql` e `sql/06_regras_temporadas.sql` foram executados e conferidos no Supabase. Todas as telas e fluxos foram testados por Arthur, incluindo excluir e restaurar. Modo de pontuação: **somente colocação final**.
 - **Etapa 5 — Motor de pontuação e chaveamento:** concluída, testada e publicada em 08/12/2026 na mesma URL. O motor é puro, sem tela, usa chave explícita de 8 ou 16 com direta/pré-fase/repescagem, cobre de 6 a 26 lados e o caso da seção 7.3.
-- **Etapa 6 — Registro de edição:** em andamento em 08/12/2026; núcleo, banco e telas prontos. O passo 4 virou uma chave visual editável com pré-fase, repescagem e bracket 1-2 à esquerda / 3-4 à direita (1-4 / 5-8 na chave de 16); a primeira fase não tem vaga reservada (quem vence a pré-fase entra na lista de nomes e o organizador coloca no confronto que quiser), cada MC só pode ocupar um lado da edição e a conta fecha com o total de MCs distintos (chave + confrontos de pré-fase). O passo 5 mostra o pódio e a lista de resultados por fase, sem repetir o bracket. O teste real logado no navegador salvou a chave com 9 MCs distintos e conferiu o ranking em 08/12/2026. Falta commitar e publicar com o “ok” de Arthur.
+- **Etapa 6 — Registro de edição:** em andamento em 08/12/2026; núcleo, banco e telas prontos. O passo 4 virou uma chave visual editável com pré-fase, repescagem e bracket 1-2 à esquerda / 3-4 à direita (1-4 / 5-8 na chave de 16); a primeira fase não tem vaga reservada (quem vence a pré-fase entra na lista de nomes e o organizador coloca no confronto que quiser), cada MC só pode ocupar um lado da edição e a conta fecha com o total de MCs distintos (chave + confrontos de pré-fase). O passo 5 mostra o pódio e a lista de resultados por fase, sem repetir o bracket. O teste real logado no navegador salvou a chave com 9 MCs distintos e conferiu o ranking em 08/12/2026. Publicada no GitHub Pages em 08/12/2026 depois do “ok” de Arthur.
 - Etapas 7 a 9: não iniciadas.
 
 ## Feito
@@ -297,7 +297,8 @@ Correções aplicadas depois do teste real:
 - Os rótulos de fase saíram da linha solta no topo do bracket e entraram no cabeçalho de cada confronto (“Primeira fase · Confronto 1 · 3 rounds”, “Semifinal · …”, “Final · …”), então semifinal e final ficam colados no jogo.
 - A final ganhou destaque próprio: borda dourada de 2px, brilho ao redor, fundo em gradiente e o selo “Final” no cabeçalho. Vale para a chave de 8 e a de 16.
 - Testes: **166 passando**. `index.html` em `?v=20261208q`.
-- Conferência visual em 08/12/2026: chave de 8 real no navegador e chave de 16 renderizada em `tmp/teste-chave-16.html` (fora do Git). Nada enviado ao GitHub.
+- Conferência visual em 08/12/2026: chave de 8 real no navegador e chave de 16 renderizada em `tmp/teste-chave-16.html` (fora do Git).
+- Publicado no GitHub Pages em 08/12/2026 depois do “ok” de Arthur: push de `f6215d1` para `8bad003` na `main`, execução “pages build and deployment” do commit `8bad003` concluída com sucesso e o site passou a servir `?v=20261208q`, com “Conferir resultados” no passo 4, “Conferência dos resultados” no passo 5, a fase dentro de cada confronto e o destaque da final (`chave-conf--final`).
 
 ## Pendente
 
@@ -315,7 +316,7 @@ Correções aplicadas depois do teste real:
 - [x] Integrar o motor ao registro de edição na etapa 6 (telas e controlador prontos localmente).
 - [x] Etapa 6: Arthur rodar de novo o `sql/07_edicoes_confrontos.sql` (a versão final aceita lados nulos e a estrutura inicial sem lados) e testar o fluxo no navegador.
 - [x] Etapa 6: Arthur rodar `sql/08_mc_repetido_edicao.sql` — rodado em 08/12/2026; o banco segue permissivo, mas o cliente agora bloqueia MC repetido e mantém a melhor campanha só para dados antigos.
-- [ ] Etapa 6: commitar o bracket 1-2/3-4, a lista de nomes com os vencedores da pré-fase, a regra de um MC por lado, a conta de MCs distintos e o resumo do passo 5; publicar no GitHub Pages só depois do “ok” de Arthur.
+- [x] Etapa 6: commitar o bracket 1-2/3-4, a lista de nomes com os vencedores da pré-fase, a regra de um MC por lado, a conta de MCs distintos e o resumo do passo 5; publicado no GitHub Pages em 08/12/2026 depois do “ok” de Arthur.
 
 ## Decisões já tomadas (não perguntar de novo)
 
