@@ -306,7 +306,8 @@ Correções aplicadas depois do teste real:
 - A chave de 16 passou a usar colunas de no mínimo `9rem` com gap de `1rem`; as 7 colunas cabem inteiras nos 1130px internos do cartão no desktop. Cabeçalhos, slots e inputs da chave ganharam `min-width: 0` para não estourar o card.
 - No celular, a chave rola dentro do cartão (sem estourar a página) e a dica “Deslize para o lado para ver a chave inteira.” aparece; no desktop ela fica oculta quando a chave inteira cabe.
 - Conferido no navegador em 08/12/2026: chave real de 16 (repescagem) no desktop com `scrollWidth = clientWidth = 1130` e nada fora do cartão; no celular (390px) a rolagem ficou em 1104px dentro de 321px, com a página em 375px sem estouro.
-- Testes: **166 passando**. `index.html` em `?v=20261208v`. Nada enviado ao GitHub; aguardando o “ok” de Arthur.
+- Testes: **166 passando**. `index.html` em `?v=20261208v`.
+- Publicado no GitHub Pages em 08/12/2026 depois do “ok” de Arthur: push de `9686436` para `15c947a` na `main`; a execução “pages build and deployment” do commit `15c947a` terminou com sucesso e o site passou a servir `?v=20261208v`, com o formulário em `minmax(0, 1fr)`, as colunas compactas da chave de 16 e a dica de rolagem.
 
 ## Pendente
 
@@ -325,6 +326,7 @@ Correções aplicadas depois do teste real:
 - [x] Etapa 6: Arthur rodar de novo o `sql/07_edicoes_confrontos.sql` (a versão final aceita lados nulos e a estrutura inicial sem lados) e testar o fluxo no navegador.
 - [x] Etapa 6: Arthur rodar `sql/08_mc_repetido_edicao.sql` — rodado em 08/12/2026; o banco segue permissivo, mas o cliente agora bloqueia MC repetido e mantém a melhor campanha só para dados antigos.
 - [x] Etapa 6: commitar o bracket 1-2/3-4, a lista de nomes com os vencedores da pré-fase, a regra de um MC por lado, a conta de MCs distintos e o resumo do passo 5; publicado no GitHub Pages em 08/12/2026 depois do “ok” de Arthur.
+- [x] Etapa 6: manter a chave de 16 dentro do cartão, compactar as colunas e publicar a correção no GitHub Pages em 08/12/2026.
 
 ## Decisões já tomadas (não perguntar de novo)
 
