@@ -8,7 +8,7 @@
 - **Etapa 5 — Motor de pontuação e chaveamento:** concluída, testada e publicada em 08/12/2026 na mesma URL. O motor é puro, sem tela, usa chave explícita de 8 ou 16 com direta/pré-fase/repescagem, cobre de 6 a 26 lados e o caso da seção 7.3.
 - **Etapa 6 — Registro de edição:** em andamento em 08/12/2026; núcleo, banco e telas prontos. O passo 4 virou uma chave visual editável com pré-fase, repescagem e bracket 1-2 à esquerda / 3-4 à direita (1-4 / 5-8 na chave de 16); a primeira fase não tem vaga reservada (quem vence a pré-fase entra na lista de nomes e o organizador coloca no confronto que quiser), cada MC só pode ocupar um lado da edição e a conta fecha com o total de MCs distintos (chave + confrontos de pré-fase). O passo 5 mostra o pódio e a lista de resultados por fase, sem repetir o bracket. O teste real logado no navegador salvou a chave com 9 MCs distintos e conferiu o ranking em 08/12/2026. Publicada no GitHub Pages em 08/12/2026 depois do “ok” de Arthur.
 - **Etapa 7 — Páginas públicas, busca e “Copiar ranking”:** concluída, testada por Arthur e publicada em 09/12/2026 na mesma URL. O ranking é calculado no navegador a partir das edições publicadas. Como o banco ainda não tem edição publicada, o estado vazio foi testado na batalha real e o ranking preenchido foi conferido com dados fictícios fora do Git. Ajustes manuais ficaram para a futura aba de MCs.
-- **Contas de MC - cadastro, vínculo e perfil:** em andamento em 09/12/2026. SQL 09 e SQL 10, front da conta, fila do organizador e cadastro único com escolha de organizador/MC prontos e testados localmente (228 testes). Falta Arthur rodar os dois SQLs no Supabase e fazer o teste ponta a ponta antes de publicar.
+- **Contas de MC - cadastro, vínculo e perfil:** concluída e testada por Arthur no banco real em 09/12/2026. SQL 09 e SQL 10 rodados; o fluxo de MC (cadastro, aprovação, busca, pedido, fila e resumo) funcionou. Falta só o "ok" para publicar.
 
 ## Feito
 
@@ -364,8 +364,9 @@ Plano em partes:
 - [x] Fallback temporário em `js/estado.js`: se a coluna `tipo_conta` ainda não existe (`42703`), a conta é tratada como organizadora, mantendo o site local funcionando antes do SQL 09.
 - [x] Testes: **228 passando** (novos `tests/mc.test.js` e `tests/mc-html.test.js`, ajustes em `batalha-html.test.js`), `node --check` limpo e `git diff --check` limpo.
 - [x] Conferência visual local: painel abre com o fallback; a batalha mostra a aba “MCs”; a fila sem o SQL 10 mostra erro amigável; fixture em desktop e 390px sem overflow horizontal (só as abas roláveis) em `tmp/mc-fixture.html` e `tmp/iframe-mc-390.html` (fora do Git).
-- [ ] Arthur rodar `sql/09_contas_mc.sql` e depois `sql/10_vinculos_mc.sql` no SQL Editor do Supabase e conferir os selects finais.
-- [ ] Teste ponta a ponta com o banco real: criar conta de MC, aprovar no admin, pesquisar nome publicado, pedir vínculo, aprovar como organizador e conferir o resumo por batalha.
+- [x] Arthur rodou `sql/09_contas_mc.sql` e depois `sql/10_vinculos_mc.sql` no SQL Editor do Supabase em 09/12/2026 e conferiu os selects finais.
+- [x] Teste ponta a ponta no banco real em 09/12/2026: o fluxo de MC (cadastro, aprovação no admin, busca do nome publicado, pedido, fila do organizador e resumo por batalha) funcionou, conforme confirmado por Arthur.
+- [x] Senha do administrador redefinida em 09/12/2026 pelo `sql/99_senha_provisoria.sql`, sem depender de e-mail; senha provisória trocada em `#/trocar-senha`.
 - [ ] Publicar no GitHub Pages só depois do “ok” de Arthur.
 
 ### Login único com escolha do tipo (09/12/2026)
@@ -397,8 +398,8 @@ Plano em partes:
 - [x] Etapa 6: publicar a correção do placar dentro do card e dos nomes das fases acima das colunas em 08/12/2026.
 - [x] Etapa 6: publicar a remoção dos rótulos “Lado 1/2” da chave e dos demais textos da interface em 09/12/2026.
 - [x] Etapa 7: Arthur testou busca, abas, estados vazios e o layout no celular; deu o “ok” e a etapa foi publicada em 09/12/2026.
-- [ ] Contas de MC: Arthur rodar `sql/09_contas_mc.sql` e `sql/10_vinculos_mc.sql` no SQL Editor e conferir os selects finais.
-- [ ] Contas de MC: teste ponta a ponta no banco real (cadastro, aprovação, busca, pedido, fila e resumo) e “ok” para publicar.
+- [x] Contas de MC: Arthur rodou `sql/09_contas_mc.sql` e `sql/10_vinculos_mc.sql` no SQL Editor e conferiu os selects finais em 09/12/2026.
+- [x] Contas de MC: teste ponta a ponta no banco real (cadastro, aprovação, busca, pedido, fila e resumo) funcionou em 09/12/2026; falta só o “ok” para publicar.
 - [ ] Etapa 8 (ou aba de MCs completa): decidir a ordem com Arthur antes de começar. A primeira entrega de MCs cobre conta, vínculo e perfil; a aba completa de MCs do organizador, a união de duplicados e os ajustes manuais ficam para depois.
 - [ ] Publicar uma edição real (ou de teste) para o ranking público sair do estado vazio e ser conferido no site.
 
@@ -458,7 +459,5 @@ Plano em partes:
 
 ## Próximo passo
 
-1. Arthur rodar `sql/09_contas_mc.sql` e depois `sql/10_vinculos_mc.sql` no SQL Editor do Supabase e conferir os selects finais.
-2. Testar o fluxo completo no navegador: criar conta de MC, aprovar no admin, pesquisar nome publicado, pedir vínculo, aprovar como organizador e conferir o resumo por batalha. Conferir também que quem está sem sessão navega normalmente pelo site.
-3. Com o “ok” de Arthur, publicar no GitHub Pages (commit e push) e conferir o site publicado.
-4. Na sequência, decidir com Arthur a ordem do que vem agora: **aba completa de MCs do organizador** (com união de duplicados e ajustes manuais) ou **etapa 8 — histórico importado**.
+1. Com o “ok” de Arthur, publicar no GitHub Pages (commit e push) e conferir o site publicado.
+2. Na sequência, decidir com Arthur a ordem do que vem agora: **aba completa de MCs do organizador** (com união de duplicados e ajustes manuais) ou **etapa 8 — histórico importado**.
