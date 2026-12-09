@@ -391,6 +391,10 @@ export function renderizarChave({
   const linhas = Math.max(1, Math.ceil(primeira.length / 2));
   const colunas = colunasDoBracket(tamanhoChave, principal);
   const totalColunas = Math.max(1, colunas.length);
+  const totalMcsPreFase = edicao?.formato_chave === 'pre-fase'
+    ? (tamanhoChave + preFase.length) * tamanhoLado
+    : null;
+  const rotuloPre = preFase.length === 1 ? 'confronto' : 'confrontos';
   const nomesDaLista = [
     ...new Set([
       ...nomesDosVencedoresDaPre(preFase, ladosPorId, mcsPorId),
@@ -463,9 +467,10 @@ export function renderizarChave({
     ${somenteLeitura ? '' : `
       <p class="chave__dica">
         Preencha os espaços com MCs cadastrados ou digite um nome novo. Quem vence a
-        pré-fase entra na lista de nomes para você colocar no confronto que quiser. Nas
-        fases seguintes, o vencedor avança sozinho quando o placar é salvo. Na repescagem,
-        o espaço aceita quem perdeu a primeira fase. O twolala aparece no 2x0.
+        pré-fase entra na lista de nomes para você colocar no confronto que quiser.
+        ${totalMcsPreFase ? `A chave de ${tamanhoChave} com ${preFase.length} ${rotuloPre} de pré-fase tem ${totalMcsPreFase} MCs ao todo.` : ''}
+        Nas fases seguintes, o vencedor avança sozinho quando o placar é salvo. Na
+        repescagem, o espaço aceita quem perdeu a primeira fase. O twolala aparece no 2x0.
       </p>
     `}
   `;

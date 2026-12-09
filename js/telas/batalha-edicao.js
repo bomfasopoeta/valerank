@@ -13,7 +13,9 @@ import {
   validarEdicao,
   validarLadosRepetidos,
   validarParticipantes,
-  validarRepescagem
+  validarRepescagem,
+  validarTotalDeMcs,
+  validarVencedoresDaPreFase
 } from '../core/edicao.js';
 import { mensagemErroAuth } from '../core/validacao-auth.js';
 import { carregarBatalhaComStatus } from '../dados/batalha.js';
@@ -926,7 +928,9 @@ async function preencherSlots(form, confrontos, edicao) {
       const vencedores = obterVencedoresPre();
 
       const daPreAtual = vencedores.find((item) => (
-        !item.promovido && item.lado.id === confronto.lados?.[indice]
+        !item.promovido
+        && item.lado.id === confronto.lados?.[indice]
+        && chaveDosIntegrantes(item.lado.integrantes ?? []) === chaveDosIntegrantes(integrantes)
       ));
 
       if (daPreAtual) {
@@ -1346,11 +1350,33 @@ function montarPasso4(container, params) {
       return;
     }
 
+    const nomesPorId = new Map(atual.mcs.map((mc) => [mc.id, mc.nome]));
+
     const erros = validarParticipantes(lados, {
-      tamanhoLado: Number(edicao.tamanho_lado)
+      tamanhoLado: Number(edicao.tamanho_lado),
+      nomesPorId
     });
     if (Object.keys(erros).length) {
       erroChave(container, Object.values(erros).join(' '));
+      return;
+    }
+
+    const erroVencedores = validarVencedoresDaPreFase(sincronizados, {
+      lados,
+      nomesPorId
+    });
+    if (erroVencedores) {
+      erroChave(container, erroVencedores);
+      return;
+    }
+
+    const erroTotal = validarTotalDeMcs({
+      edicao,
+      confrontos: sincronizados,
+      lados
+    });
+    if (erroTotal) {
+      erroChave(container, erroTotal);
       return;
     }
 

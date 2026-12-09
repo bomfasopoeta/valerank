@@ -40,6 +40,12 @@ function idDoLado(valor) {
   return String(typeof valor === 'object' && valor !== null ? valor.id : valor ?? '');
 }
 
+function nomeDoMc(id, nomesPorId) {
+  if (!nomesPorId) return id;
+  if (typeof nomesPorId.get === 'function') return nomesPorId.get(id) ?? id;
+  return nomesPorId[id] ?? id;
+}
+
 function dataValida(valor) {
   if (valor instanceof Date) return !Number.isNaN(valor.getTime());
   if (!valor) return false;
@@ -148,7 +154,10 @@ export function validarEdicao(edicao = {}) {
   return erros;
 }
 
-export function validarParticipantes(lados = [], { tamanhoLado } = {}) {
+export function validarParticipantes(
+  lados = [],
+  { tamanhoLado, nomesPorId } = {}
+) {
   const erros = {};
   const lista = Array.isArray(lados) ? lados : [];
 
@@ -156,6 +165,8 @@ export function validarParticipantes(lados = [], { tamanhoLado } = {}) {
     erros.geral = 'Informe os participantes.';
     return erros;
   }
+
+  const ladosPorMc = new Map();
 
   lista.forEach((lado, indice) => {
     const nome = normalizarTexto(lado?.nome);
@@ -184,10 +195,126 @@ export function validarParticipantes(lados = [], { tamanhoLado } = {}) {
         erros[`lado_${indice}_integrantes`] = 'Há MC repetido no mesmo lado.';
       }
       vistos.add(id);
+
+      const ladoDoMc = lado?.id ?? `__indice_${indice}`;
+      const ladosDoMc = ladosPorMc.get(id) ?? new Set();
+      ladosDoMc.add(ladoDoMc);
+      ladosPorMc.set(id, ladosDoMc);
     }
   });
 
+  for (const [mcId, ladosDoMc] of ladosPorMc) {
+    if (ladosDoMc.size < 2) continue;
+    const nome = nomeDoMc(mcId, nomesPorId);
+    erros[`mc_${mcId}`] = `${nome} aparece em mais de um lado. Cada MC só pode estar em um lado da edição.`;
+  }
+
   return erros;
+}
+
+/**
+ * Quantos lados a edição deve ter ao todo.
+ *
+ * Na pré-fase, cada confronto de pré-fase acrescenta um lado ao total
+ * (2 lados na pré-fase, 1 vaga na primeira fase): chave + pré-fase.
+ * Na repescagem, as vagas abertas são preenchidas por quem já perdeu,
+ * então o total continua sendo o de lados informados.
+ */
+export function totalLadosEsperado({
+  tamanhoChave,
+  formatoChave,
+  confrontos = []
+} = {}) {
+  const chave = inteiro(tamanhoChave);
+  if (!chave) return null;
+  const lista = Array.isArray(confrontos) ? confrontos : [];
+
+  if (formatoChave === 'pre-fase') {
+    const pre = lista.filter((confronto) => confronto?.fase === 'pre').length;
+    return chave + pre;
+  }
+
+  if (formatoChave === 'repescagem') {
+    let abertas = 0;
+    for (const confronto of lista) {
+      if (confronto?.fase !== 'primeira') continue;
+      const origens = Array.isArray(confronto.origem) ? confronto.origem : [];
+      abertas += origens.filter((origem) => origem === 'repescagem').length;
+    }
+    return chave - abertas;
+  }
+
+  return chave;
+}
+
+/**
+ * O vencedor de cada confronto de pré-fase precisa estar na primeira fase.
+ * Como ele reutiliza o mesmo lado, o resultado e o twolala da pré-fase
+ * continuam valendo na campanha.
+ */
+export function validarVencedoresDaPreFase(
+  confrontos = [],
+  { lados = [], nomesPorId } = {}
+) {
+  const lista = Array.isArray(confrontos) ? confrontos : [];
+  const ladosPorId = new Map(
+    (Array.isArray(lados) ? lados : []).map((lado) => [lado?.id, lado])
+  );
+  const ladosDaPrimeira = new Set();
+
+  for (const confronto of lista) {
+    if (confronto?.fase !== 'primeira') continue;
+    for (const lado of confronto.lados ?? []) {
+      const id = idDoLado(lado);
+      if (id) ladosDaPrimeira.add(id);
+    }
+  }
+
+  for (const confronto of lista) {
+    if (confronto?.fase !== 'pre' || !confronto.vencedor) continue;
+    const vencedor = idDoLado(confronto.vencedor);
+    if (!vencedor || ladosDaPrimeira.has(vencedor)) continue;
+
+    const lado = ladosPorId.get(vencedor);
+    const nomes = (lado?.integrantes ?? [])
+      .map((id) => nomeDoMc(idDoLado(id), nomesPorId))
+      .filter(Boolean)
+      .join(' + ');
+    const sufixo = nomes ? ` (${nomes})` : '';
+    return `O vencedor da pré-fase ${confronto.ordem}${sufixo} precisa ser colocado em um confronto da primeira fase.`;
+  }
+
+  return null;
+}
+
+/**
+ * Confere a conta de MCs da edição: cada lado tem seu próprio MC (ou dupla),
+ * então o total de MCs distintos é o total de lados vezes o tamanho do lado.
+ * Um MC repetido em dois lados diminui a conta; um vencedor de pré-fase
+ * esquecido fora da primeira fase aumenta.
+ */
+export function validarTotalDeMcs({ edicao = {}, confrontos = [], lados = [] } = {}) {
+  const esperadoLados = totalLadosEsperado({
+    tamanhoChave: edicao?.tamanho_chave,
+    formatoChave: edicao?.formato_chave,
+    confrontos
+  });
+  if (!esperadoLados) return null;
+
+  const tamanhoLado = Number(edicao?.tamanho_lado) || 1;
+  const esperadoMcs = esperadoLados * tamanhoLado;
+  const ids = new Set();
+
+  for (const lado of Array.isArray(lados) ? lados : []) {
+    for (const integrante of lado?.integrantes ?? []) {
+      const id = idDoLado(integrante);
+      if (id) ids.add(id);
+    }
+  }
+
+  if (ids.size === esperadoMcs) return null;
+
+  return `A edição deve ter ${esperadoMcs} MCs distintos (${esperadoLados} lados), mas tem ${ids.size}.`;
 }
 
 export function montarChaveamento(edicao, lados, opcoes = {}) {

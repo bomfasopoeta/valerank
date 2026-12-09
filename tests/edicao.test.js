@@ -17,10 +17,13 @@ import {
   resumoPublicacao,
   sincronizarVencedores,
   sugerirNumeroEdicao,
+  totalLadosEsperado,
   validarEdicao,
   validarLadosRepetidos,
   validarParticipantes,
-  validarRepescagem
+  validarRepescagem,
+  validarTotalDeMcs,
+  validarVencedoresDaPreFase
 } from '../js/core/edicao.js';
 
 function lados(quantidade) {
@@ -98,7 +101,7 @@ test('valida edição especial com multiplicador ou bônus', () => {
   assert.ok(validarEdicao({ ...bonus, especial_efeito: 'tabela' }).especial_efeito);
 });
 
-test('valida participantes e aceita o mesmo MC em dois lados', () => {
+test('valida participantes e recusa o mesmo MC em dois lados', () => {
   const participantes = lados(8);
   assert.deepEqual(validarParticipantes(participantes, { tamanhoLado: 1 }), {});
 
@@ -106,13 +109,115 @@ test('valida participantes e aceita o mesmo MC em dois lados', () => {
     { id: 'A', integrantes: ['mc1'] },
     { id: 'B', integrantes: ['mc1'] }
   ];
-  assert.deepEqual(validarParticipantes(repetido, { tamanhoLado: 1 }), {});
+  const erros = validarParticipantes(repetido, {
+    tamanhoLado: 1,
+    nomesPorId: new Map([['mc1', 'MC 1']])
+  });
+  assert.match(erros.mc_mc1, /MC 1.*mais de um lado/);
 
   const mesmoLado = [{ id: 'A', integrantes: ['mc1', 'mc1'] }];
   assert.ok(validarParticipantes(mesmoLado, { tamanhoLado: 2 }).lado_0_integrantes);
 
   assert.ok(validarParticipantes([{ id: 'A', integrantes: [] }], { tamanhoLado: 1 }).lado_0_integrantes);
   assert.ok(validarParticipantes([], { tamanhoLado: 1 }).geral);
+});
+
+test('exige o vencedor da pré-fase na primeira fase', () => {
+  const ladosPre = [
+    { id: 'A', integrantes: ['mc1'] },
+    { id: 'B', integrantes: ['mc2'] },
+    { id: 'C', integrantes: ['mc3'] }
+  ];
+  const nomesPorId = new Map([
+    ['mc1', 'MC 1'],
+    ['mc2', 'MC 2'],
+    ['mc3', 'MC 3']
+  ]);
+  const pre = {
+    id: 'pre-1',
+    fase: 'pre',
+    ordem: 1,
+    lados: ['A', 'B'],
+    vencedor: 'A'
+  };
+  const primeiraSem = {
+    id: 'p1-1',
+    fase: 'primeira',
+    ordem: 1,
+    lados: ['C', 'B']
+  };
+
+  assert.match(
+    validarVencedoresDaPreFase([pre, primeiraSem], { lados: ladosPre, nomesPorId }),
+    /pré-fase 1 \(MC 1\).*primeira fase/
+  );
+
+  const primeiraCom = { ...primeiraSem, lados: ['A', 'C'] };
+  assert.equal(
+    validarVencedoresDaPreFase([pre, primeiraCom], { lados: ladosPre, nomesPorId }),
+    null
+  );
+});
+
+test('calcula os lados esperados por formato', () => {
+  assert.equal(
+    totalLadosEsperado({ tamanhoChave: 8, formatoChave: 'direta', confrontos: [] }),
+    8
+  );
+  assert.equal(
+    totalLadosEsperado({
+      tamanhoChave: 8,
+      formatoChave: 'pre-fase',
+      confrontos: [{ fase: 'pre' }]
+    }),
+    9
+  );
+  assert.equal(
+    totalLadosEsperado({
+      tamanhoChave: 8,
+      formatoChave: 'repescagem',
+      confrontos: [
+        { fase: 'primeira', origem: ['livre', 'repescagem'] },
+        { fase: 'primeira', origem: ['livre', 'repescagem'] }
+      ]
+    }),
+    6
+  );
+});
+
+test('conta os MCs distintos da edição', () => {
+  const edicao = { tamanho_chave: 8, formato_chave: 'pre-fase', tamanho_lado: 1 };
+  const confrontos = [
+    { fase: 'pre', ordem: 1 },
+    { fase: 'primeira', ordem: 1, origem: ['livre', 'livre'] },
+    { fase: 'primeira', ordem: 2, origem: ['livre', 'livre'] },
+    { fase: 'primeira', ordem: 3, origem: ['livre', 'livre'] },
+    { fase: 'primeira', ordem: 4, origem: ['livre', 'livre'] }
+  ];
+  const ladosDaEdicao = Array.from({ length: 9 }, (_, indice) => ({
+    id: `L${indice + 1}`,
+    integrantes: [`mc${indice + 1}`]
+  }));
+
+  assert.equal(validarTotalDeMcs({ edicao, confrontos, lados: ladosDaEdicao }), null);
+
+  const comRepetido = [
+    ...ladosDaEdicao.slice(0, 8),
+    { id: 'L9', integrantes: ['mc1'] }
+  ];
+  assert.match(
+    validarTotalDeMcs({ edicao, confrontos, lados: comRepetido }),
+    /9 MCs distintos.*8/
+  );
+
+  const comDez = Array.from({ length: 10 }, (_, indice) => ({
+    id: `L${indice + 1}`,
+    integrantes: [`mc${indice + 1}`]
+  }));
+  assert.match(
+    validarTotalDeMcs({ edicao, confrontos, lados: comDez }),
+    /9 MCs distintos.*10/
+  );
 });
 
 test('monta a chave de 8 direta, de 8 com pré-fase e de 8 com repescagem', () => {
