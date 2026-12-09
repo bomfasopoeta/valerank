@@ -419,7 +419,7 @@ Plano em partes:
 - [x] Etapa 7: Arthur testou busca, abas, estados vazios e o layout no celular; deu o “ok” e a etapa foi publicada em 09/12/2026.
 - [x] Contas de MC: Arthur rodou `sql/09_contas_mc.sql` e `sql/10_vinculos_mc.sql` no SQL Editor e conferiu os selects finais em 09/12/2026.
 - [x] Contas de MC: teste ponta a ponta no banco real (cadastro, aprovação, busca, pedido, fila e resumo) funcionou em 09/12/2026; publicado no GitHub Pages no mesmo dia.
-- [ ] Cidade do MC: Arthur rodar `sql/11_cidade_mc_chaveamento.sql` no SQL Editor e conferir o select final (as três colunas `true`).
+- [ ] Cidade do MC: Arthur rodar `sql/11_cidade_mc_chaveamento.sql` no SQL Editor e conferir o select final: `coluna_cidade`, `funcoes_cidade` e `anon_le_cidade_publica` em `true` (a quarta coluna, `mcs_com_cidade`, é só a contagem e pode vir `0`).
 - [ ] Cidade do MC: testar no banco real o campo “Cidade e UF”, a busca por nome/cidade no passo 4, o vínculo automático, o bloqueio de nome já vinculado e a cidade no ranking/perfil público.
 - [ ] Cidade do MC: publicar no GitHub Pages depois do teste e do “ok” de Arthur.
 - [ ] Etapa 8 (ou aba de MCs completa): decidir a ordem com Arthur antes de começar. A primeira entrega de MCs cobre conta, vínculo e perfil; a aba completa de MCs do organizador, a união de duplicados e os ajustes manuais ficam para depois.
