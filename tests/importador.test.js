@@ -5,9 +5,14 @@ import {
   analisarTexto,
   chaveDeBusca,
   classificarCabecalho,
+  converterData,
   dividirBlocos,
   limparFormatacao,
   limparLinha,
+  metadadosDaLinha,
+  parsearRanking,
+  parsearRankingAnual,
+  parsearRankingTemporada,
   parsearTitulos,
   separarNomes
 } from '../js/core/importador.js';
@@ -183,3 +188,175 @@ test('analisarTexto já entrega o bloco de títulos interpretado', () => {
   assert.equal(resultado.blocos[0].dados.edicoes.length, 8);
   assert.ok(resultado.avisos.some((aviso) => aviso.tipo === 'edicao-cancelada'));
 });
+
+test('converte datas escritas em português e usa o ano do título', () => {
+  assert.equal(converterData('07 de outubro de 2026'), '2026-10-07');
+  assert.equal(converterData('02 de dezembro', '2026'), '2026-12-02');
+  assert.equal(converterData('02/12', '2026'), '2026-12-02');
+  assert.equal(converterData('02/12/2025'), '2025-12-02');
+  assert.equal(converterData('sem data', '2026'), null);
+});
+
+test('lê os metadados do cabeçalho da temporada', () => {
+  assert.deepEqual(
+    metadadosDaLinha('Início: 07 de outubro de 2026', '2026'),
+    { textoOriginal: 'Início: 07 de outubro de 2026', inicioTexto: '07 de outubro de 2026', inicioData: '2026-10-07' }
+  );
+  assert.deepEqual(
+    metadadosDaLinha('Finalizou na edição : 361 - dia 02/12', '2026'),
+    {
+      textoOriginal: 'Finalizou na edição : 361 - dia 02/12',
+      edicaoFinal: 361,
+      finalizacaoTexto: '361 - dia 02/12',
+      finalizacaoData: '2026-12-02'
+    }
+  );
+});
+
+test('agrupa listas completas por métrica e mantém empates na posição', () => {
+  const resultado = parsearRankingAnual(`*RANKING ANUAL 2026 XYZ*
+Início na edição :
+Finalizou na edição : 361 - dia 02/12
+
+*RANKING DE PONTOS*
+*213 pontos*
+MC Alfa
+MC Beta
+
+*59 pontos*
+MC Gama
+MC Delta
+
+*RANKING DE TWO LALA*
+*33 2x0*
+MC Alfa`);
+
+  assert.equal(resultado.tipo, 'anual');
+  assert.equal(resultado.anos.length, 1);
+  assert.equal(resultado.anos[0].ano, '2026');
+
+  const grupo = resultado.anos[0].grupos[0];
+  assert.equal(grupo.listas.length, 2);
+
+  const pontos = grupo.listas.find((lista) => lista.metrica === 'pontos');
+  assert.deepEqual(pontos.itens.map((item) => item.nome), [
+    'MC Alfa',
+    'MC Beta',
+    'MC Gama',
+    'MC Delta'
+  ]);
+  assert.deepEqual(pontos.itens.map((item) => item.valor), [213, 213, 59, 59]);
+  assert.deepEqual(pontos.itens.map((item) => item.posicao), [1, 1, 3, 3]);
+  assert.equal(pontos.completa, true);
+  assert.equal(pontos.formato, 'agrupada');
+
+  const twolalas = grupo.listas.find((lista) => lista.metrica === 'twolalas');
+  assert.deepEqual(twolalas.itens.map((item) => item.nome), ['MC Alfa']);
+  assert.equal(twolalas.itens[0].valor, 33);
+  assert.equal(twolalas.itens[0].posicao, 1);
+});
+
+test('pódio mantém a medalha como posição e texto livre vira observação', () => {
+  const resultado = parsearRankingAnual(`*2019*
+🥇-MC Alfa 52
+🥈-MC Beta / MC Gama 30
+🥉-MC Delta 24
+Única temporada
+
+*Títulos*
+🥇-MC Alfa 7
+🥈-2 títulos muitos mcs`);
+
+  const ano = resultado.anos[0];
+  assert.equal(ano.ano, '2019');
+  assert.equal(ano.temporadaUnica, true);
+
+  const grupo = ano.grupos[0];
+  const podium = grupo.listas.find((lista) => lista.formato === 'podio' && lista.metrica === null);
+  assert.ok(podium.pendenteMetrica, 'a lista sem métrica precisa de confirmação');
+  assert.deepEqual(podium.itens.map((item) => item.nome), ['MC Alfa', 'MC Beta', 'MC Gama', 'MC Delta']);
+  assert.deepEqual(podium.itens.map((item) => item.posicao), [1, 2, 2, 3]);
+  assert.deepEqual(podium.itens.map((item) => item.valor), [52, 30, 30, 24]);
+
+  const titulos = grupo.listas.find((lista) => lista.metrica === 'titulos');
+  assert.deepEqual(titulos.itens.map((item) => item.nome), ['MC Alfa']);
+  assert.equal(titulos.itens[0].valor, 7);
+  assert.ok(titulos.observacoes.some((observacao) => /muitos mcs/.test(observacao.texto)));
+});
+
+test('interpreta a temporada com metadados, pódio e lista completa', () => {
+  const resultado = parsearRankingTemporada(`*🏆 RANKING XYZ 2026*
+🔥 4ª TEMPORADA
+📅 Início: 07 de outubro de 2026
+🎤 Edição de abertura: 352
+🏁 Finalização: 02 de dezembro
+🏆 Edição final: 361
+
+*🎤 RANKING GERAL DE PONTOS*
+*46 PONTOS*
+MC Alfa
+*26 PONTOS*
+MC Gama
+MC Delta
+*19 PONTOS*`);
+
+  assert.equal(resultado.tipo, 'temporada');
+  assert.equal(resultado.ano, '2026');
+  assert.equal(resultado.ordem, 4);
+  assert.equal(resultado.rotulo, '4ª TEMPORADA');
+  assert.equal(resultado.metadados.inicioData, '2026-10-07');
+  assert.equal(resultado.metadados.inicioEdicao, 352);
+  assert.equal(resultado.metadados.finalizacaoData, '2026-12-02');
+  assert.equal(resultado.metadados.edicaoFinal, 361);
+  assert.equal(resultado.temporadaSugerida.encerrada, true);
+
+  assert.equal(resultado.listas.length, 1);
+  const pontos = resultado.listas[0];
+  assert.equal(pontos.metrica, 'pontos');
+  assert.deepEqual(pontos.itens.map((item) => item.nome), ['MC Alfa', 'MC Gama', 'MC Delta']);
+  assert.deepEqual(pontos.itens.map((item) => item.valor), [46, 26, 26]);
+  assert.deepEqual(pontos.itens.map((item) => item.posicao), [1, 2, 2]);
+  assert.ok(resultado.avisos.some((aviso) => aviso.tipo === 'faixa-vazia'));
+});
+
+test('interpreta a linha única com pontos e twolalas', () => {
+  const resultado = parsearRankingAnual(`🏆 RANKING ANUAL 2025
+1º MC Alfa - 42 pts - 7 twolalas
+2º MC Beta - 38 pontos (5 twolalas)`);
+
+  const grupo = resultado.anos[0].grupos[0];
+  const pontos = grupo.listas.find((lista) => lista.metrica === 'pontos');
+  assert.deepEqual(pontos.itens.map((item) => item.nome), ['MC Alfa', 'MC Beta']);
+  assert.deepEqual(pontos.itens.map((item) => item.valor), [42, 38]);
+  assert.deepEqual(pontos.itens.map((item) => item.posicao), [1, 2]);
+  assert.equal(pontos.formato, 'linha_unica');
+
+  const twolalas = grupo.listas.find((lista) => lista.metrica === 'twolalas');
+  assert.deepEqual(twolalas.itens.map((item) => item.valor), [7, 5]);
+});
+
+test('analisarTexto separa ranking anual e temporada em blocos próprios', () => {
+  const texto = `HISTÓRICO DE TÍTULOS
+*2024*
+1-MC Alfa
+
+🏆 RANKING ANUAL 2025
+1º MC Alfa - 42 pts - 7 twolalas
+
+*🏆 RANKING XYZ 2026*
+🔥 4ª TEMPORADA
+📅 Início: 07 de outubro de 2026
+🏁 Finalização: 02 de dezembro
+🏆 Edição final: 361
+*RANKING DE PONTOS*
+*46 PONTOS*
+MC Alfa`;
+
+  const resultado = analisarTexto(texto);
+  assert.deepEqual(resultado.blocos.map((bloco) => bloco.tipo), ['titulos', 'anual', 'temporada']);
+  assert.equal(resultado.blocos[0].dados.edicoes.length, 1);
+  assert.equal(resultado.blocos[1].dados.anos[0].ano, '2025');
+  assert.equal(resultado.blocos[2].dados.ano, '2026');
+  assert.equal(resultado.blocos[2].dados.ordem, 4);
+});
+
