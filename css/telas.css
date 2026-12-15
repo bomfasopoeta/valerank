@@ -389,7 +389,7 @@
 .tela-auth__texto {
   margin-top: 0.75rem;
   color: var(--texto-suave);
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
 }
 
 .formulario {
@@ -416,7 +416,7 @@
   gap: 0.35rem 1rem;
   margin-top: 1.1rem;
   color: var(--texto-fraco);
-  font-size: 0.9rem;
+  font-size: 0.875rem;
 }
 
 .formulario__links a {
@@ -432,7 +432,7 @@
   border-radius: 12px;
   background: rgba(255, 92, 92, 0.08);
   color: var(--texto);
-  font-size: 0.9rem;
+  font-size: 0.875rem;
 }
 
 .formulario__erro[hidden],
@@ -488,12 +488,12 @@
 }
 
 .escolha-conta__texto strong {
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
 }
 
 .escolha-conta__texto small {
   color: var(--texto-fraco);
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   line-height: 1.35;
 }
 
@@ -503,7 +503,7 @@
   align-items: center;
   gap: 0.5rem;
   color: var(--texto-suave);
-  font-size: 0.88rem;
+  font-size: 0.875rem;
   cursor: pointer;
 }
 
@@ -525,7 +525,7 @@
   align-items: flex-start;
   gap: 12px;
   color: var(--texto-suave);
-  font-size: 0.92rem;
+  font-size: 0.9375rem;
 }
 
 .lista-passos__num {
@@ -549,7 +549,7 @@
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.03);
   color: var(--texto-suave);
-  font-size: 0.88rem;
+  font-size: 0.875rem;
 }
 
 .nota--aviso {
@@ -577,13 +577,13 @@
 
 .perfil__rotulo {
   color: var(--texto-fraco);
-  font-size: 0.7rem;
+  font-size: 0.6875rem;
   font-weight: 500;
 }
 
 .perfil__valor {
   overflow-wrap: anywhere;
-  font-size: 0.98rem;
+  font-size: 1rem;
 }
 
 .admin {
@@ -609,7 +609,7 @@
   max-width: 40rem;
   margin-top: 0.5rem;
   color: var(--texto-suave);
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
 }
 
 .admin .abas {
@@ -646,7 +646,7 @@
 }
 
 .admin-item__nome {
-  font-size: 1.05rem;
+  font-size: 1.125rem;
   font-weight: 500;
 }
 
@@ -654,7 +654,7 @@
   margin-top: 0.1rem;
   overflow-wrap: anywhere;
   color: var(--texto-fraco);
-  font-size: 0.86rem;
+  font-size: 0.875rem;
 }
 
 .admin-item__dados {
@@ -673,7 +673,7 @@
 .admin-item__dados dd {
   margin: 0;
   overflow-wrap: anywhere;
-  font-size: 0.92rem;
+  font-size: 0.9375rem;
 }
 
 .admin-item__acoes {
@@ -686,7 +686,7 @@
 
 .admin-item__sem-acao {
   color: var(--texto-fraco);
-  font-size: 0.85rem;
+  font-size: 0.875rem;
 }
 
 .admin__busca {
@@ -697,7 +697,7 @@
 .admin__nota {
   margin-top: 1.5rem;
   color: var(--texto-fraco);
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
 }
 
 .admin-batalha__identidade {
@@ -731,7 +731,7 @@
 
 .admin-batalha__transferir-texto {
   color: var(--texto-suave);
-  font-size: 0.88rem;
+  font-size: 0.875rem;
 }
 
 .admin-batalha__transferir-acoes {
@@ -772,13 +772,13 @@
 }
 
 .dialogo__titulo {
-  font-size: 1.2rem;
+  font-size: 1.25rem;
   font-weight: 500;
 }
 
 .dialogo__texto {
   color: var(--texto-suave);
-  font-size: 0.92rem;
+  font-size: 0.9375rem;
 }
 
 .dialogo__acoes {
@@ -824,7 +824,7 @@
   max-width: 42rem;
   margin-top: 0.5rem;
   color: var(--texto-suave);
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
 }
 
 .painel__acoes,
@@ -845,7 +845,7 @@
 .painel__nota {
   margin-top: 1.5rem;
   color: var(--texto-fraco);
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
 }
 
 .batalha-card {
@@ -892,7 +892,7 @@
 }
 
 .batalha-card__nome {
-  font-size: 1.08rem;
+  font-size: 1.125rem;
   font-weight: 500;
   line-height: 1.2;
 }
@@ -910,7 +910,7 @@
 .batalha-card__meta,
 .batalha-card__desde {
   color: var(--texto-fraco);
-  font-size: 0.84rem;
+  font-size: 0.8125rem;
 }
 
 .batalha-card__acoes {
@@ -1001,7 +1001,7 @@
 }
 
 .batalha__subtitulo {
-  font-size: 1.05rem;
+  font-size: 1.125rem;
   font-weight: 500;
 }
 
@@ -1025,13 +1025,13 @@
 }
 
 .batalha__sem-foto-texto {
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   font-weight: 500;
 }
 
 .batalha__sem-foto-dica {
   color: var(--texto-fraco);
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
 }
 
 .checklist {
@@ -1074,12 +1074,12 @@
 .checklist__texto {
   display: grid;
   gap: 0.1rem;
-  font-size: 0.9rem;
+  font-size: 0.875rem;
 }
 
 .checklist__texto span {
   color: var(--texto-fraco);
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
 }
 
 .batalha__atalhos,
@@ -1104,19 +1104,19 @@
 .batalha__dados dd {
   margin: 0;
   overflow-wrap: anywhere;
-  font-size: 0.92rem;
+  font-size: 0.9375rem;
 }
 
 .batalha__descricao {
   color: var(--texto-suave);
-  font-size: 0.92rem;
+  font-size: 0.9375rem;
   line-height: 1.6;
   white-space: pre-line;
 }
 
 .batalha__vazio {
   color: var(--texto-fraco);
-  font-size: 0.88rem;
+  font-size: 0.875rem;
 }
 
 .batalha__perigo {
@@ -1150,7 +1150,7 @@
 
   .admin .aba {
     padding-inline: 0.55rem;
-    font-size: 0.82rem;
+    font-size: 0.8125rem;
   }
 
   .admin-item__acoes .botao {
@@ -1209,7 +1209,7 @@
   max-width: 42rem;
   margin-top: 0.5rem;
   color: var(--texto-suave);
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
 }
 
 .regras__cartao {
@@ -1256,7 +1256,7 @@
 }
 
 .regras__subtitulo {
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   font-weight: 500;
 }
 
@@ -1307,7 +1307,7 @@
   max-width: 42rem;
   margin-top: 0.5rem;
   color: var(--texto-suave);
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
 }
 
 .temporadas__conteudo {
@@ -1323,7 +1323,7 @@
 }
 
 .temporadas__subtitulo {
-  font-size: 1.05rem;
+  font-size: 1.125rem;
   font-weight: 500;
 }
 
@@ -1347,13 +1347,13 @@
 }
 
 .temporada-item__nome {
-  font-size: 1.05rem;
+  font-size: 1.125rem;
   font-weight: 500;
 }
 
 .temporada-item__datas {
   color: var(--texto-fraco);
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
 }
 
 .temporada-item__acoes {
@@ -1364,13 +1364,13 @@
 
 .temporada-item__aviso {
   color: var(--texto-fraco);
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
 }
 
 .temporadas__nota {
   margin-top: 1.5rem;
   color: var(--texto-fraco);
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
 }
 
 @media (max-width: 640px) {
@@ -1408,7 +1408,7 @@
   max-width: 42rem;
   margin-top: 0.5rem;
   color: var(--texto-suave);
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
 }
 
 .equipe__lista {
@@ -1432,7 +1432,7 @@
 }
 
 .equipe-item__nome {
-  font-size: 1.05rem;
+  font-size: 1.125rem;
   font-weight: 500;
 }
 
@@ -1440,12 +1440,12 @@
   margin-top: 0.1rem;
   overflow-wrap: anywhere;
   color: var(--texto-fraco);
-  font-size: 0.86rem;
+  font-size: 0.875rem;
 }
 
 .equipe-item__desde {
   color: var(--texto-fraco);
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
 }
 
 .equipe-item__acoes {
@@ -1456,7 +1456,7 @@
 
 .equipe-item__aviso {
   color: var(--texto-fraco);
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
 }
 
 .equipe__adicionar {
@@ -1467,14 +1467,14 @@
 }
 
 .equipe__subtitulo {
-  font-size: 1.05rem;
+  font-size: 1.125rem;
   font-weight: 500;
 }
 
 .equipe__nota {
   margin-top: 1.5rem;
   color: var(--texto-fraco);
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
 }
 
 @media (max-width: 640px) {
@@ -1515,7 +1515,7 @@
   max-width: 46rem;
   margin-top: 0.5rem;
   color: var(--texto-suave);
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
 }
 
 .edicoes__acao-topo {
@@ -1528,7 +1528,7 @@
 
 .edicoes__temporada {
   color: var(--texto-fraco);
-  font-size: 0.85rem;
+  font-size: 0.875rem;
 }
 
 .edicoes__temporada a {
@@ -1548,7 +1548,7 @@
 .edicao__nota {
   margin-top: 1.5rem;
   color: var(--texto-fraco);
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
 }
 
 .edicao-item {
@@ -1566,14 +1566,14 @@
 }
 
 .edicao-item__titulo {
-  font-size: 1.1rem;
+  font-size: 1.125rem;
   font-weight: 500;
 }
 
 .edicao-item__detalhe {
   margin-top: 0.15rem;
   color: var(--texto-suave);
-  font-size: 0.86rem;
+  font-size: 0.875rem;
 }
 
 .edicao-item__acoes {
@@ -1609,7 +1609,7 @@
   border: 1px solid var(--borda);
   border-radius: var(--raio-p);
   color: var(--texto-suave);
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   white-space: nowrap;
   text-decoration: none;
   transition: border-color var(--transicao), color var(--transicao);
@@ -1633,7 +1633,7 @@
   border: 1px dashed var(--borda);
   border-radius: var(--raio-p);
   color: var(--texto-fraco);
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   white-space: nowrap;
 }
 
@@ -1650,7 +1650,7 @@
 }
 
 .edicao__subtitulo {
-  font-size: 1.05rem;
+  font-size: 1.125rem;
   font-weight: 500;
 }
 
@@ -1674,7 +1674,7 @@
 
 .edicao__resumo dd {
   margin: 0;
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   font-weight: 500;
   overflow-wrap: anywhere;
 }
@@ -1712,13 +1712,13 @@
 
 .edicao__vazio {
   color: var(--texto-fraco);
-  font-size: 0.88rem;
+  font-size: 0.875rem;
 }
 
 .edicao__fase {
   margin: 1.5rem 0 0.75rem;
   color: var(--texto-suave);
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   font-weight: 500;
 }
 
@@ -1734,7 +1734,7 @@
   margin: 0.75rem 0 1rem;
   padding-left: 1.1rem;
   color: var(--texto-suave);
-  font-size: 0.9rem;
+  font-size: 0.875rem;
 }
 
 .edicao__campeao {
@@ -1750,7 +1750,7 @@
 }
 
 .edicao__campeao-nome {
-  font-size: 1.15rem;
+  font-size: 1.125rem;
   font-weight: 500;
 }
 
@@ -1791,12 +1791,12 @@
   gap: 0.4rem;
   padding: 0.4rem 0;
   border-bottom: 1px solid var(--borda);
-  font-size: 0.9rem;
+  font-size: 0.875rem;
 }
 
 .edicao-mcs__apelidos {
   color: var(--texto-fraco);
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
 }
 
 .edicao-mcs__cidade {
@@ -1838,7 +1838,7 @@
 
 .edicao-lado__mcs {
   margin-top: 0.15rem;
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   font-weight: 500;
 }
 
@@ -1888,7 +1888,7 @@
 
 .confronto__aviso {
   color: var(--texto-fraco);
-  font-size: 0.86rem;
+  font-size: 0.875rem;
 }
 
 .confronto__lados {
@@ -1935,7 +1935,7 @@
 
 .confronto__nome {
   flex: 1 1 10rem;
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   font-weight: 500;
 }
 
@@ -2009,7 +2009,7 @@
 
 .chave__mcs summary {
   color: var(--texto-suave);
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   font-weight: 500;
   cursor: pointer;
 }
@@ -2021,7 +2021,7 @@
   gap: 12px;
   margin: 1rem 0 0.6rem;
   color: var(--texto-fraco);
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   font-weight: 500;
 }
 
@@ -2176,7 +2176,7 @@
 .chave__dica {
   margin-top: 0.75rem;
   color: var(--texto-fraco);
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
 }
 
 .chave-conf {
@@ -2302,7 +2302,7 @@
 }
 
 .chave-slot__nome {
-  font-size: 0.86rem;
+  font-size: 0.875rem;
   font-weight: 500;
   overflow-wrap: anywhere;
 }
@@ -2320,7 +2320,7 @@
 
 .chave-slot__cidade {
   color: var(--texto-fraco);
-  font-size: 0.7rem;
+  font-size: 0.6875rem;
   font-weight: 500;
   line-height: 1.25;
   overflow-wrap: anywhere;
@@ -2368,7 +2368,7 @@
 }
 
 .chave-busca__nome {
-  font-size: 0.9rem;
+  font-size: 0.875rem;
   font-weight: 500;
   overflow-wrap: anywhere;
 }
@@ -2394,7 +2394,7 @@
 .chave-slot .campo__controle {
   min-height: 42px;
   padding: 0 0.6rem;
-  font-size: 0.88rem;
+  font-size: 0.875rem;
 }
 
 .chave-slot__placar {
@@ -2475,7 +2475,7 @@
 }
 
 .resultados__fase--final .resultados__titulo {
-  font-size: 0.88rem;
+  font-size: 0.875rem;
 }
 
 .resultados__lista {
@@ -2545,19 +2545,19 @@
 }
 
 .resultado__nome {
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   font-weight: 500;
   overflow-wrap: anywhere;
 }
 
 .resultado__placar {
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   font-weight: 500;
 }
 
 .resultado__x {
   color: var(--texto-fraco);
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   font-weight: 500;
 }
 
@@ -2613,14 +2613,14 @@
 .publico__meta {
   margin-top: 0.45rem;
   color: var(--texto-fraco);
-  font-size: 0.88rem;
+  font-size: 0.875rem;
 }
 
 .publico__descricao {
   max-width: 62ch;
   margin-top: 0.6rem;
   color: var(--texto-suave);
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
 }
 
 .publico__topo-acoes {
@@ -2656,13 +2656,13 @@
   max-width: 64ch;
   margin-top: 0.35rem;
   color: var(--texto-fraco);
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
 }
 
 .publico__dica {
   margin-top: 0.8rem;
   color: var(--texto-fraco);
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
 }
 
 .tabela-wrap {
@@ -2723,7 +2723,7 @@
   gap: 12px;
   padding: 0.8rem 1rem;
   color: var(--texto);
-  font-size: 0.92rem;
+  font-size: 0.9375rem;
   font-weight: 500;
   cursor: pointer;
 }
@@ -2795,7 +2795,7 @@
 
 .publico__duelo-placar {
   font-family: var(--fonte-num);
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   font-weight: 500;
 }
 
@@ -2827,7 +2827,7 @@
 }
 
 .publico__edicao-titulo {
-  font-size: 1.15rem;
+  font-size: 1.125rem;
   font-weight: 500;
 }
 
@@ -3036,13 +3036,13 @@
 }
 
 .publico__batalha-titulo {
-  font-size: 1.1rem;
+  font-size: 1.125rem;
   font-weight: 500;
 }
 
 .publico__batalha-texto {
   color: var(--texto-suave);
-  font-size: 0.88rem;
+  font-size: 0.875rem;
 }
 
 .publico__batalha-seta {
@@ -3149,7 +3149,7 @@
   max-width: 42rem;
   margin-top: 0.5rem;
   color: var(--texto-suave);
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
 }
 
 .mc__bloco {
@@ -3158,14 +3158,14 @@
 }
 
 .mc__subtitulo {
-  font-size: 1.05rem;
+  font-size: 1.125rem;
   font-weight: 500;
 }
 
 .mc__ajuda {
   margin-top: 0.35rem;
   color: var(--texto-fraco);
-  font-size: 0.86rem;
+  font-size: 0.875rem;
 }
 
 .mc-busca {
@@ -3237,7 +3237,7 @@
 
 .mc-resultado__batalha {
   color: var(--texto-suave);
-  font-size: 0.88rem;
+  font-size: 0.875rem;
 }
 
 .mc-resultado__edicoes {
@@ -3262,7 +3262,7 @@
 .mc-vazio {
   margin-top: 0.8rem;
   color: var(--texto-fraco);
-  font-size: 0.9rem;
+  font-size: 0.875rem;
 }
 
 .mc-vazio--erro {
@@ -3302,12 +3302,12 @@
 .mc-pedido__batalha {
   display: block;
   color: var(--texto-suave);
-  font-size: 0.86rem;
+  font-size: 0.875rem;
 }
 
 .mc-pedido__data {
   color: var(--texto-fraco);
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
 }
 
 .mc-pedido__motivo {
@@ -3315,7 +3315,7 @@
   border-radius: 10px;
   background: rgba(255, 92, 92, 0.08);
   color: var(--texto-suave);
-  font-size: 0.84rem;
+  font-size: 0.8125rem;
 }
 
 .mc-pedido .botao {
@@ -3385,7 +3385,7 @@
 .mc-batalha__vazio {
   margin-top: 0.5rem;
   color: var(--texto-fraco);
-  font-size: 0.86rem;
+  font-size: 0.875rem;
 }
 
 .mc-numeros {
@@ -3426,7 +3426,7 @@
 .mc-gerenciar__ajuda {
   margin-top: 0.2rem;
   color: var(--texto-fraco);
-  font-size: 0.86rem;
+  font-size: 0.875rem;
 }
 
 .mc-gerenciar__busca {
@@ -3461,7 +3461,7 @@
 
 .mc-gerenciar__nome {
   overflow-wrap: anywhere;
-  font-size: 1.05rem;
+  font-size: 1.125rem;
   font-weight: 500;
 }
 
@@ -3469,7 +3469,7 @@
   margin-top: 0.1rem;
   overflow-wrap: anywhere;
   color: var(--texto-fraco);
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
 }
 
 .mc-gerenciar__dados {
@@ -3489,13 +3489,13 @@
   margin-top: 0.15rem;
   overflow-wrap: anywhere;
   color: var(--texto-suave);
-  font-size: 0.86rem;
+  font-size: 0.875rem;
 }
 
 .mc-gerenciar__aviso {
   margin-top: 0.7rem;
   color: var(--aviso);
-  font-size: 0.84rem;
+  font-size: 0.8125rem;
 }
 
 .mc-gerenciar__acoes {
@@ -3509,7 +3509,7 @@
 .mc-gerenciar__vazio {
   margin-top: 1rem;
   color: var(--texto-fraco);
-  font-size: 0.9rem;
+  font-size: 0.875rem;
 }
 
 .mc-gerenciar__vazio[hidden] {
@@ -3582,7 +3582,7 @@
 
 .mc-fila__nome {
   overflow-wrap: anywhere;
-  font-size: 1.05rem;
+  font-size: 1.125rem;
   font-weight: 500;
 }
 
@@ -3590,7 +3590,7 @@
   margin-top: 0.1rem;
   overflow-wrap: anywhere;
   color: var(--texto-fraco);
-  font-size: 0.84rem;
+  font-size: 0.8125rem;
 }
 
 .mc-fila__dados {
@@ -3609,7 +3609,7 @@
 .mc-fila__dados dd {
   margin-top: 0.15rem;
   color: var(--texto-suave);
-  font-size: 0.86rem;
+  font-size: 0.875rem;
 }
 
 .mc-fila__acoes {
@@ -3623,13 +3623,13 @@
 .mc-fila__nota {
   width: 100%;
   color: var(--texto-fraco);
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
 }
 
 .mc-fila__motivo {
   margin-top: 0.7rem;
   color: var(--texto-suave);
-  font-size: 0.84rem;
+  font-size: 0.8125rem;
 }
 
 @media (max-width: 560px) {
@@ -3678,7 +3678,7 @@
 }
 
 .mc-gerenciar__subtitulo {
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   font-weight: 500;
 }
 
@@ -3783,14 +3783,14 @@
 .importar__dica {
   margin: 0;
   color: var(--texto-suave);
-  font-size: 0.9rem;
+  font-size: 0.875rem;
   line-height: 1.55;
 }
 
 .importar__dica {
   margin-top: 0.6rem;
   color: var(--texto-fraco);
-  font-size: 0.84rem;
+  font-size: 0.8125rem;
 }
 
 .importar__acoes {
@@ -3826,7 +3826,7 @@
 
 .importar__titulo-bloco {
   margin: 0.85rem 0 0.25rem;
-  font-size: 1.05rem;
+  font-size: 1.125rem;
 }
 
 .importar__campo-mini {
@@ -3842,7 +3842,7 @@
 .campo__controle--compacto {
   min-height: 40px;
   padding: 0 0.7rem;
-  font-size: 0.88rem;
+  font-size: 0.875rem;
 }
 
 .importar__campos-grupo {
@@ -3858,7 +3858,7 @@
   align-items: center;
   min-height: 40px;
   color: var(--texto-suave);
-  font-size: 0.84rem;
+  font-size: 0.8125rem;
   font-weight: 500;
   cursor: pointer;
 }
@@ -3915,7 +3915,7 @@
   margin: 0.5rem 0 0;
   padding-left: 1.1rem;
   color: var(--texto-suave);
-  font-size: 0.84rem;
+  font-size: 0.8125rem;
   line-height: 1.6;
 }
 
@@ -3976,7 +3976,7 @@
 .importar__importacao-trecho {
   margin: 0.35rem 0 0;
   color: var(--texto-suave);
-  font-size: 0.84rem;
+  font-size: 0.8125rem;
   line-height: 1.5;
 }
 
@@ -4048,14 +4048,14 @@
   margin-top: 0.9rem;
   padding-left: 1.2rem;
   color: var(--texto-suave);
-  font-size: 0.9rem;
+  font-size: 0.875rem;
   line-height: 1.5;
 }
 
 .backup__texto {
   margin-top: 0.75rem;
   color: var(--texto-suave);
-  font-size: 0.9rem;
+  font-size: 0.875rem;
   line-height: 1.55;
 }
 
