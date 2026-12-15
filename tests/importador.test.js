@@ -359,4 +359,3 @@ MC Alfa`;
   assert.equal(resultado.blocos[2].dados.ano, '2026');
   assert.equal(resultado.blocos[2].dados.ordem, 4);
 });
-
