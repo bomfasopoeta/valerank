@@ -26,6 +26,7 @@ import { telaBatalhaEdicao } from './telas/batalha-edicao.js';
 import { telaBatalhaEquipe } from './telas/batalha-equipe.js';
 import { telaBatalhaMcs } from './telas/batalha-mcs.js';
 import { telaBatalhaImportar } from './telas/batalha-importar.js';
+import { telaBatalhaExportar } from './telas/batalha-exportar.js';
 import { telaBatalhaPublica, telaMcPublico } from './telas/batalha-publica.js';
 import { telaMc } from './telas/mc.js';
 import { telaAdmin } from './telas/admin.js';
@@ -53,6 +54,7 @@ registrarRota('/batalhas/:id/edicoes', telaBatalhaEdicoes, { acesso: 'organizado
 registrarRota('/batalhas/:id/equipe', telaBatalhaEquipe, { acesso: 'organizador' });
 registrarRota('/batalhas/:id/mcs', telaBatalhaMcs, { acesso: 'organizador' });
 registrarRota('/batalhas/:id/importar', telaBatalhaImportar, { acesso: 'organizador' });
+registrarRota('/batalhas/:id/exportar', telaBatalhaExportar, { acesso: 'organizador' });
 registrarRota('/batalhas/:id', telaBatalha, { acesso: 'organizador' });
 registrarRota('/admin', telaAdmin, { acesso: 'admin' });
 

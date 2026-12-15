@@ -4229,3 +4229,43 @@
     padding: 0.85rem;
   }
 }
+
+/* ---------------------------------------------------------------
+   Backup e restauração
+   --------------------------------------------------------------- */
+.batalha__lista,
+.backup__lista {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 0.9rem;
+  padding-left: 1.2rem;
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.backup__texto {
+  margin-top: 0.75rem;
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+.backup__campo {
+  margin-top: 1rem;
+}
+
+.backup__confirmacao {
+  max-width: 16rem;
+  text-transform: uppercase;
+}
+
+.backup__previa {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.backup__previa:empty {
+  display: none;
+}

@@ -5,6 +5,7 @@ import { supabase } from '../supabase.js';
 import { escaparHtml, toast } from '../ui/componentes.js';
 import { confirmar } from '../ui/dialogo.js';
 import { definirCarregando } from '../ui/formulario.js';
+import { ligarBackup } from './admin-backup.js';
 import { renderizarPainelTransferencia } from './admin-batalha-html.js';
 import { renderizarAdmin } from './admin-html.js';
 
@@ -371,7 +372,9 @@ export const telaAdmin = {
   titulo: 'Painel do administrador — ValeRANK',
   async render({ query }) {
     const abaBruta = query.get('aba');
-    const aba = ['usuarios', 'batalhas', 'mcs'].includes(abaBruta) ? abaBruta : 'pendentes';
+    const aba = ['usuarios', 'batalhas', 'mcs', 'backup'].includes(abaBruta)
+      ? abaBruta
+      : 'pendentes';
 
     const [perfisResp, batalhasResp] = await Promise.all([
       supabase
@@ -402,5 +405,6 @@ export const telaAdmin = {
     ligarBuscaBatalhas(container);
     ligarAcoes(container);
     ligarAcoesBatalhas(container);
+    ligarBackup(container);
   }
 };

@@ -1,6 +1,7 @@
 import { rotuloDia, urlFoto } from '../core/batalhas.js';
 import { formatarData, normalizarBusca, rotuloPapel } from '../core/formato.js';
 import { escaparHtml } from '../ui/componentes.js';
+import { renderizarPainelBackup } from './admin-backup-html.js';
 
 function seloPapel(papel, tipoConta = 'organizador') {
   if (papel === 'admin') return '<span class="selo selo--neon">Administrador</span>';
@@ -343,6 +344,10 @@ export function renderizarAdmin({ perfis = [], batalhas = [], aba = 'pendentes' 
     `;
   }
 
+  if (aba === 'backup') {
+    painel = renderizarPainelBackup();
+  }
+
   if (aba === 'mcs') {
     const bloco = (titulo, lista, vazioTitulo, vazioTexto) => `
       <h3 class="admin__subtitulo">${escaparHtml(titulo)}</h3>
@@ -413,6 +418,11 @@ export function renderizarAdmin({ perfis = [], batalhas = [], aba = 'pendentes' 
             href="#/admin?aba=batalhas"
             ${aba === 'batalhas' ? 'aria-current="page"' : ''}
           >Batalhas (${batalhas.length})</a>
+          <a
+            class="aba"
+            href="#/admin?aba=backup"
+            ${aba === 'backup' ? 'aria-current="page"' : ''}
+          >Backup</a>
         </nav>
 
         <div class="admin__painel">
