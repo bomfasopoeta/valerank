@@ -67,8 +67,9 @@ Rode os arquivos de `sql/` **um por vez**, nesta ordem, no SQL Editor do Supabas
 14. `14_importacoes_historico.sql` — importação de títulos e rankings do histórico, com desfazer.
 15. `15_backup_exportacao.sql` — exportação JSON da batalha e backup geral.
 16. `16_backup_restauracao.sql` — prévia e restauração de backup (só admin).
-17. `99_admin_inicial.sql` — troca o e-mail de exemplo pelo seu e libera a primeira conta como administradora.
-18. `99_senha_provisoria.sql` — só quando alguém pedir senha provisória; troque o e-mail e a senha antes de rodar.
+17. `17_perfil_publico_mc.sql` — perfil público geral do MC: batalhas da conta e temporada aberta.
+18. `99_admin_inicial.sql` — troca o e-mail de exemplo pelo seu e libera a primeira conta como administradora.
+19. `99_senha_provisoria.sql` — só quando alguém pedir senha provisória; troque o e-mail e a senha antes de rodar.
 
 O passo a passo, as conferências e as observações de reaplicação estão em [`sql/README.md`](sql/README.md).
 
@@ -87,7 +88,7 @@ O papel fica em `public.perfis.papel`, nunca em `user_metadata`. Ninguém altera
 
 ### Primeiro administrador
 
-1. Rode os scripts `sql/01` a `sql/16` na ordem.
+1. Rode os scripts `sql/01` a `sql/17` na ordem.
 2. Crie sua conta pelo site em `#/cadastro`. O trigger do script 02 gera o perfil.
 3. Abra `sql/99_admin_inicial.sql`, troque o e-mail de exemplo pelo seu e rode no SQL Editor.
 4. Saia e entre de novo. O cabeçalho passa a mostrar **Admin**.

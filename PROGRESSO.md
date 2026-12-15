@@ -15,6 +15,7 @@
 - **Etapa 9 — backup, restauração e documentação:** implementada, **testada no banco real em 15/12/2026**, com a cópia de teste apagada de vez e **publicada no GitHub Pages em 15/12/2026** (`?v=20261215c`, run `49630772780`). Prontos: `sql/15_backup_exportacao.sql` (exportar batalha e backup geral), `sql/16_backup_restauracao.sql` (validação, prévia e restauração só para admin, com confirmação `RESTAURAR`), `js/core/backup.js`, `js/dados/backup.js`, telas Exportar da batalha e Backup do admin, rota `/batalhas/:id/exportar`, CSS, `tests/backup.test.js` e a documentação (`docs/OPERACAO.md`, `docs/GUIA-ORGANIZADOR.md`, `README.md` e `sql/README.md`). **309 testes passando** em 15/12/2026 e o fluxo SQL 01–16 passou no PGlite (exportar, prévia, confirmação errada, restaurar, desfazer importação restaurada, backup geral, backup geral atômico, permissões e arquivo inválido).
 - **Ajustes manuais (bônus e punição) por temporada e MC:** implementados no cliente e no `sql/13_ajustes_mc.sql` em 15/12/2026; **262 testes passando**. Entram no ranking e no detalhe do MC, o público vê temporada, tipo e valor sem motivo nem autor, e só responsável/co-organizador gerencia com a temporada aberta (admin só acompanha). O SQL 13 e um fixture temporário foram aplicados no Supabase e os testes reais de criar/editar/excluir, união movendo ajuste, admin só lendo, ranking/detalhe público, cópia do ranking e 360 px passaram em 15/12/2026. Fixture apagado e conferido, e ajustes publicados no GitHub Pages em 15/12/2026 depois do "ok" de Arthur (`?v=20261215a`, run `49579814403`).
 - **Redesign visual (direção "Cartaz de rua"):** aplicado em 15/12/2026 ao projeto inteiro, **não publicado** (aguardando o "ok" de Arthur). Parte da limpeza do "unslop" e assume estética hip-hop: asfalto escuro (`#0E0B08`) com papel creme (`#F2E7D3`), azul bic como cor de ação, ouro só para troféu/1º lugar e verde/vermelho só semânticos. Títulos em **Anton** self-hosted (`fonts/anton-latin-400.woff2`, OFL), corpo e números em IBM Plex Sans/Mono. Cartazes de papel com meio-tom, sombra dura de impressão e fita adesiva; tabelas de ranking em papel; selos com "CAMPEÃO" azul. A skill **Astryx** foi instalada em `~/.config/opencode/skills/astryx/` e usada como referência de tokens semânticos e de tema (é React 19 + StyleX, então não entra como dependência no projeto vanilla sem build). Referências pesquisadas: capas de rap dos anos 90 (De La Soul, EPMD, Dr. Dre, Pen & Pixel) e lambe-lambe/cartaz popular brasileiro. Conferido em 1281 px e 360 px: home, busca, entrar, cadastro, ranking, edições, campeões, histórico, MC público, painel e importar; sem rolagem horizontal (`scrollWidth = innerWidth`); **309 testes passando** e nenhum teste afrouxado. Admin/backup não reverificados porque a sessão de admin expirou (telas usar os mesmos componentes já conferidos).
+- **Perfil público geral do MC e cidade do DDD 12:** implementado em 15/12/2026, **não publicado** (aguardando o SQL 17 e o "ok" de Arthur). A rota pública `#/mc/:mcId` abre no modo **Geral**, lista as batalhas com temporada aberta (vínculo aprovado) e leva ao detalhe por batalha; a aba **Histórico** mostra as temporadas encerradas e o histórico importado. A cidade do MC virou um select obrigatório com as **38 cidades do DDD 12**, salvas como "Cidade, SP". **339 testes passando**; SQL 17 testado no PGlite.
 
 ## Feito
 
@@ -486,6 +487,29 @@ Pedido de Arthur: instalar e interpretar a skill **Astryx** e dar mais vida e co
 - **Revisão visual:** home, busca, entrar, cadastro, ranking, edições, campeões, histórico, MC público, painel e importar conferidos em 1281 px e em 360 px; sem rolagem horizontal (`scrollWidth = innerWidth = 360`) e sem erros no console. Contraste: creme sobre azul 5,09; tinta sobre ouro 10,28; cidade no 1º lugar sobre ouro 5,63; texto fraco sobre fundo 6,29. O perfil do MC fecha a última linha de números ocupando as duas colunas no celular; o selo "CAMPEÃO" das edições ficou azul.
 - **Pendências:** admin/backup não foram reverificados depois do redesign porque a sessão de admin expirou; usam os mesmos componentes (cartões, tabelas, campos e botões) já conferidos. Nada foi enviado ao GitHub.
 
+### Perfil público geral do MC e cidade do DDD 12 (15/12/2026, não publicado)
+
+Pedido de Arthur: a página de MC abre no modo **geral**, mostra as batalhas em disputa e, ao clicar em uma, os detalhes; uma aba com o histórico (temporadas e anos já fechados); e a cidade vira uma lista só com as cidades do DDD 12 para evitar grafias diferentes.
+
+Decisões confirmadas com Arthur:
+
+- O perfil geral é **público, por conta**, mas a URL usa o id público de um nome (`#/mc/:mcId`); o banco resolve a conta e **nunca devolve `usuario_id`**.
+- "Em disputa" = batalha ativa, vínculo aprovado e pelo menos uma temporada aberta.
+- O histórico mostra as temporadas encerradas por batalha (a melhor campanha entre os nomes da conta, **sem somar** nomes diferentes) e o histórico importado casado por `mc_id`, nome ou apelido.
+- A cidade do MC é um **select obrigatório** com as 38 cidades do DDD 12, salvas como "Cidade, SP"; uma cidade antiga fora da lista aparece como "Manter a cidade atual".
+
+Implementação:
+
+- **`sql/17_perfil_publico_mc.sql`:** `public.listar_batalhas_do_mc_publico(uuid)`, `security definer`, devolve batalha (id, nome, slug, cidade, demo), nome do MC (id, nome, apelidos), cidade pública da conta e a temporada aberta. Só batalhas ativas; nome sem conta mostra só ele mesmo; permissão para `anon` e `authenticated`. Testado no PGlite: conta com duas batalhas, batalha desativada, outra conta, nome sem conta, id nulo/inexistente, `anon` e execução repetida.
+- **`js/core/cidades.js`:** lista das 38 cidades, normalização sem acentos/UF e valor sempre "Cidade, SP".
+- **`js/core/mc-publico.js`:** agrupa as batalhas da conta, separa disputa/histórico, calcula a temporada aberta e as temporadas encerradas e filtra o histórico importado; `apelidosDaConta` junta os nomes de todas as batalhas.
+- **Telas:** `js/telas/mc-publico.js` e `mc-publico-html.js` (cabeçalho, abas Geral/Histórico, cartazes por batalha, números, temporadas encerradas e anos importados); rota `/mc/:mcId` em `js/app.js`; RPC em `js/dados/mc.js`.
+- **Links:** o ranking público, a área `#/mc` e a página por batalha agora apontam para o perfil geral ("Ver perfil geral"); o perfil geral leva ao detalhe de cada batalha.
+- **CSS:** `.mc-geral` em `css/telas.css`, com números em 6/3/2 colunas e cartazes de papel; `index.html` em `?v=20261215g`.
+- **Testes:** `tests/cidades.test.js`, `tests/mc-publico.test.js` e `tests/mc-publico-html.test.js` criados; **339 testes passando** em 15/12/2026 (`node --test`). Nenhum teste afrouxado.
+- **Revisão visual:** prévia com dados fictícios em 1281 px e 360 px, nas duas abas, sem rolagem horizontal (`scrollWidth = innerWidth = 360`).
+- **Pendente:** Arthur rodar o SQL 17 no Supabase, testar o perfil do Bomfim no localhost e dar o "ok" para publicar.
+
 ## Pendente
 
 - [x] Arthur testar **Revogar** e **Liberar** na conta “Teste Diagnostico”.
@@ -533,6 +557,9 @@ Pedido de Arthur: instalar e interpretar a skill **Astryx** e dar mais vida e co
 - [x] Ajustes manuais: Arthur rodou `tmp/limpar_teste_ajustes.sql` em 15/12/2026 e confirmou a limpeza; a API confirmou fixture zerado e batalha real intacta (85 MCs, 0 ajustes).
 - [x] Ajustes manuais: publicados no GitHub Pages em 15/12/2026 depois do “ok” de Arthur (commits `cbd58f6..350f9ef`, run `49579814403` com build/deploy/Supabase Preview success, deployment `8572464753`, `?v=20261215a`). Conferido por HTTP e no navegador: assets novos, página real em 360 px sem rolagem horizontal e fixture retornando “Batalha não encontrada”.
 - [ ] Redesign "Cartaz de rua": revisar com Arthur e, com o "ok" dele, commitar a publicação e conferir o GitHub Pages. O commit local do redesign já está feito; nada foi enviado.
+- [ ] Perfil geral do MC: Arthur rodar `sql/17_perfil_publico_mc.sql` no SQL Editor do Supabase e conferir o select final (`funcao_perfil_publico = true` e `anon_le_perfil_publico = true`).
+- [ ] Perfil geral do MC: testar o Bomfim em `#/mc/06850f95-8cd8-4492-92b6-f06c7c762682` nas abas Geral e Histórico, em 1281 px e 360 px, e conferir a cidade no select do DDD 12 em `#/mc`.
+- [ ] Perfil geral do MC: publicar no GitHub Pages depois do "ok" de Arthur (pode ir junto com o redesign, se ele aprovar os dois).
 
 ## Decisões já tomadas (não perguntar de novo)
 
@@ -594,9 +621,11 @@ Pedido de Arthur: instalar e interpretar a skill **Astryx** e dar mais vida e co
 - Backup e restauração (15/12/2026): a restauração cobre dados de batalha, não o projeto inteiro; contas de login não são recriadas; o backup geral guarda nome/e-mail dos perfis só como registro e a restauração ignora perfis; as cópias pertencem ao administrador que restaura; foto, equipe e vínculos de MC não são restaurados; a confirmação é a palavra `RESTAURAR`; os slugs das cópias são `-restaurado`, `-restaurado-2` etc.; nada existente é apagado; o JSON usa nomes e índices internos, guarda `importacao_indice` nas listas e `criado_em` nas temporadas para preservar o desfazer e a ordem.
 - Exclusão de batalha (15/12/2026): Arthur decidiu manter a **confirmação simples** no diálogo, sem exigir a digitação do nome como sugeria a seção 11 do prompt. A exclusão continua lógica (só grava `excluida_em`) e reversível pelo administrador.
 - Redesign unslop (15/12/2026): a seção 12 do `PROMPT_ValeRANK.md` pedia neon e degradês; a instrução mais recente de Arthur (aplicar a skill unslop) prevalece, com o amarelo neon só como acento pequeno e sem gradientes. Fontes IBM Plex self-hosted com OFL; CSP `font-src 'self'`.
+- Perfil público do MC (15/12/2026): a página padrão é o **geral por conta** em `#/mc/:mcId`; a URL usa o id de um nome e o banco resolve a conta sem expor `usuario_id`. "Em disputa" exige batalha ativa, vínculo aprovado e temporada aberta; o histórico junta temporadas encerradas (melhor campanha, sem somar nomes) e o histórico importado (casado por id, nome ou apelido). Pontos de batalhas diferentes nunca são somados.
+- Cidade do MC (15/12/2026): lista **obrigatória** com as 38 cidades do DDD 12, salvas como "Cidade, SP"; cidade antiga fora da lista pode ser mantida, mas não é possível digitar uma nova. A validação é só no cliente; o banco continua aceitando texto de 2 a 80 caracteres.
 
 ## Próximo passo
 
-1. Revisar o redesign com Arthur e, com o "ok" dele, publicar no GitHub Pages.
+1. Revisar o redesign "Cartaz de rua" e o perfil geral do MC com Arthur; com o "ok" dele, publicar no GitHub Pages.
 2. Calibrar o parser quando surgirem os textos reais do WhatsApp.
 3. Fazer a revisão final do prompt (seções 5, 7, 11 e 13) e fechar o `PROGRESSO.md`.
