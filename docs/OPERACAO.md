@@ -86,8 +86,8 @@ Regras da restauração:
   importação** continua funcionando depois da restauração;
 - contas, equipe, vínculos de MC e foto **não** são restaurados: refaça esses
   ajustes na cópia, se precisar;
-- a restauração é uma transação por batalha: se uma falhar, aquela cópia não
-  fica pela metade.
+- a restauração inteira é atômica: se uma batalha falhar, nenhuma cópia do
+  arquivo fica gravada.
 
 ### Depois de testar
 
