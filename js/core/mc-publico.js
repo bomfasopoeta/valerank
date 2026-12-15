@@ -235,6 +235,29 @@ export function historicoDasTemporadas(grupo, dados) {
 }
 
 /**
+ * Nomes e apelidos da conta, sem repetir o nome principal nem variações de
+ * acento/caixa. Serve para o cabeçalho do perfil geral ("também conhecido
+ * como").
+ */
+export function apelidosDaConta(grupos = [], nomePrincipal = '') {
+  const vistos = new Set([chaveNome(nomePrincipal)]);
+  const lista = [];
+
+  for (const grupo of Array.isArray(grupos) ? grupos : []) {
+    for (const nome of grupo?.nomes ?? []) {
+      for (const candidato of [nome.nome, ...(nome.apelidos ?? [])]) {
+        const chave = chaveNome(candidato);
+        if (!chave || vistos.has(chave)) continue;
+        vistos.add(chave);
+        lista.push(String(candidato).trim());
+      }
+    }
+  }
+
+  return lista;
+}
+
+/**
  * Filtra o histórico importado de uma batalha para os nomes da conta. Casa
  * primeiro pelo `mc_id`; sem id, compara nome e apelidos sem acentos.
  */

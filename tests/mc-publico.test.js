@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   agruparBatalhasDoMc,
+  apelidosDaConta,
   historicoDasTemporadas,
   historicoImportadoDoMc,
   montarHistoricoDoMc,
@@ -130,6 +131,24 @@ test('separa o que está em disputa do que já encerrou', () => {
   assert.deepEqual(emDisputa.map((grupo) => grupo.batalhaId), ['batalha-a']);
   assert.deepEqual(encerradas.map((grupo) => grupo.batalhaId), ['batalha-b']);
   assert.deepEqual(separarBatalhasDoMc(), { emDisputa: [], encerradas: [] });
+});
+
+test('apelidos da conta juntam nomes das batalhas sem repetir', () => {
+  const grupos = agruparBatalhasDoMc([
+    ...LINHAS,
+    {
+      batalha_id: 'batalha-b',
+      batalha_nome: 'Batalha B',
+      mc_id: 'mc-3',
+      mc_nome: 'MC Um B',
+      mc_apelidos: ['Umzinho', 'MC Um'],
+      temporada_id: null
+    }
+  ]);
+
+  assert.deepEqual(apelidosDaConta(grupos, 'MC Um'), ['Umzinho', 'MC Dois', 'MC Um B']);
+  assert.deepEqual(apelidosDaConta(grupos, 'MC Um B'), ['MC Um', 'Umzinho', 'MC Dois']);
+  assert.deepEqual(apelidosDaConta(), []);
 });
 
 function dadosDaBatalha() {
