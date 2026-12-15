@@ -511,7 +511,7 @@ Implementação:
 - [ ] Etapa 9: Arthur aplicar `sql/15_backup_exportacao.sql` e `sql/16_backup_restauracao.sql` no Supabase e conferir os selects finais.
 - [ ] Etapa 9: testar no banco real o backup da batalha, o backup geral, a prévia, a confirmação errada, a restauração de uma cópia de teste, as abas públicas da cópia e o desfazer de uma importação restaurada.
 - [ ] Etapa 9: limpar as cópias de teste (excluir pela tela e apagar de vez com SQL, com autorização) e conferir a batalha real intacta.
-- [ ] Etapa 9: com o “ok” de Arthur, atualizar a versão dos assets (`?v=20261215c`), publicar e conferir o run do GitHub Pages.
+- [ ] Etapa 9: com o “ok” de Arthur, publicar (os assets já estão em `?v=20261215c` no local) e conferir o run do GitHub Pages.
 - [ ] Etapa 9: revisão final do prompt (seções 5, 7, 11 e 13) e fechamento do `PROGRESSO.md`.
 - [x] Publicar uma edição real (ou de teste) para o ranking público sair do estado vazio e ser conferido no site — a batalha real já tem edição publicada e o ranking foi conferido no site em 15/12/2026.
 - [x] Ajustes manuais: Arthur rodou `sql/13_ajustes_mc.sql` no SQL Editor em 15/12/2026 e o fixture `tmp/teste_ajustes_agente.sql`; o select final confirmou as funções/políticas e os 3/6/6/1/0 do fixture.
@@ -581,5 +581,5 @@ Implementação:
 ## Próximo passo
 
 1. **Etapa 9:** Arthur aplicar os SQL 15 e 16 no Supabase e testar exportar batalha, backup geral, prévia, restauração de uma cópia, abas públicas e desfazer importação restaurada; limpar as cópias de teste.
-2. Com o “ok” de Arthur, subir a versão dos assets para `?v=20261215c`, publicar e conferir o run do GitHub Pages.
+2. Com o “ok” de Arthur, publicar (os assets já estão em `?v=20261215c`) e conferir o run do GitHub Pages.
 3. Calibrar o parser quando surgirem os textos reais do WhatsApp.
