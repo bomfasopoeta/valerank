@@ -393,8 +393,9 @@ Plano em partes:
 - Se o nome já estiver vinculado a outra conta na mesma batalha, o vínculo é bloqueado com o aviso “Este nome já está vinculado a outra conta nesta batalha.”.
 - `sql/11_cidade_mc_chaveamento.sql` cria `perfis.cidade`, `salvar_minha_cidade`, `buscar_mcs_cadastrados`, `vincular_mc_na_batalha`, `cidades_mcs_da_batalha` e `cidades_mcs_publicas`. Conferido pela API em 14/12/2026: as cinco funções **já existem** no projeto, as quatro de organizador/MC recusam `anon` com `42501` e `cidades_mcs_publicas` responde para `anon` sem erro (lista vazia). Ou seja, o SQL 11 já está aplicado.
 - `index.html` em `?v=20261209f`. Testes: **231 passando**. Conferido no navegador com uma fixture em 1296px e 390px: cidade no ranking, no perfil e nos espaços da chave; combobox visível e dentro da tela; sem erros no console e sem rolagem horizontal na página (a chave mantém a rolagem interna no celular).
-- Commits locais `a5b8a81`, `1187598` e `2b56f88`, ainda **não enviados** ao GitHub.
-- Falta testar o fluxo ponta a ponta no banco real com o SQL 11 já aplicado: salvar cidade, buscar por nome/cidade, vincular uma conta e conferir o bloqueio de nome já vinculado.
+- Arthur confirmou em 14/12/2026 que todos os testes do roteiro funcionaram no banco real: cidade no perfil, busca por nome/cidade, vínculo automático, bloqueio de nome já vinculado e cidade no ranking/perfil público.
+- Publicado em 14/12/2026: push `d0e5cfe..849878c` para `main`. O run do Pages `49438737339` concluiu com sucesso em 2026-12-15T01:29:58Z e o site passou a servir `?v=20261209f`.
+- Conferido por HTTP e no navegador publicado: `index.html` com `20261209f`; CSS com `.chave-busca`, `.publico__mc-cidade` e `.edicao-mcs__cidade`; JS com `buscarMcsCadastrados` e `vincularMcNaBatalha`; ranking público de “Batalha Teste Etapa 4” abriu sem erros no console.
 
 ## Pendente
 
@@ -420,8 +421,8 @@ Plano em partes:
 - [x] Contas de MC: Arthur rodou `sql/09_contas_mc.sql` e `sql/10_vinculos_mc.sql` no SQL Editor e conferiu os selects finais em 09/12/2026.
 - [x] Contas de MC: teste ponta a ponta no banco real (cadastro, aprovação, busca, pedido, fila e resumo) funcionou em 09/12/2026; publicado no GitHub Pages no mesmo dia.
 - [x] Cidade do MC: SQL 11 já aplicado no Supabase; conferido pela API em 14/12/2026 (as cinco funções existem e os grants estão corretos).
-- [ ] Cidade do MC: testar no banco real o campo “Cidade e UF”, a busca por nome/cidade no passo 4, o vínculo automático, o bloqueio de nome já vinculado e a cidade no ranking/perfil público.
-- [ ] Cidade do MC: publicar no GitHub Pages depois do teste e do “ok” de Arthur.
+- [x] Cidade do MC: teste ponta a ponta no banco real confirmado por Arthur em 14/12/2026.
+- [x] Cidade do MC: publicado no GitHub Pages em 14/12/2026 (`?v=20261209f`).
 - [ ] Etapa 8 (ou aba de MCs completa): decidir a ordem com Arthur antes de começar. A primeira entrega de MCs cobre conta, vínculo e perfil; a aba completa de MCs do organizador, a união de duplicados e os ajustes manuais ficam para depois.
 - [ ] Publicar uma edição real (ou de teste) para o ranking público sair do estado vazio e ser conferido no site.
 
@@ -482,6 +483,5 @@ Plano em partes:
 
 ## Próximo passo
 
-1. Testar a cidade e o vínculo automático no banco real (SQL 11 já aplicado) e publicar depois do “ok” de Arthur.
-2. Decidir com Arthur a ordem do que vem agora: **aba completa de MCs do organizador** (com união de duplicados e ajustes manuais) ou **etapa 8 — histórico importado**.
-3. Publicar uma edição real (ou de teste) para o ranking público sair do estado vazio e ser conferido no site.
+1. Decidir com Arthur a ordem do que vem agora: **aba completa de MCs do organizador** (com união de duplicados e ajustes manuais) ou **etapa 8 — histórico importado**.
+2. Publicar uma edição real (ou de teste) para o ranking público sair do estado vazio e ser conferido no site.
