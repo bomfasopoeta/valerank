@@ -369,6 +369,7 @@ test('monta o histórico por batalha, pulando batalhas sem nada', () => {
   assert.equal(historico.length, 1);
   assert.equal(historico[0].batalhaId, 'batalha-a');
   assert.equal(historico[0].erro, false);
+  assert.equal(historico[0].nomes.length, 1);
   assert.equal(historico[0].temporadas.length, 1);
   assert.equal(historico[0].importado.anos.length, 1);
 });

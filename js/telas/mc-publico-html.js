@@ -246,6 +246,21 @@ function blocoDeHistorico(item) {
     `
     : '';
 
+  const nomes = Array.isArray(item.nomes) ? item.nomes : [];
+  const detalhes = item.batalhaSlug && nomes.length > 0
+    ? `
+      <div class="mc-geral__detalhes">
+        ${nomes.map((nome) => `
+          <a class="mc-link" href="${hrefNaBatalha(item.batalhaSlug, nome.mcId)}">
+            ${nomes.length === 1
+              ? 'Ver detalhes na batalha'
+              : `Ver ${escaparHtml(nome.nome)}`}
+          </a>
+        `).join('')}
+      </div>
+    `
+    : '';
+
   return `
     <article class="cartao mc-geral__historico">
       <header class="mc-geral__batalha-topo">
@@ -261,6 +276,7 @@ function blocoDeHistorico(item) {
         : ''}
       ${temporadas}
       ${importado}
+      ${detalhes}
     </article>
   `;
 }

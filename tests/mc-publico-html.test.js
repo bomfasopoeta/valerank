@@ -35,6 +35,7 @@ const HISTORICO = {
   batalhaNome: 'Batalha B',
   batalhaSlug: 'batalha-b',
   batalhaCidade: 'Taubaté',
+  nomes: [{ mcId: 'mc-1', nome: 'MC Um', apelidos: [] }],
   erro: false,
   temporadas: [{
     temporadaId: 't2',
@@ -142,6 +143,8 @@ test('aba histórico mostra temporadas encerradas e o histórico importado', () 
   assert.match(html, /Copa da Vila/);
   assert.match(html, /Campeão/);
   assert.match(html, /não entra no ranking calculado/);
+  assert.match(html, /#\/batalha\/batalha-b\/mc\/mc-1/);
+  assert.match(html, /Ver detalhes na batalha/);
 });
 
 test('histórico usa singular nos números de uma temporada', () => {
@@ -164,6 +167,24 @@ test('histórico usa singular nos números de uma temporada', () => {
   assert.match(html, /1 título ·/);
   assert.match(html, /1 vice ·/);
   assert.match(html, /1 participação/);
+});
+
+test('histórico lista um link de detalhe por nome da conta', () => {
+  const html = pagina({
+    aba: 'historico',
+    historico: [{
+      ...HISTORICO,
+      nomes: [
+        { mcId: 'mc-1', nome: 'MC Um', apelidos: [] },
+        { mcId: 'mc-2', nome: 'MC Um B', apelidos: [] }
+      ]
+    }]
+  });
+
+  assert.match(html, /#\/batalha\/batalha-b\/mc\/mc-1/);
+  assert.match(html, /#\/batalha\/batalha-b\/mc\/mc-2/);
+  assert.match(html, /Ver MC Um B/);
+  assert.doesNotMatch(html, /Ver detalhes na batalha/);
 });
 
 test('aba histórico avisa quando não há nada e quando a batalha falhou', () => {

@@ -5111,6 +5111,13 @@
   gap: 0.45rem;
 }
 
+.mc-geral__detalhes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  margin-top: var(--esp-4);
+}
+
 @media (max-width: 900px) {
   .mc-geral__numeros {
     grid-template-columns: repeat(3, minmax(0, 1fr));

@@ -355,6 +355,7 @@ export function montarHistoricoDoMc(grupos = [], dadosPorBatalha = new Map()) {
       batalhaNome: grupo.batalhaNome,
       batalhaSlug: grupo.batalhaSlug,
       batalhaCidade: grupo.batalhaCidade,
+      nomes: grupo.nomes,
       erro,
       temporadas: temporadas.temporadas,
       importado
