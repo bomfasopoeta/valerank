@@ -5,6 +5,7 @@ import {
   calcularRankingPublico,
   filtrarBatalhasPublicas,
   montarCampeoes,
+  montarHistoricoPublico,
   montarTextoRanking,
   ultimaDataDasEdicoes,
   vencedoresDaEdicao
@@ -372,4 +373,45 @@ test('ranking público aceita ajustes ausentes ou inválidos', () => {
   assert.deepEqual(comOpcoesVazias.linhas, semOpcoes.linhas);
   assert.deepEqual(comAjustesInvalidos.linhas, semOpcoes.linhas);
   assert.ok(semOpcoes.linhas.every((linha) => Array.isArray(linha.ajustes) && linha.ajustes.length === 0));
+});
+
+test('histórico público usa o nome atual do MC e agrupa por ano', () => {
+  const historico = {
+    rankings: [
+      {
+        id: 'r1',
+        ano: 2025,
+        rotulo: 'Anual',
+        escopo: 'anual',
+        listas: [{
+          id: 'l1',
+          metrica: 'pontos',
+          completa: true,
+          itens: [
+            { mc_id: 'mc-a', nome: 'Nome antigo', posicao: 1, valor: 10 },
+            { mc_id: null, nome: 'MC sem vínculo', posicao: 2, valor: 8 }
+          ]
+        }]
+      },
+      { id: 'r2', ano: 2026, rotulo: 'Temporada 2026', escopo: 'temporada', listas: [] }
+    ],
+    titulos: [
+      { id: 't2', ano: 2025, numero: 2, ordem: 2, mcs: [{ mc_id: 'mc-a', nome: 'Nome antigo' }] },
+      { id: 't1', ano: 2025, numero: 1, ordem: 1, mcs: [{ mc_id: null, nome: 'MC Beta' }] }
+    ]
+  };
+
+  const resultado = montarHistoricoPublico(historico, new Map([['mc-a', 'MC Atual']]));
+
+  assert.equal(resultado.rankings[0].listas[0].itens[0].nome, 'MC Atual');
+  assert.equal(resultado.rankings[0].listas[0].itens[1].nome, 'MC sem vínculo');
+  assert.deepEqual(resultado.anos.map((grupo) => grupo.ano), ['2026', '2025']);
+  assert.deepEqual(resultado.anos[1].titulos.map((titulo) => titulo.numero), [1, 2]);
+  assert.deepEqual(resultado.titulos[0].campeoes, ['MC Beta']);
+  assert.equal(resultado.anos[0].rankings[0].rotulo, 'Temporada 2026');
+});
+
+test('histórico público vazio devolve listas vazias', () => {
+  const resultado = montarHistoricoPublico(null, new Map());
+  assert.deepEqual(resultado, { rankings: [], titulos: [], anos: [] });
 });

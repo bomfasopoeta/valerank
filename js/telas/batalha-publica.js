@@ -1,6 +1,7 @@
 import {
   calcularRankingPublico,
   montarCampeoes,
+  montarHistoricoPublico,
   montarTextoRanking,
   ultimaDataDasEdicoes
 } from '../core/publico.js';
@@ -205,6 +206,9 @@ export const telaBatalhaPublica = {
     const aba = ['ranking', 'edicoes', 'campeoes', 'historico'].includes(query.get('aba'))
       ? query.get('aba')
       : 'ranking';
+    const historico = aba === 'campeoes' || aba === 'historico'
+      ? montarHistoricoPublico(dados.historico, nomesPorId)
+      : null;
 
     tituloAtual = `${batalha.nome} — ValeRANK`;
     nomeAtual = batalha.nome;
@@ -269,6 +273,7 @@ export const telaBatalhaPublica = {
       edicaoPendente: numeroSelecionado !== null,
       mcs,
       nomesPorId,
+      historico,
       periodoQuery: queryPeriodo
     });
   },

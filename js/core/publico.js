@@ -197,6 +197,74 @@ export function montarCampeoes(itens = [], nomesPorId = new Map()) {
 }
 
 /**
+ * Organiza o histórico importado para as abas públicas. O nome atual do MC
+ * (quando `mc_id` existe) tem prioridade sobre o texto gravado na importação,
+ * para acompanhar renomeações e uniões. Nada aqui entra no ranking calculado
+ * nem na contagem de títulos do sistema: é só registro.
+ */
+export function montarHistoricoPublico(historico = {}, nomesPorId = new Map()) {
+  const nomeDoHistorico = (item) => {
+    if (item?.mc_id && nomesPorId.has(item.mc_id)) return nomesPorId.get(item.mc_id);
+    return String(item?.nome ?? '').trim() || 'MC removido';
+  };
+
+  const rankings = (Array.isArray(historico?.rankings) ? historico.rankings : [])
+    .map((ranking) => ({
+      ...ranking,
+      listas: (Array.isArray(ranking.listas) ? ranking.listas : []).map((lista) => ({
+        ...lista,
+        itens: (Array.isArray(lista.itens) ? lista.itens : []).map((item) => ({
+          ...item,
+          nome: nomeDoHistorico(item)
+        }))
+      }))
+    }));
+
+  const titulos = (Array.isArray(historico?.titulos) ? historico.titulos : [])
+    .map((titulo) => ({
+      ...titulo,
+      campeoes: (Array.isArray(titulo.mcs) ? titulo.mcs : [])
+        .map((mc) => nomeDoHistorico(mc))
+    }))
+    .sort((a, b) => {
+      const numeroA = Number.isInteger(a.numero) ? a.numero : null;
+      const numeroB = Number.isInteger(b.numero) ? b.numero : null;
+      if (numeroA !== null && numeroB !== null) {
+        return numeroA - numeroB || (Number(a.ordem) || 0) - (Number(b.ordem) || 0);
+      }
+      if (numeroA !== null) return -1;
+      if (numeroB !== null) return 1;
+      return String(a.data ?? '').localeCompare(String(b.data ?? ''))
+        || (Number(a.ordem) || 0) - (Number(b.ordem) || 0);
+    });
+
+  const anos = new Map();
+  const grupoDoAno = (ano) => {
+    const chave = String(ano ?? 'Sem ano');
+    if (!anos.has(chave)) anos.set(chave, { ano: chave, rankings: [], titulos: [] });
+    return anos.get(chave);
+  };
+
+  for (const ranking of rankings) {
+    grupoDoAno(ranking.ano).rankings.push(ranking);
+  }
+  for (const titulo of titulos) {
+    grupoDoAno(titulo.ano).titulos.push(titulo);
+  }
+
+  const listaAnos = [...anos.values()].sort((a, b) => {
+    const numeroA = Number(a.ano);
+    const numeroB = Number(b.ano);
+    if (Number.isFinite(numeroA) && Number.isFinite(numeroB)) return numeroB - numeroA;
+    if (Number.isFinite(numeroA)) return -1;
+    if (Number.isFinite(numeroB)) return 1;
+    return String(a.ano).localeCompare(String(b.ano), 'pt-BR');
+  });
+
+  return { rankings, titulos, anos: listaAnos };
+}
+
+/**
  * Última data (AAAA-MM-DD) entre as edições, para o cabeçalho do ranking.
  */
 export function ultimaDataDasEdicoes(itens = []) {

@@ -3122,6 +3122,47 @@
   margin-top: 0.8rem;
 }
 
+.publico__historico {
+  margin-top: var(--esp-5);
+}
+
+.publico__historico .publico__subtitulo {
+  margin-bottom: 0.35rem;
+}
+
+.publico__historico-ranking {
+  margin-top: 1.1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--borda);
+}
+
+.publico__historico-ranking:first-of-type {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.publico__historico-titulo {
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.publico__historico-lista {
+  margin-top: 0.85rem;
+}
+
+.publico__historico-lista-topo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.publico__historico-lista .tabela-wrap {
+  margin-top: 0.5rem;
+}
+
 .publico__numeros {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));

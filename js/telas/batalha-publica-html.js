@@ -399,8 +399,54 @@ function abaEdicoes({
   `;
 }
 
-function abaCampeoes({ campeoes, slug }) {
-  if (!campeoes || campeoes.anos.length === 0) {
+function tituloImportadoHtml(titulo) {
+  const rotulo = Number.isInteger(titulo.numero)
+    ? `Edição ${titulo.numero}`
+    : (titulo.nome_evento || 'Evento');
+  const campeoes = titulo.campeoes.length > 0
+    ? titulo.campeoes.join(' + ')
+    : 'Sem campeão registrado';
+
+  return `
+    <li class="publico__ano-item">
+      <strong>${escaparHtml(rotulo)}</strong>
+      ${titulo.data ? `<span class="publico__meta">${escaparHtml(formatarDataSimples(titulo.data))}</span>` : ''}
+      <span>${escaparHtml(campeoes)}</span>
+      ${titulo.etiqueta ? `<span class="publico__meta">${escaparHtml(titulo.etiqueta)}</span>` : ''}
+      ${titulo.especial ? '<span class="selo selo--neon">Especial</span>' : ''}
+      ${titulo.cancelada ? '<span class="selo selo--demo">Cancelada</span>' : ''}
+    </li>
+  `;
+}
+
+function titulosImportadosHtml(grupos) {
+  return `
+    <section class="publico__historico" aria-labelledby="titulo-titulos-importados">
+      <h2 class="publico__subtitulo" id="titulo-titulos-importados">Títulos do histórico importado</h2>
+      <p class="publico__nota">
+        Registro do texto original do WhatsApp, sem recálculo. Não soma na tabela acima
+        nem no ranking calculado.
+      </p>
+      <div class="publico__anos">
+        ${grupos.map((grupo) => `
+          <section class="cartao publico__ano" aria-labelledby="titulos-ano-${escaparHtml(grupo.ano)}">
+            <h3 class="publico__ano-titulo" id="titulos-ano-${escaparHtml(grupo.ano)}">${escaparHtml(grupo.ano)}</h3>
+            <ul class="publico__ano-lista">
+              ${grupo.titulos.map(tituloImportadoHtml).join('')}
+            </ul>
+          </section>
+        `).join('')}
+      </div>
+    </section>
+  `;
+}
+
+function abaCampeoes({ campeoes, slug, historico = null }) {
+  const anos = campeoes?.anos ?? [];
+  const gruposImportados = (historico?.anos ?? [])
+    .filter((grupo) => grupo.titulos.length > 0);
+
+  if (anos.length === 0 && gruposImportados.length === 0) {
     return estadoVazio({
       titulo: 'Nenhum campeão registrado',
       texto: 'Os campeões aparecem aqui quando a primeira edição for publicada.'
@@ -410,58 +456,139 @@ function abaCampeoes({ campeoes, slug }) {
   return `
     <p class="publico__nota">
       Campeões das edições registradas no sistema. O histórico importado do WhatsApp
-      entra na etapa 8 e não entra nesta lista.
+      aparece numa lista separada e não entra nesta contagem nem no ranking calculado.
     </p>
 
-    <div class="publico__anos">
-      ${campeoes.anos.map((grupo) => `
-        <section class="cartao publico__ano" aria-labelledby="ano-${escaparHtml(grupo.ano)}">
-          <h2 class="publico__ano-titulo" id="ano-${escaparHtml(grupo.ano)}">${escaparHtml(grupo.ano)}</h2>
-          <ul class="publico__ano-lista">
-            ${grupo.edicoes.map((edicao) => `
-              <li class="publico__ano-item">
-                <a href="${hrefBatalha(slug, `aba=edicoes&edicao=${encodeURIComponent(edicao.numero)}`)}">
-                  Edição ${escaparHtml(edicao.numero)}
-                </a>
-                <span class="publico__meta">${escaparHtml(formatarDataSimples(edicao.data))}</span>
-                <strong>${escaparHtml(edicao.campeoes.join(' + '))}</strong>
-                ${edicao.especial
-                  ? `<span class="selo selo--neon">${escaparHtml(edicao.especial_nome || 'Especial')}</span>`
-                  : ''}
-              </li>
-            `).join('')}
-          </ul>
-        </section>
-      `).join('')}
-    </div>
+    ${anos.length === 0
+      ? '<p class="publico__nota">Nenhuma edição do sistema publicada ainda.</p>'
+      : `
+        <div class="publico__anos">
+          ${anos.map((grupo) => `
+            <section class="cartao publico__ano" aria-labelledby="ano-${escaparHtml(grupo.ano)}">
+              <h2 class="publico__ano-titulo" id="ano-${escaparHtml(grupo.ano)}">${escaparHtml(grupo.ano)}</h2>
+              <ul class="publico__ano-lista">
+                ${grupo.edicoes.map((edicao) => `
+                  <li class="publico__ano-item">
+                    <a href="${hrefBatalha(slug, `aba=edicoes&edicao=${encodeURIComponent(edicao.numero)}`)}">
+                      Edição ${escaparHtml(edicao.numero)}
+                    </a>
+                    <span class="publico__meta">${escaparHtml(formatarDataSimples(edicao.data))}</span>
+                    <strong>${escaparHtml(edicao.campeoes.join(' + '))}</strong>
+                    ${edicao.especial
+                      ? `<span class="selo selo--neon">${escaparHtml(edicao.especial_nome || 'Especial')}</span>`
+                      : ''}
+                  </li>
+                `).join('')}
+              </ul>
+            </section>
+          `).join('')}
+        </div>
 
-    <section class="cartao publico__totais" aria-labelledby="titulo-totais">
-      <h2 class="publico__subtitulo" id="titulo-totais">Títulos por MC</h2>
-      <div class="tabela-wrap">
-        <table class="tabela">
-          <thead>
-            <tr><th scope="col">MC</th><th scope="col" class="num">Títulos</th></tr>
-          </thead>
-          <tbody>
-            ${campeoes.totais.map((linha) => `
-              <tr>
-                <td class="mc">${escaparHtml(linha.nome)}</td>
-                <td class="num destaque">${linha.titulos}</td>
-              </tr>
-            `).join('')}
-          </tbody>
-        </table>
-      </div>
-    </section>
+        <section class="cartao publico__totais" aria-labelledby="titulo-totais">
+          <h2 class="publico__subtitulo" id="titulo-totais">Títulos por MC</h2>
+          <div class="tabela-wrap">
+            <table class="tabela">
+              <thead>
+                <tr><th scope="col">MC</th><th scope="col" class="num">Títulos</th></tr>
+              </thead>
+              <tbody>
+                ${campeoes.totais.map((linha) => `
+                  <tr>
+                    <td class="mc">${escaparHtml(linha.nome)}</td>
+                    <td class="num destaque">${linha.titulos}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      `}
+
+    ${gruposImportados.length > 0 ? titulosImportadosHtml(gruposImportados) : ''}
   `;
 }
 
-function abaHistorico() {
-  return estadoVazio({
-    titulo: 'Histórico anual',
-    texto: 'A importação do histórico do WhatsApp entra na etapa 8. '
-      + 'Por enquanto, o ranking anual calculado usa só as edições publicadas no sistema.'
-  });
+const ROTULOS_METRICA = Object.freeze({
+  pontos: 'Pontos',
+  twolalas: 'Twolalas',
+  titulos: 'Títulos'
+});
+
+function listaImportadaHtml(lista) {
+  const metrica = ROTULOS_METRICA[lista.metrica] ?? lista.metrica ?? 'Ranking';
+  const itens = Array.isArray(lista.itens) ? lista.itens : [];
+
+  return `
+    <div class="publico__historico-lista">
+      <div class="publico__historico-lista-topo">
+        <span class="publico__meta">Ranking por ${escaparHtml(metrica)}</span>
+        <span class="selo">${lista.completa ? 'Lista completa' : 'Top 3'}</span>
+      </div>
+      ${itens.length === 0
+        ? '<p class="publico__nota">Nenhum item nesta lista.</p>'
+        : `
+          <div class="tabela-wrap">
+            <table class="tabela">
+              <thead>
+                <tr>
+                  <th scope="col">#</th>
+                  <th scope="col">MC</th>
+                  <th scope="col" class="num">${escaparHtml(metrica)}</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${itens.map((item) => `
+                  <tr>
+                    <td>${item.posicao ?? '—'}</td>
+                    <td class="mc">${escaparHtml(item.nome)}</td>
+                    <td class="num destaque">${item.valor ?? '—'}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `}
+    </div>
+  `;
+}
+
+function rankingImportadoHtml(ranking) {
+  const rotulo = String(ranking.rotulo ?? '').trim() || 'Ranking';
+  return `
+    <article class="publico__historico-ranking">
+      <h3 class="publico__historico-titulo">${escaparHtml(rotulo)}</h3>
+      ${(ranking.listas ?? []).map(listaImportadaHtml).join('')}
+    </article>
+  `;
+}
+
+function abaHistorico({ historico = null } = {}) {
+  const grupos = (historico?.anos ?? [])
+    .filter((grupo) => grupo.rankings.length > 0);
+
+  if (grupos.length === 0) {
+    return estadoVazio({
+      titulo: 'Nenhum ranking importado',
+      texto: 'Quando o organizador importar o histórico do WhatsApp, os rankings anuais '
+        + 'e de temporada aparecem aqui como registro. Eles não somam no ranking calculado.'
+    });
+  }
+
+  return `
+    <p class="publico__nota">
+      Rankings anuais e de temporada importados do texto do WhatsApp. É o registro
+      do que foi publicado na época: não recalcula pontos e não entra no ranking calculado.
+    </p>
+
+    <div class="publico__anos">
+      ${grupos.map((grupo) => `
+        <section class="cartao publico__ano" aria-labelledby="ranking-ano-${escaparHtml(grupo.ano)}">
+          <h2 class="publico__ano-titulo" id="ranking-ano-${escaparHtml(grupo.ano)}">${escaparHtml(grupo.ano)}</h2>
+          ${grupo.rankings.map(rankingImportadoHtml).join('')}
+        </section>
+      `).join('')}
+    </div>
+  `;
 }
 
 export function renderizarBatalhaPublica({
@@ -479,6 +606,7 @@ export function renderizarBatalhaPublica({
   edicaoPendente = false,
   mcs = [],
   nomesPorId = new Map(),
+  historico = null,
   periodoQuery = ''
 } = {}) {
   const conteudo = aba === 'edicoes'
@@ -493,9 +621,9 @@ export function renderizarBatalhaPublica({
       edicaoPendente
     })
     : aba === 'campeoes'
-      ? abaCampeoes({ campeoes, slug })
+      ? abaCampeoes({ campeoes, slug, historico })
       : aba === 'historico'
-        ? abaHistorico()
+        ? abaHistorico({ historico })
         : tabelaRanking({
           slug,
           ranking,

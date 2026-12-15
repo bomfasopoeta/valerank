@@ -1,4 +1,5 @@
 import { supabase } from '../supabase.js';
+import { carregarHistoricoPublico } from './importador.js';
 
 const CAMPOS_EDICAO = [
   'id', 'numero', 'data', 'temporada_id', 'tamanho_chave', 'formato_chave',
@@ -42,15 +43,22 @@ export async function carregarBatalhaPublica(slug) {
   return { batalha: data };
 }
 
+function normalizarHistorico(dados) {
+  return {
+    rankings: Array.isArray(dados?.rankings) ? dados.rankings : [],
+    titulos: Array.isArray(dados?.titulos) ? dados.titulos : []
+  };
+}
+
 /**
  * Carrega tudo o que a página pública precisa de uma vez: temporadas,
- * edições publicadas, MCs, ajustes manuais (sem motivo nem autor) e, para
- * cada edição, lados e confrontos completos.
- * A cidade e os ajustes são opcionais: se o SQL 11 ou o 13 ainda não foi
- * rodado, a página continua funcionando sem eles.
+ * edições publicadas, MCs, ajustes manuais (sem motivo nem autor), histórico
+ * importado e, para cada edição, lados e confrontos completos.
+ * Cidade, ajustes e histórico são opcionais: se o SQL 11, 13 ou 14 ainda não
+ * foi rodado, a página continua funcionando sem eles.
  */
 export async function carregarDadosPublicos(batalhaId) {
-  const [temporadasResp, edicoesResp, mcsResp, cidadesResp, ajustesResp] = await Promise.all([
+  const [temporadasResp, edicoesResp, mcsResp, cidadesResp, ajustesResp, historicoResp] = await Promise.all([
     supabase
       .from('temporadas')
       .select('id, nome, encerrada_em, criado_em')
@@ -68,7 +76,8 @@ export async function carregarDadosPublicos(batalhaId) {
       .eq('batalha_id', batalhaId)
       .order('nome'),
     supabase.rpc('cidades_mcs_publicas', { p_batalha_id: batalhaId }),
-    supabase.rpc('listar_ajustes_mc_publicos', { p_batalha_id: batalhaId })
+    supabase.rpc('listar_ajustes_mc_publicos', { p_batalha_id: batalhaId }),
+    carregarHistoricoPublico(batalhaId)
   ]);
 
   const erro = temporadasResp.error || edicoesResp.error || mcsResp.error;
@@ -77,6 +86,9 @@ export async function carregarDadosPublicos(batalhaId) {
   const edicoes = edicoesResp.data ?? [];
   const temporadas = temporadasResp.data ?? [];
   const ajustes = ajustesResp.error ? [] : (ajustesResp.data ?? []);
+  const historico = historicoResp.error
+    ? normalizarHistorico(null)
+    : normalizarHistorico(historicoResp.data);
   const cidades = new Map(
     (cidadesResp.error ? [] : (cidadesResp.data ?? []))
       .map((linha) => [linha.mc_id, linha.cidade])
@@ -87,7 +99,7 @@ export async function carregarDadosPublicos(batalhaId) {
   }));
 
   if (edicoes.length === 0) {
-    return { temporadas, edicoes, mcs, porEdicao: new Map(), ajustes };
+    return { temporadas, edicoes, mcs, porEdicao: new Map(), ajustes, historico };
   }
 
   const ids = edicoes.map((edicao) => edicao.id);
@@ -148,5 +160,5 @@ export async function carregarDadosPublicos(batalhaId) {
     });
   }
 
-  return { temporadas, edicoes, mcs, porEdicao, ajustes };
+  return { temporadas, edicoes, mcs, porEdicao, ajustes, historico };
 }

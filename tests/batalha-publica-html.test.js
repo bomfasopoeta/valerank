@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   calcularRankingPublico,
   montarCampeoes,
+  montarHistoricoPublico,
   montarTextoRanking,
   ultimaDataDasEdicoes
 } from '../js/core/publico.js';
@@ -219,6 +220,37 @@ test('detalhe da edição tem acordeão por fase para o celular', () => {
   assert.ok(posicao('Semifinal') < posicao('Final'));
 });
 
+const HISTORICO = {
+  rankings: [{
+    id: 'ranking-1',
+    escopo: 'anual',
+    ano: 2025,
+    rotulo: 'Anual 2025',
+    listas: [{
+      id: 'lista-1',
+      metrica: 'pontos',
+      completa: true,
+      itens: [
+        { mc_id: 'A', nome: 'MC A', posicao: 1, valor: 42 },
+        { mc_id: null, nome: 'MC Sem Vínculo', posicao: 2, valor: 30 }
+      ]
+    }]
+  }],
+  titulos: [{
+    id: 'titulo-1',
+    ano: 2025,
+    numero: 7,
+    ordem: 7,
+    especial: true,
+    cancelada: false,
+    mcs: [{ mc_id: 'A', nome: 'MC A' }]
+  }]
+};
+
+function historicoPublico() {
+  return montarHistoricoPublico(HISTORICO, NOMES);
+}
+
 test('aba Campeões mostra anos, títulos por MC e o aviso do histórico', () => {
   const html = base({
     aba: 'campeoes',
@@ -233,6 +265,34 @@ test('aba Campeões mostra anos, títulos por MC e o aviso do histórico', () =>
   assert.doesNotMatch(html, /Copiar ranking/);
 });
 
+test('aba Campeões lista o histórico importado sem somar nos títulos', () => {
+  const html = base({
+    aba: 'campeoes',
+    campeoes: montarCampeoes([ITEM], NOMES),
+    historico: historicoPublico()
+  });
+
+  assert.match(html, /Títulos do histórico importado/);
+  assert.match(html, /Edição 7/);
+  assert.match(html, /Especial/);
+  assert.equal((html.match(/<td class="num destaque">1<\/td>/g) ?? []).length, 1);
+  assert.doesNotMatch(html, /<td class="num destaque">2<\/td>/);
+  assert.ok(html.indexOf('Títulos por MC') < html.indexOf('Títulos do histórico importado'));
+});
+
+test('aba Campeões só com histórico importado não fica vazia', () => {
+  const html = base({
+    aba: 'campeoes',
+    campeoes: { anos: [], totais: [] },
+    historico: historicoPublico()
+  });
+
+  assert.match(html, /Nenhuma edição do sistema publicada ainda/);
+  assert.match(html, /Títulos do histórico importado/);
+  assert.match(html, /Edição 7/);
+  assert.doesNotMatch(html, /Nenhum campeão registrado/);
+});
+
 test('aba Campeões sem edições mostra estado vazio', () => {
   const html = base({
     aba: 'campeoes',
@@ -242,11 +302,23 @@ test('aba Campeões sem edições mostra estado vazio', () => {
   assert.match(html, /Nenhum campeão registrado/);
 });
 
-test('aba Histórico anual explica que a importação vem na etapa 8', () => {
-  const html = base({ aba: 'historico' });
+test('aba Histórico anual mostra o ranking importado sem entrar no cálculo', () => {
+  const html = base({ aba: 'historico', historico: historicoPublico() });
 
   assert.match(html, /Histórico anual/);
-  assert.match(html, /etapa 8/);
+  assert.match(html, /Ranking por Pontos/);
+  assert.match(html, /Anual 2025/);
+  assert.match(html, /Lista completa/);
+  assert.match(html, /MC Sem Vínculo/);
+  assert.match(html, /42/);
+  assert.match(html, /não recalcula pontos/);
+});
+
+test('aba Histórico anual sem importação explica o estado vazio', () => {
+  const html = base({ aba: 'historico', historico: null });
+
+  assert.match(html, /Nenhum ranking importado/);
+  assert.match(html, /não somam no ranking calculado/);
 });
 
 test('página pública escapa o conteúdo digitado', () => {
