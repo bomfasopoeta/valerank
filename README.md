@@ -2,7 +2,7 @@
 
 Ranking, chaveamento e histórico de batalhas de rima. O organizador registra as edições e o sistema calcula pontos, twolalas e títulos.
 
-**Status:** etapas 2 a 8 publicadas em `https://bomfasopoeta.github.io/valerank/` (`?v=20261215b`). A etapa 9 (backup, revisão final e documentação) está **em andamento**: as telas de exportação e restauração, os scripts `sql/15_backup_exportacao.sql` e `sql/16_backup_restauracao.sql` e os testes automatizados estão prontos; faltam a aplicação dos scripts no Supabase, o teste real de restauração e a publicação, que só acontece com o “ok” de Arthur. O modo de pontuação é **somente colocação final**.
+**Status:** etapas 2 a 9 publicadas em `https://bomfasopoeta.github.io/valerank/` (`?v=20261215c`). A etapa 9 (backup, revisão final e documentação) foi testada no banco real em 15/12/2026: backup da batalha e backup geral, prévia, confirmação `RESTAURAR`, restauração de uma cópia, conferência das abas públicas e limpeza da cópia. Os scripts `sql/15_backup_exportacao.sql` e `sql/16_backup_restauracao.sql` estão aplicados no Supabase. O modo de pontuação é **somente colocação final**.
 
 ## Como rodar localmente
 
@@ -126,7 +126,7 @@ O envio ao GitHub só acontece com o “ok” de Arthur.
 | 6 — registro de edição | publicada |
 | 7 — páginas públicas, busca e “Copiar ranking” | publicada |
 | 8 — importação de histórico | publicada; calibração do parser fica para quando surgirem textos reais |
-| 9 — backup, revisão final e documentação | em andamento |
+| 9 — backup, revisão final e documentação | publicada |
 
 ## Documentação
 
