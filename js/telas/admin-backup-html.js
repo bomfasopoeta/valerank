@@ -58,7 +58,7 @@ export function renderizarPainelBackup() {
         <div class="campo backup__campo">
           <label class="campo__rotulo" for="backup-arquivo">Arquivo JSON do backup</label>
           <input
-            class="campo__controle"
+            class="campo__controle campo__controle--arquivo"
             id="backup-arquivo"
             type="file"
             accept="application/json,.json"
