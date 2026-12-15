@@ -74,6 +74,7 @@ export function mensagensDaUniaoMc(resultado = {}) {
   const duplicado = resultado?.duplicado_nome || 'o nome que sumiu';
   const lados = Number(resultado?.lados) || 0;
   const pedidos = Number(resultado?.pedidos) || 0;
+  const ajustes = Number(resultado?.ajustes) || 0;
   const repetidas = Number(resultado?.edicoes_repetidas) || 0;
 
   const partes = [];
@@ -83,8 +84,14 @@ export function mensagensDaUniaoMc(resultado = {}) {
   if (pedidos > 0) {
     partes.push(pedidos === 1 ? '1 pedido' : `${pedidos} pedidos`);
   }
+  if (ajustes > 0) {
+    partes.push(ajustes === 1 ? '1 ajuste manual' : `${ajustes} ajustes manuais`);
+  }
 
-  const detalhe = partes.length > 0 ? ` (${partes.join(' e ')})` : '';
+  const lista = partes.length === 1
+    ? partes[0]
+    : `${partes.slice(0, -1).join(', ')} e ${partes[partes.length - 1]}`;
+  const detalhe = partes.length > 0 ? ` (${lista})` : '';
   const mensagens = [
     {
       texto: `“${duplicado}” foi unido a “${principal}”${detalhe}.`,
@@ -126,7 +133,7 @@ function nomeVazio(vinculo) {
 
 /**
  * Monta o resumo do MC por batalha. Cada batalha usa só as edições publicadas
- * dela; os pontos de batalhas diferentes nunca são somados.
+ * e os ajustes manuais dela; os pontos de batalhas diferentes nunca são somados.
  *
  * `vinculos` são os pedidos aprovados (com batalha_id, mc_id, batalha_nome,
  * batalha_slug e mc_nome). `dadosPorBatalha` é um Map com o retorno de
@@ -166,10 +173,11 @@ export function montarResumoMc(vinculos = [], dadosPorBatalha = new Map()) {
     }
 
     const itens = dados.porEdicao instanceof Map ? [...dados.porEdicao.values()] : [];
-    grupo.semDados = itens.length === 0;
+    const ajustes = Array.isArray(dados.ajustes) ? dados.ajustes : [];
+    grupo.semDados = itens.length === 0 && ajustes.length === 0;
     if (grupo.semDados) continue;
 
-    const ranking = calcularRankingPublico(itens);
+    const ranking = calcularRankingPublico(itens, { ajustes });
     const porMc = new Map(ranking.linhas.map((linha) => [linha.mcId, linha]));
 
     grupo.nomes = grupo.nomes.map((nome) => {

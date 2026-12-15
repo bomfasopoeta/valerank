@@ -3819,3 +3819,84 @@
 .mc-fila__secao .batalha__subtitulo {
   margin-bottom: 0.2rem;
 }
+
+/* Ajustes manuais (bônus e punição por temporada e MC) */
+
+.ajustes-mc {
+  padding-top: 1.4rem;
+  border-top: 1px solid var(--borda);
+}
+
+.mc-gerenciar__subtitulo {
+  font-size: 0.95rem;
+  font-weight: 850;
+}
+
+.ajustes-mc__form-bloco {
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.ajustes-mc__form {
+  margin-top: 0.8rem;
+}
+
+.ajustes-mc__form .campo {
+  min-width: 0;
+}
+
+.ajustes-mc__form select:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.campo--full {
+  grid-column: 1 / -1;
+}
+
+.ajustes-mc__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  grid-column: 1 / -1;
+}
+
+.ajuste-item .selo {
+  white-space: nowrap;
+}
+
+.publico__ajustes-bloco {
+  margin-top: 1.2rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--borda);
+}
+
+.publico__ajustes-bloco .tabela-wrap {
+  margin-top: 0.6rem;
+}
+
+.publico__ajuste-negativo {
+  color: var(--erro);
+}
+
+@media (max-width: 560px) {
+  .ajustes-mc__form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ajustes-mc__form-bloco {
+    padding: 0.85rem;
+  }
+
+  .ajustes-mc__acoes .botao {
+    width: 100%;
+  }
+
+  .ajuste-item .mc-gerenciar__topo {
+    flex-direction: column;
+  }
+}

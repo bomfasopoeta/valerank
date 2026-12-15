@@ -1,5 +1,6 @@
 // Funções puras das páginas públicas: busca, ranking agregado, campeões e
 // o texto do "Copiar ranking". Sem DOM e sem rede, para testar no Node.
+import { efeitoDoAjuste } from './ajustes.js';
 import { montarEntradaPontuacao } from './edicao.js';
 import { formatarDataSimples, normalizarBusca } from './formato.js';
 import { CRITERIOS_RANKING, ordenarRanking } from './ranking.js';
@@ -28,19 +29,43 @@ export function anoDaEdicao(edicao = {}) {
 
 /**
  * Agrega o ranking de uma temporada ou do anual a partir das edições
- * publicadas. Cada item é `{ edicao, lados, confrontos }`.
+ * publicadas e dos ajustes manuais. Cada item de `itens` é
+ * `{ edicao, lados, confrontos }`. Os ajustes chegam em `opcoes.ajustes` já
+ * filtrados pelo período escolhido, com `temporada_id`, `mc_id`, `tipo` e
+ * `valor` (sem motivo nem autor: o público nunca recebe esses campos).
  *
  * O anual soma todas as edições do sistema; o histórico importado não entra
  * (decisão 21). Edição "somente registro" não soma pontos, mas mantém
- * twolalas, títulos, vices e participações (decisão 22).
+ * twolalas, títulos, vices e participações (decisão 22). O ajuste não altera
+ * twolalas, títulos, vices nem participações e pode fazer um MC aparecer no
+ * ranking mesmo sem edição no período.
  */
-export function calcularRankingPublico(itens = []) {
+export function calcularRankingPublico(itens = [], opcoes = {}) {
   const lista = (Array.isArray(itens) ? itens : [])
     .filter((item) => item?.edicao)
     .sort((a, b) => Number(a.edicao.numero) - Number(b.edicao.numero));
+  const ajustes = Array.isArray(opcoes?.ajustes) ? opcoes.ajustes : [];
 
   const porMc = new Map();
   let criterios = null;
+
+  const obterLinha = (mcId) => {
+    let atual = porMc.get(mcId);
+    if (!atual) {
+      atual = {
+        mcId,
+        pontos: 0,
+        twolalas: 0,
+        titulos: 0,
+        vices: 0,
+        participacoes: 0,
+        edicoes: [],
+        ajustes: []
+      };
+      porMc.set(mcId, atual);
+    }
+    return atual;
+  };
 
   for (const item of lista) {
     const resultado = montarEntradaPontuacao({
@@ -50,19 +75,7 @@ export function calcularRankingPublico(itens = []) {
     });
 
     for (const campanha of resultado.mcs) {
-      let atual = porMc.get(campanha.mcId);
-      if (!atual) {
-        atual = {
-          mcId: campanha.mcId,
-          pontos: 0,
-          twolalas: 0,
-          titulos: 0,
-          vices: 0,
-          participacoes: 0,
-          edicoes: []
-        };
-        porMc.set(campanha.mcId, atual);
-      }
+      const atual = obterLinha(campanha.mcId);
 
       atual.pontos += campanha.pontos;
       atual.twolalas += campanha.twolalas;
@@ -91,9 +104,28 @@ export function calcularRankingPublico(itens = []) {
     }
   }
 
+  for (const ajuste of ajustes) {
+    const mcId = ajuste?.mc_id ?? ajuste?.mcId ?? null;
+    if (!mcId) continue;
+
+    const efeito = efeitoDoAjuste(ajuste);
+    if (!efeito) continue;
+
+    const atual = obterLinha(mcId);
+    atual.pontos += efeito;
+    atual.ajustes.push({
+      id: ajuste.id ?? null,
+      temporadaId: ajuste.temporada_id ?? ajuste.temporadaId ?? null,
+      tipo: ajuste.tipo,
+      valor: Number(ajuste.valor),
+      efeito
+    });
+  }
+
+  const criteriosFinais = criterios ?? CRITERIOS_RANKING;
   return {
-    criterios: criterios ?? CRITERIOS_RANKING,
-    linhas: ordenarRanking([...porMc.values()], criterios ?? CRITERIOS_RANKING)
+    criterios: criteriosFinais,
+    linhas: ordenarRanking([...porMc.values()], criteriosFinais)
   };
 }
 

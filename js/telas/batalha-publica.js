@@ -56,6 +56,13 @@ function itensDoPeriodo(dados, temporadaId = null) {
     .filter(Boolean);
 }
 
+function ajustesDoPeriodo(dados, temporadaId = null) {
+  const ajustes = Array.isArray(dados.ajustes) ? dados.ajustes : [];
+  return temporadaId
+    ? ajustes.filter((ajuste) => ajuste.temporada_id === temporadaId)
+    : ajustes;
+}
+
 function linhasComNomes(linhas = [], nomesPorId = new Map(), cidadesPorMc = new Map()) {
   return linhas.map((linha) => ({
     ...linha,
@@ -209,10 +216,14 @@ export const telaBatalhaPublica = {
     const itens = periodo === 'anual'
       ? edicoes.map((edicao) => porEdicao.get(edicao.id)).filter(Boolean)
       : itensDoPeriodo(dados, temporada?.id ?? null);
+    const ajustes = ajustesDoPeriodo(
+      dados,
+      periodo === 'anual' ? null : (temporada?.id ?? null)
+    );
 
     const ranking = aba === 'ranking'
       ? (() => {
-        const calculado = calcularRankingPublico(itens);
+        const calculado = calcularRankingPublico(itens, { ajustes });
         const linhas = linhasComNomes(calculado.linhas, nomesPorId, cidadesPorMc);
         const dataReferencia = ultimaDataDasEdicoes(itens);
         return {
@@ -303,8 +314,12 @@ export const telaMcPublico = {
     const itens = periodo === 'anual'
       ? edicoes.map((edicao) => porEdicao.get(edicao.id)).filter(Boolean)
       : itensDoPeriodo(dados, temporada?.id ?? null);
+    const ajustes = ajustesDoPeriodo(
+      dados,
+      periodo === 'anual' ? null : (temporada?.id ?? null)
+    );
 
-    const calculado = calcularRankingPublico(itens);
+    const calculado = calcularRankingPublico(itens, { ajustes });
     const linha = linhasComNomes(calculado.linhas, nomesPorId, cidadesPorMc)
       .find((item) => item.mcId === mc.id) ?? null;
 

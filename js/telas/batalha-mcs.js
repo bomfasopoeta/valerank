@@ -1,8 +1,17 @@
+import {
+  rotuloTipoAjuste,
+  textoValorAjuste,
+  validarAjuste
+} from '../core/ajustes.js';
 import { mensagemErroAuth } from '../core/validacao-auth.js';
 import { mensagensDaUniaoMc, normalizarTextoMc } from '../core/mc.js';
 import { carregarBatalhaComStatus } from '../dados/batalha.js';
 import {
+  criarAjusteMc,
   desvincularMcDaBatalha,
+  editarAjusteMc,
+  excluirAjusteMc,
+  listarAjustesMcDaBatalha,
   listarMcsDaBatalha,
   unirMcsDaBatalha
 } from '../dados/mc.js';
@@ -11,6 +20,7 @@ import { recarregarRota } from '../router.js';
 import { supabase } from '../supabase.js';
 import { escaparHtml, toast } from '../ui/componentes.js';
 import { confirmar } from '../ui/dialogo.js';
+import { definirCarregando } from '../ui/formulario.js';
 import { renderizarFilaMc } from './mc-html.js';
 
 function telaErro(erro) {
@@ -30,11 +40,17 @@ function telaErro(erro) {
 export const telaBatalhaMcs = {
   titulo: 'MCs da batalha — ValeRANK',
   async render({ params }) {
-    const [resultado, fila, equipe, listaMcs] = await Promise.all([
+    const [resultado, fila, equipe, listaMcs, ajustesResp, temporadasResp] = await Promise.all([
       carregarBatalhaComStatus(params.id),
       supabase.rpc('listar_reivindicacoes_batalha', { p_batalha_id: params.id }),
       supabase.rpc('equipe_batalha', { p_batalha_id: params.id }),
-      listarMcsDaBatalha(params.id)
+      listarMcsDaBatalha(params.id),
+      listarAjustesMcDaBatalha(params.id),
+      supabase
+        .from('temporadas')
+        .select('id, nome, encerrada_em, criado_em')
+        .eq('batalha_id', params.id)
+        .order('criado_em', { ascending: false })
     ]);
 
     if (resultado.erro) return telaErro(resultado.erro);
@@ -71,18 +87,45 @@ export const telaBatalhaMcs = {
       mcs = listaMcs.data ?? [];
     }
 
+    let ajustes = [];
+    let erroAjustes = null;
+    if (ajustesResp.error) {
+      if (ajustesResp.error.code === 'PGRST202') {
+        erroAjustes = 'Os ajustes manuais ainda não estão ativos no banco. Rode sql/13_ajustes_mc.sql no SQL Editor.';
+      } else {
+        console.error('[ValeRANK] Falha ao carregar os ajustes manuais.', ajustesResp.error);
+        erroAjustes = mensagemErroAuth(ajustesResp.error);
+      }
+    } else {
+      ajustes = ajustesResp.data ?? [];
+    }
+
+    if (temporadasResp.error) {
+      console.error('[ValeRANK] Falha ao carregar as temporadas da batalha.', temporadasResp.error);
+    }
+    const temporadas = temporadasResp.error ? [] : (temporadasResp.data ?? []);
+    const erroTemporadas = temporadasResp.error
+      ? mensagemErroAuth(temporadasResp.error)
+      : null;
+
     const podeGerenciar = mcs.length > 0
       ? mcs[0].pode_gerenciar === true
-      : podeDecidir;
+      : ajustes.length > 0
+        ? ajustes[0].pode_gerenciar === true
+        : podeDecidir;
 
     return renderizarFilaMc({
       batalha: resultado.batalha,
       reivindicacoes,
       mcs,
+      ajustes,
+      temporadas,
       podeDecidir,
       podeGerenciar,
       erroFila: fila.error ? mensagemErroAuth(fila.error) : null,
-      erroLista
+      erroLista,
+      erroAjustes,
+      erroTemporadas
     });
   },
   montar(container) {
@@ -173,7 +216,7 @@ export const telaBatalhaMcs = {
 
       const ok = await confirmar({
         titulo: 'Unir os nomes?',
-        texto: `“${principalNome}” fica e “${duplicadoNome}” some. As participações, apelidos e pedidos do nome que some passam para o que fica. Não dá para desfazer por aqui.`,
+        texto: `“${principalNome}” fica e “${duplicadoNome}” some. As participações, apelidos, ajustes manuais e pedidos do nome que some passam para o que fica. Não dá para desfazer por aqui.`,
         rotuloConfirmar: 'Unir nomes',
         perigoso: true
       });
@@ -236,6 +279,198 @@ export const telaBatalhaMcs = {
         console.error('[ValeRANK] Falha ao decidir o pedido de vínculo.', erro);
         toast(mensagemErroAuth(erro), 'erro');
         alvo.disabled = false;
+      }
+    });
+
+    const formAjuste = raiz.querySelector('[data-form="ajuste-mc"]');
+    const campoAjuste = (nome) => formAjuste?.querySelector(`[name="${nome}"]`) ?? null;
+
+    const limparErroAjuste = (nome) => {
+      const alvo = formAjuste?.querySelector(`[data-erro="${nome}"]`);
+      if (!alvo) return;
+      alvo.textContent = '';
+      alvo.hidden = true;
+    };
+
+    const limparErrosAjuste = () => {
+      ['ajuste', 'ajuste-tipo', 'ajuste-valor', 'ajuste-motivo'].forEach(limparErroAjuste);
+    };
+
+    const mostrarErroAjuste = (nome, mensagem) => {
+      const alvo = formAjuste?.querySelector(`[data-erro="${nome}"]`);
+      if (!alvo) return;
+      alvo.textContent = mensagem;
+      alvo.hidden = false;
+    };
+
+    const resetarFormAjuste = () => {
+      if (!formAjuste) return;
+      formAjuste.reset();
+      const id = campoAjuste('ajuste_id');
+      if (id) id.value = '';
+      const temporada = campoAjuste('temporada');
+      if (temporada) temporada.disabled = false;
+      const mc = campoAjuste('mc');
+      if (mc) mc.disabled = false;
+      const titulo = raiz.querySelector('[data-titulo-form-ajuste]');
+      if (titulo) titulo.textContent = 'Novo ajuste manual';
+      const salvar = formAjuste.querySelector('[data-acao="salvar-ajuste"]');
+      if (salvar) {
+        salvar.textContent = 'Lançar ajuste';
+        salvar.disabled = false;
+        salvar.removeAttribute('aria-busy');
+        delete salvar.dataset.textoOriginal;
+      }
+      const cancelar = formAjuste.querySelector('[data-cancelar-edicao-ajuste]');
+      if (cancelar) cancelar.hidden = true;
+      limparErrosAjuste();
+    };
+
+    raiz.addEventListener('click', async (evento) => {
+      const editar = evento.target.closest('[data-editar-ajuste]');
+      if (editar) {
+        if (!formAjuste) return;
+        resetarFormAjuste();
+
+        const temporada = campoAjuste('temporada');
+        const mc = campoAjuste('mc');
+        const tipo = campoAjuste('tipo');
+        const valor = campoAjuste('valor');
+        const motivo = campoAjuste('motivo');
+        const idCampo = campoAjuste('ajuste_id');
+
+        if (idCampo) idCampo.value = editar.dataset.editarAjuste || '';
+        if (temporada) {
+          temporada.value = editar.dataset.temporadaId || '';
+          temporada.disabled = true;
+        }
+        if (mc) {
+          mc.value = editar.dataset.mcId || '';
+          mc.disabled = true;
+        }
+        if (tipo) tipo.value = editar.dataset.tipo || 'bonus';
+        if (valor) valor.value = editar.dataset.valor || '';
+        if (motivo) motivo.value = editar.dataset.motivo || '';
+
+        const titulo = raiz.querySelector('[data-titulo-form-ajuste]');
+        if (titulo) titulo.textContent = 'Editar ajuste manual';
+        const salvar = formAjuste.querySelector('[data-acao="salvar-ajuste"]');
+        if (salvar) salvar.textContent = 'Salvar alterações';
+        const cancelar = formAjuste.querySelector('[data-cancelar-edicao-ajuste]');
+        if (cancelar) cancelar.hidden = false;
+
+        formAjuste.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+        valor?.focus();
+        return;
+      }
+
+      const cancelarEdicao = evento.target.closest('[data-cancelar-edicao-ajuste]');
+      if (cancelarEdicao) {
+        resetarFormAjuste();
+        return;
+      }
+
+      const excluir = evento.target.closest('[data-excluir-ajuste]');
+      if (!excluir) return;
+
+      const id = excluir.dataset.excluirAjuste;
+      if (!id) return;
+
+      const nome = excluir.dataset.mcNome || 'MC';
+      const tipo = excluir.dataset.tipo || '';
+      const valor = excluir.dataset.valor || '';
+      const textoValor = textoValorAjuste({ tipo, valor: Number(valor) });
+
+      const ok = await confirmar({
+        titulo: 'Excluir o ajuste manual?',
+        texto: `O ajuste de ${nome} (${rotuloTipoAjuste(tipo)} ${textoValor}) deixa de entrar no ranking e no detalhe do MC. O registro antigo fica na auditoria.`,
+        rotuloConfirmar: 'Excluir ajuste',
+        perigoso: true
+      });
+      if (!ok) return;
+
+      excluir.disabled = true;
+
+      try {
+        const { error } = await excluirAjusteMc(id);
+        if (error) throw error;
+
+        toast('Ajuste excluído.', 'sucesso');
+        await recarregarRota();
+      } catch (erro) {
+        console.error('[ValeRANK] Falha ao excluir o ajuste manual.', erro);
+        toast(mensagemErroAuth(erro), 'erro');
+        excluir.disabled = false;
+      }
+    });
+
+    formAjuste?.addEventListener('submit', async (evento) => {
+      evento.preventDefault();
+      limparErrosAjuste();
+
+      const id = campoAjuste('ajuste_id')?.value?.trim() ?? '';
+      const temporadaId = campoAjuste('temporada')?.value ?? '';
+      const mcId = campoAjuste('mc')?.value ?? '';
+      const tipo = campoAjuste('tipo')?.value ?? '';
+      const valor = campoAjuste('valor')?.value ?? '';
+      const motivo = campoAjuste('motivo')?.value ?? '';
+
+      if (!id && (!temporadaId || !mcId)) {
+        mostrarErroAjuste('ajuste', 'Escolha a temporada e o MC.');
+        return;
+      }
+
+      const { valido, erros, dados } = validarAjuste({ tipo, valor, motivo });
+      if (!valido) {
+        const mapa = { tipo: 'ajuste-tipo', valor: 'ajuste-valor', motivo: 'ajuste-motivo' };
+        for (const [campo, mensagem] of Object.entries(erros)) {
+          mostrarErroAjuste(mapa[campo], mensagem);
+        }
+        const primeiro = ['ajuste-tipo', 'ajuste-valor', 'ajuste-motivo']
+          .find((nome) => {
+            const alvo = formAjuste.querySelector(`[data-erro="${nome}"]`);
+            return alvo && !alvo.hidden;
+          });
+        if (primeiro === 'ajuste-tipo') campoAjuste('tipo')?.focus();
+        if (primeiro === 'ajuste-valor') campoAjuste('valor')?.focus();
+        if (primeiro === 'ajuste-motivo') campoAjuste('motivo')?.focus();
+        return;
+      }
+
+      const botao = formAjuste.querySelector('[data-acao="salvar-ajuste"]');
+      definirCarregando(botao, true, id ? 'Salvando…' : 'Lançando…');
+
+      try {
+        if (id) {
+          const { error } = await editarAjusteMc({
+            ajusteId: id,
+            tipo: dados.tipo,
+            valor: dados.valor,
+            motivo: dados.motivo
+          });
+          if (error) throw error;
+
+          toast('Ajuste atualizado.', 'sucesso');
+        } else {
+          const { error } = await criarAjusteMc({
+            temporadaId,
+            mcId,
+            tipo: dados.tipo,
+            valor: dados.valor,
+            motivo: dados.motivo
+          });
+          if (error) throw error;
+
+          toast('Ajuste lançado.', 'sucesso');
+        }
+
+        await recarregarRota();
+      } catch (erro) {
+        console.error('[ValeRANK] Falha ao salvar o ajuste manual.', erro);
+        const mensagem = mensagemErroAuth(erro);
+        mostrarErroAjuste('ajuste', mensagem);
+        toast(mensagem, 'erro');
+        definirCarregando(botao, false);
       }
     });
   }

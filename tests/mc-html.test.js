@@ -446,3 +446,179 @@ test('aba de MCs vazia tem estado claro', () => {
   assert.match(html, /Nenhum MC cadastrado nesta batalha ainda/);
   assert.doesNotMatch(html, /data-form="unir-mcs"/);
 });
+
+const TEMPORADAS_MISTA = [
+  { id: 'temp-1', nome: 'Temporada 1', encerrada_em: null, criado_em: '2026-12-01T00:00:00Z' },
+  { id: 'temp-0', nome: 'Temporada <0>', encerrada_em: '2026-11-30T00:00:00Z', criado_em: '2026-11-01T00:00:00Z' }
+];
+
+const AJUSTES = [
+  {
+    id: 'aj-1',
+    batalha_id: 'b-1',
+    temporada_id: 'temp-1',
+    temporada_nome: 'Temporada 1',
+    temporada_encerrada_em: null,
+    mc_id: 'mc-1',
+    mc_nome: 'Bomfim',
+    tipo: 'bonus',
+    valor: 5,
+    motivo: 'Motivo <b>secreto</b> & "aspas"',
+    autor_nome: 'Pessoa <Admin>',
+    criado_em: '2026-12-15T12:00:00Z',
+    atualizado_em: '2026-12-15T12:00:00Z',
+    pode_gerenciar: true
+  },
+  {
+    id: 'aj-2',
+    batalha_id: 'b-1',
+    temporada_id: 'temp-0',
+    temporada_nome: 'Temporada <0>',
+    temporada_encerrada_em: '2026-11-30T00:00:00Z',
+    mc_id: 'mc-2',
+    mc_nome: 'MC <Sem Conta>',
+    tipo: 'punicao',
+    valor: 3,
+    motivo: 'Motivo fechado',
+    autor_nome: 'Outra Pessoa',
+    criado_em: '2026-11-20T12:00:00Z',
+    atualizado_em: '2026-11-20T12:00:00Z',
+    pode_gerenciar: true
+  }
+];
+
+test('aba de MCs mostra ajustes manuais com formulário e cartões', () => {
+  const html = renderizarFilaMc({
+    batalha: BATALHA,
+    mcs: MCS_BATALHA,
+    ajustes: AJUSTES,
+    temporadas: TEMPORADAS_MISTA,
+    podeDecidir: true,
+    podeGerenciar: true
+  });
+
+  assert.match(html, /Ajustes manuais \(2\)/);
+  assert.match(html, /data-form="ajuste-mc"/);
+  assert.match(html, /Novo ajuste manual/);
+  assert.match(html, /<option value="temp-1">Temporada 1<\/option>/);
+  assert.doesNotMatch(html, /<option value="temp-0">/);
+  assert.match(html, /<option value="bonus">Bônus<\/option>/);
+  assert.match(html, /<option value="punicao">Punição<\/option>/);
+  assert.match(html, /name="motivo"/);
+  assert.match(html, /MC &lt;Sem Conta&gt;<\/option>/);
+  assert.match(html, /Bônus \+5/);
+  assert.match(html, /Punição -3/);
+  assert.match(html, /Motivo &lt;b&gt;secreto&lt;\/b&gt; &amp; &quot;aspas&quot;/);
+  assert.doesNotMatch(html, /Motivo <b>secreto/);
+  assert.match(html, /Pessoa &lt;Admin&gt;/);
+  assert.match(html, /data-editar-ajuste="aj-1"/);
+  assert.match(html, /data-excluir-ajuste="aj-1"/);
+  assert.match(
+    html,
+    /data-motivo="Motivo &lt;b&gt;secreto&lt;\/b&gt; &amp; &quot;aspas&quot;"/
+  );
+  assert.match(html, /data-temporada-id="temp-1"/);
+  assert.match(html, /data-mc-id="mc-1"/);
+  assert.match(html, /Temporada encerrada\. Reabra a temporada para editar ou excluir este ajuste\./);
+  assert.doesNotMatch(html, /data-editar-ajuste="aj-2"/);
+  assert.doesNotMatch(html, /data-excluir-ajuste="aj-2"/);
+  assert.doesNotMatch(html, /<0>/);
+});
+
+test('admin só acompanha os ajustes, sem formulário nem botões', () => {
+  const html = renderizarFilaMc({
+    batalha: BATALHA,
+    mcs: MCS_BATALHA,
+    ajustes: AJUSTES,
+    temporadas: TEMPORADAS_MISTA,
+    podeDecidir: false,
+    podeGerenciar: false
+  });
+
+  assert.match(html, /Ajustes manuais \(2\)/);
+  assert.doesNotMatch(html, /data-form="ajuste-mc"/);
+  assert.doesNotMatch(html, /data-editar-ajuste/);
+  assert.doesNotMatch(html, /data-excluir-ajuste/);
+  assert.match(html, /só o responsável ou um\s+co-organizador desta batalha pode lançar, editar ou excluir/);
+  assert.match(html, /Motivo fechado/);
+  assert.match(html, /Outra Pessoa/);
+});
+
+test('ajustes sem temporada aberta explicam como reabrir e bloqueiam correções', () => {
+  const fechado = {
+    ...AJUSTES[0],
+    temporada_id: 'temp-0',
+    temporada_nome: 'Temporada <0>',
+    temporada_encerrada_em: '2026-11-30T00:00:00Z'
+  };
+
+  const html = renderizarFilaMc({
+    batalha: BATALHA,
+    mcs: MCS_BATALHA,
+    ajustes: [fechado],
+    temporadas: [TEMPORADAS_MISTA[1]],
+    podeGerenciar: true
+  });
+
+  assert.doesNotMatch(html, /data-form="ajuste-mc"/);
+  assert.match(html, /Nenhuma temporada aberta/);
+  assert.match(html, /#\/batalhas\/b-1\/temporadas/);
+  assert.doesNotMatch(html, /data-editar-ajuste/);
+  assert.doesNotMatch(html, /data-excluir-ajuste/);
+  assert.match(html, /Temporada encerrada\. Reabra a temporada para editar ou excluir este ajuste\./);
+});
+
+test('ajustes vazios, sem MC, com SQL 13 ausente e com erro de temporadas', () => {
+  const vazio = renderizarFilaMc({
+    batalha: BATALHA,
+    mcs: MCS_BATALHA,
+    temporadas: TEMPORADAS_MISTA,
+    podeGerenciar: true
+  });
+  assert.match(vazio, /Ajustes manuais \(0\)/);
+  assert.match(vazio, /Nenhum ajuste manual lançado nesta batalha ainda/);
+  assert.match(vazio, /data-form="ajuste-mc"/);
+
+  const semMc = renderizarFilaMc({
+    batalha: BATALHA,
+    mcs: [],
+    temporadas: TEMPORADAS_MISTA,
+    podeGerenciar: true
+  });
+  assert.match(semMc, /Cadastre os MCs da batalha para lançar ajustes manuais/);
+  assert.doesNotMatch(semMc, /data-form="ajuste-mc"/);
+
+  const semSql = renderizarFilaMc({
+    batalha: BATALHA,
+    mcs: MCS_BATALHA,
+    temporadas: TEMPORADAS_MISTA,
+    podeGerenciar: true,
+    erroAjustes: 'Os ajustes manuais ainda não estão ativos no banco. Rode sql/13_ajustes_mc.sql no SQL Editor.'
+  });
+  assert.match(semSql, /sql\/13_ajustes_mc\.sql/);
+  assert.doesNotMatch(semSql, /data-form="ajuste-mc"/);
+  assert.doesNotMatch(semSql, /Nenhum ajuste manual lançado/);
+
+  const semTemporadas = renderizarFilaMc({
+    batalha: BATALHA,
+    mcs: MCS_BATALHA,
+    temporadas: [],
+    podeGerenciar: true,
+    erroTemporadas: 'Não foi possível carregar as temporadas.'
+  });
+  assert.match(semTemporadas, /Não foi possível carregar as temporadas/);
+  assert.doesNotMatch(semTemporadas, /data-form="ajuste-mc"/);
+});
+
+test('seção de ajustes aparece mesmo sem pedidos pendentes', () => {
+  const html = renderizarFilaMc({
+    batalha: BATALHA,
+    reivindicacoes: [],
+    mcs: MCS_BATALHA,
+    temporadas: TEMPORADAS_MISTA,
+    podeGerenciar: true
+  });
+
+  assert.match(html, /Ajustes manuais \(0\)/);
+  assert.match(html, /Nenhum pedido pendente/);
+});

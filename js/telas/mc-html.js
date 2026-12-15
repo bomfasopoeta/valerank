@@ -1,3 +1,11 @@
+import {
+  LIMITES_AJUSTE,
+  TIPOS_AJUSTE,
+  ajustePodeSerCorrigido,
+  rotuloTipoAjuste,
+  textoValorAjuste
+} from '../core/ajustes.js';
+import { temporadaAberta } from '../core/batalhas.js';
 import { formatarData } from '../core/formato.js';
 import { podeCancelarReivindicacao, rotuloStatusReivindicacao } from '../core/mc.js';
 import { escaparHtml } from '../ui/componentes.js';
@@ -598,9 +606,9 @@ function formularioUnirMcs(mcs) {
           </select>
         </div>
         <p class="campo__dica">
-          As participações, apelidos e pedidos do nome que some passam para o nome que
-          fica. A conta vinculada também, quando só um dos dois tem conta. Se os dois
-          tiverem contas diferentes, desvincule uma antes.
+          As participações, apelidos, ajustes manuais e pedidos do nome que some passam
+          para o nome que fica. A conta vinculada também, quando só um dos dois tem conta.
+          Se os dois tiverem contas diferentes, desvincule uma antes.
         </p>
         <p class="campo__erro" data-erro="unir" role="alert"></p>
         <button class="botao botao--perigo botao--pequeno" type="submit">Unir nomes</button>
@@ -664,14 +672,243 @@ function secaoMcsDaBatalha({ mcs, podeGerenciar, erroLista }) {
   `;
 }
 
+function formularioAjuste({ temporadasAbertas, mcs }) {
+  return `
+    <div class="ajustes-mc__form-bloco">
+      <h3 class="mc-gerenciar__subtitulo" data-titulo-form-ajuste>Novo ajuste manual</h3>
+      <form class="mc-gerenciar__form ajustes-mc__form" data-form="ajuste-mc" novalidate>
+        <input type="hidden" name="ajuste_id" value="">
+        <div class="campo">
+          <label class="campo__rotulo" for="ajuste-temporada">Temporada</label>
+          <select class="campo__controle" id="ajuste-temporada" name="temporada" required>
+            ${temporadasAbertas.map((temporada) => `
+              <option value="${escaparHtml(temporada.id)}">${escaparHtml(temporada.nome)}</option>
+            `).join('')}
+          </select>
+        </div>
+        <div class="campo">
+          <label class="campo__rotulo" for="ajuste-mc">MC</label>
+          <select class="campo__controle" id="ajuste-mc" name="mc" required>
+            ${opcoesDeMc(mcs)}
+          </select>
+        </div>
+        <div class="campo">
+          <label class="campo__rotulo" for="ajuste-tipo">Tipo</label>
+          <select class="campo__controle" id="ajuste-tipo" name="tipo" required>
+            ${TIPOS_AJUSTE.map((item) => `
+              <option value="${escaparHtml(item.valor)}">${escaparHtml(item.rotulo)}</option>
+            `).join('')}
+          </select>
+          <p class="campo__erro" data-erro="ajuste-tipo" hidden></p>
+        </div>
+        <div class="campo">
+          <label class="campo__rotulo" for="ajuste-valor">Valor (pontos)</label>
+          <input
+            class="campo__controle"
+            id="ajuste-valor"
+            name="valor"
+            type="number"
+            min="${LIMITES_AJUSTE.valorMin}"
+            max="${LIMITES_AJUSTE.valorMax}"
+            step="1"
+            inputmode="numeric"
+            placeholder="Ex.: 5"
+            required
+          >
+          <p class="campo__dica">
+            Bônus soma e punição subtrai. Use um inteiro de ${LIMITES_AJUSTE.valorMin} a ${LIMITES_AJUSTE.valorMax}.
+          </p>
+          <p class="campo__erro" data-erro="ajuste-valor" hidden></p>
+        </div>
+        <div class="campo campo--full">
+          <label class="campo__rotulo" for="ajuste-motivo">Motivo (só a equipe vê)</label>
+          <textarea
+            class="campo__controle campo__controle--area"
+            id="ajuste-motivo"
+            name="motivo"
+            maxlength="${LIMITES_AJUSTE.motivoMax}"
+            rows="3"
+            required
+            placeholder="Ex.: Ajuste aprovado pela organização após revisão da edição 3."
+          ></textarea>
+          <p class="campo__dica">
+            Obrigatório, de ${LIMITES_AJUSTE.motivoMin} a ${LIMITES_AJUSTE.motivoMax} caracteres. Não aparece no site público.
+          </p>
+          <p class="campo__erro" data-erro="ajuste-motivo" hidden></p>
+        </div>
+        <p class="campo__erro" data-erro="ajuste" role="alert" hidden></p>
+        <div class="ajustes-mc__acoes">
+          <button class="botao botao--principal botao--pequeno" type="submit" data-acao="salvar-ajuste">
+            Lançar ajuste
+          </button>
+          <button
+            class="botao botao--fantasma botao--pequeno"
+            type="button"
+            data-cancelar-edicao-ajuste
+            hidden
+          >Cancelar edição</button>
+        </div>
+      </form>
+    </div>
+  `;
+}
+
+function cartaoAjuste(ajuste, podeGerenciar) {
+  const nomeMc = ajuste.mc_nome || 'MC removido';
+  const nomeTemporada = ajuste.temporada_nome || 'Temporada';
+  const encerrada = Boolean(ajuste.temporada_encerrada_em);
+  const podeCorrigir = ajustePodeSerCorrigido(ajuste, podeGerenciar);
+  const motivo = String(ajuste.motivo ?? '');
+  const autor = ajuste.autor_nome || 'Conta removida';
+
+  return `
+    <article class="mc-gerenciar__item ajuste-item">
+      <div class="mc-gerenciar__topo">
+        <div>
+          <h3 class="mc-gerenciar__nome">${escaparHtml(nomeMc)}</h3>
+          <p class="mc-gerenciar__apelidos">
+            ${escaparHtml(nomeTemporada)} ·
+            ${encerrada ? 'Temporada encerrada' : 'Temporada aberta'}
+          </p>
+        </div>
+        <span class="selo ${ajuste.tipo === 'bonus' ? 'selo--verde' : 'selo--demo'}">
+          ${escaparHtml(rotuloTipoAjuste(ajuste.tipo))} ${escaparHtml(textoValorAjuste(ajuste))}
+        </span>
+      </div>
+      <dl class="mc-gerenciar__dados">
+        <div>
+          <dt>Motivo (só a equipe vê)</dt>
+          <dd>${escaparHtml(motivo || 'Sem motivo registrado')}</dd>
+        </div>
+        <div>
+          <dt>Autor</dt>
+          <dd>${escaparHtml(autor)}</dd>
+        </div>
+        <div>
+          <dt>Lançado em</dt>
+          <dd>${escaparHtml(formatarData(ajuste.criado_em))}</dd>
+        </div>
+      </dl>
+      ${podeCorrigir
+        ? `
+          <div class="mc-gerenciar__acoes">
+            <button
+              class="botao botao--fantasma botao--pequeno"
+              type="button"
+              data-editar-ajuste="${escaparHtml(ajuste.id)}"
+              data-temporada-id="${escaparHtml(ajuste.temporada_id)}"
+              data-mc-id="${escaparHtml(ajuste.mc_id)}"
+              data-tipo="${escaparHtml(ajuste.tipo)}"
+              data-valor="${escaparHtml(ajuste.valor)}"
+              data-motivo="${escaparHtml(motivo)}"
+            >Editar</button>
+            <button
+              class="botao botao--perigo botao--pequeno"
+              type="button"
+              data-excluir-ajuste="${escaparHtml(ajuste.id)}"
+              data-mc-nome="${escaparHtml(nomeMc)}"
+              data-tipo="${escaparHtml(ajuste.tipo)}"
+              data-valor="${escaparHtml(ajuste.valor)}"
+            >Excluir</button>
+          </div>
+        `
+        : podeGerenciar && encerrada
+          ? `
+            <p class="mc-gerenciar__aviso">
+              Temporada encerrada. Reabra a temporada para editar ou excluir este ajuste.
+            </p>
+          `
+          : ''}
+    </article>
+  `;
+}
+
+function secaoAjustesMc({
+  batalha = null,
+  temporadas = [],
+  ajustes = [],
+  mcs = [],
+  podeGerenciar = false,
+  erroAjustes = null,
+  erroTemporadas = null
+} = {}) {
+  const lista = Array.isArray(ajustes) ? ajustes : [];
+  const temporadasAbertas = (Array.isArray(temporadas) ? temporadas : [])
+    .filter(temporadaAberta);
+  const linkTemporadas = batalha?.id
+    ? `#/batalhas/${escaparHtml(batalha.id)}/temporadas`
+    : '#/painel';
+
+  let conteudo;
+  if (erroAjustes) {
+    conteudo = `<div class="nota nota--erro" role="alert">${escaparHtml(erroAjustes)}</div>`;
+  } else {
+    let blocoFormulario = '';
+    if (podeGerenciar) {
+      if (erroTemporadas) {
+        blocoFormulario = `<div class="nota nota--erro" role="alert">${escaparHtml(erroTemporadas)}</div>`;
+      } else if (temporadasAbertas.length === 0) {
+        blocoFormulario = `
+          <div class="nota">
+            Nenhuma temporada aberta. Abra ou reabra uma temporada na
+            <a href="${linkTemporadas}">aba Temporadas</a> para lançar ou corrigir ajustes.
+          </div>
+        `;
+      } else if (mcs.length === 0) {
+        blocoFormulario = `
+          <div class="nota">
+            Cadastre os MCs da batalha para lançar ajustes manuais.
+          </div>
+        `;
+      } else {
+        blocoFormulario = formularioAjuste({ temporadasAbertas, mcs });
+      }
+    } else {
+      blocoFormulario = `
+        <div class="nota">
+          Você pode acompanhar os ajustes e os motivos, mas só o responsável ou um
+          co-organizador desta batalha pode lançar, editar ou excluir.
+        </div>
+      `;
+    }
+
+    const blocoLista = lista.length === 0
+      ? '<p class="mc-vazio">Nenhum ajuste manual lançado nesta batalha ainda.</p>'
+      : `<div class="mc-gerenciar__lista">${lista.map((ajuste) => cartaoAjuste(ajuste, podeGerenciar)).join('')}</div>`;
+
+    conteudo = `${blocoFormulario}${blocoLista}`;
+  }
+
+  return `
+    <section class="mc-gerenciar ajustes-mc" aria-labelledby="titulo-ajustes-mc">
+      <div class="mc-gerenciar__cabecalho">
+        <div>
+          <h2 class="batalha__subtitulo" id="titulo-ajustes-mc">
+            Ajustes manuais (${lista.length})
+          </h2>
+          <p class="mc-gerenciar__ajuda">
+            Bônus e punições por temporada e MC. O público vê o valor e de onde veio;
+            o motivo e o autor ficam só com a equipe.
+          </p>
+        </div>
+      </div>
+      ${conteudo}
+    </section>
+  `;
+}
+
 export function renderizarFilaMc({
   batalha = null,
   reivindicacoes = [],
   mcs = [],
+  ajustes = [],
+  temporadas = [],
   podeDecidir = false,
   podeGerenciar = false,
   erroFila = null,
-  erroLista = null
+  erroLista = null,
+  erroAjustes = null,
+  erroTemporadas = null
 } = {}) {
   if (!batalha) {
     return `
@@ -719,6 +956,16 @@ export function renderizarFilaMc({
         </div>
 
         ${secaoMcsDaBatalha({ mcs, podeGerenciar, erroLista })}
+
+        ${secaoAjustesMc({
+          batalha,
+          temporadas,
+          ajustes,
+          mcs,
+          podeGerenciar,
+          erroAjustes,
+          erroTemporadas
+        })}
 
         ${erroFila
           ? `<div class="nota nota--erro" role="alert">${escaparHtml(erroFila)}</div>`

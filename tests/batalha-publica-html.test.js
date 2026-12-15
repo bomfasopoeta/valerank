@@ -342,3 +342,104 @@ test('detalhe do MC sem campanha mostra estado vazio', () => {
 
   assert.match(html, /Sem campanha neste período/);
 });
+
+test('detalhe do MC mostra ajustes manuais sem motivo nem autor', () => {
+  const calculado = calcularRankingPublico([ITEM], {
+    ajustes: [
+      {
+        id: 'aj-1',
+        temporada_id: 'temp-1',
+        mc_id: 'A',
+        tipo: 'bonus',
+        valor: 5,
+        motivo: 'SEGREDO DO MOTIVO',
+        autor_nome: 'Autor Secreto'
+      },
+      {
+        id: 'aj-2',
+        temporada_id: 'temp-2',
+        mc_id: 'A',
+        tipo: 'punicao',
+        valor: 2,
+        motivo: 'OUTRO SEGREDO',
+        autor_nome: 'Autor Secreto'
+      }
+    ]
+  });
+  const linha = calculado.linhas.find((item) => item.mcId === 'A');
+  const temporadas = [
+    ...TEMPORADAS,
+    { id: 'temp-2', nome: 'Temporada <2>', encerrada_em: null, criado_em: '2026-02-01T00:00:00Z' }
+  ];
+
+  const html = renderizarMcPublico({
+    batalha: BATALHA,
+    slug: BATALHA.slug,
+    mc: MCS[0],
+    linha,
+    rotuloPeriodo: 'ANUAL',
+    periodoQuery: 'periodo=anual',
+    temporadas,
+    periodo: 'anual',
+    temporadaSelecionada: null
+  });
+
+  assert.match(html, /Ajustes manuais/);
+  assert.match(html, /O público vê o valor; o motivo fica só com a equipe/);
+  assert.match(html, /Temporada 1/);
+  assert.match(html, /Temporada &lt;2&gt;/);
+  assert.match(html, /Bônus/);
+  assert.match(html, /Punição/);
+  assert.match(html, /\+5/);
+  assert.match(html, /-2/);
+  assert.match(html, /publico__ajuste-negativo/);
+  assert.match(html, /<span>Pontos<\/span><strong>10<\/strong>/);
+  assert.doesNotMatch(html, /SEGREDO|Autor Secreto/);
+  assert.doesNotMatch(html, /<2>/);
+});
+
+test('detalhe do MC só com ajuste manual aparece sem edição publicada', () => {
+  const calculado = calcularRankingPublico([], {
+    ajustes: [
+      { id: 'aj-1', temporada_id: 'temp-1', mc_id: 'A', tipo: 'punicao', valor: 2 }
+    ]
+  });
+  const linha = calculado.linhas[0];
+
+  const html = renderizarMcPublico({
+    batalha: BATALHA,
+    slug: BATALHA.slug,
+    mc: MCS[0],
+    linha,
+    rotuloPeriodo: 'Temporada 1',
+    periodoQuery: 'temporada=temp-1',
+    temporadas: TEMPORADAS,
+    periodo: 'temporada',
+    temporadaSelecionada: 'temp-1'
+  });
+
+  assert.doesNotMatch(html, /Sem campanha neste período/);
+  assert.match(html, /Nenhuma edição publicada neste período/);
+  assert.match(html, /Ajustes manuais/);
+  assert.match(html, /-2/);
+  assert.match(html, /<span>Pontos<\/span><strong>-2<\/strong>/);
+  assert.match(html, /<span>Participações<\/span><strong>0<\/strong>/);
+});
+
+test('nota do ranking explica que os ajustes manuais entram no cálculo', () => {
+  const temporada = base();
+  assert.match(temporada, /edições publicadas e dos ajustes manuais desta temporada/);
+
+  const ranking = rankingDaTemporada();
+  const anual = base({
+    periodo: 'anual',
+    temporadaSelecionada: null,
+    periodoQuery: 'periodo=anual',
+    ranking: {
+      ...ranking,
+      periodo: 'anual',
+      rotuloPeriodo: 'ANUAL'
+    }
+  });
+  assert.match(anual, /Soma das edições registradas no sistema e dos ajustes manuais/);
+});

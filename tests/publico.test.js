@@ -274,3 +274,102 @@ test('texto do Copiar ranking funciona sem data e no singular/plural', () => {
     '1º MC Zero — 0 pts — 0 twolalas'
   ].join('\n'));
 });
+
+test('ranking público soma bônus e subtrai punição sem alterar os outros números', () => {
+  const base = calcularRankingPublico([item(1)]);
+  const antes = base.linhas.find((linha) => linha.mcId === 'A');
+
+  const ajustes = [
+    {
+      id: 'aj-1',
+      temporada_id: 'temp-1',
+      mc_id: 'A',
+      tipo: 'bonus',
+      valor: 10,
+      motivo: 'SEGREDO DO MOTIVO',
+      criado_por: 'u-1',
+      autor_nome: 'Autor Secreto'
+    },
+    {
+      id: 'aj-2',
+      temporada_id: 'temp-1',
+      mc_id: 'A',
+      tipo: 'punicao',
+      valor: 3,
+      motivo: 'OUTRO SEGREDO'
+    }
+  ];
+
+  const { linhas } = calcularRankingPublico([item(1)], { ajustes });
+  const depois = linhas.find((linha) => linha.mcId === 'A');
+
+  assert.equal(depois.pontos, antes.pontos + 7);
+  assert.equal(depois.twolalas, antes.twolalas);
+  assert.equal(depois.titulos, antes.titulos);
+  assert.equal(depois.vices, antes.vices);
+  assert.equal(depois.participacoes, antes.participacoes);
+  assert.equal(depois.edicoes.length, antes.edicoes.length);
+
+  assert.deepEqual(depois.ajustes, [
+    { id: 'aj-1', temporadaId: 'temp-1', tipo: 'bonus', valor: 10, efeito: 10 },
+    { id: 'aj-2', temporadaId: 'temp-1', tipo: 'punicao', valor: 3, efeito: -3 }
+  ]);
+  assert.equal('motivo' in depois.ajustes[0], false);
+  assert.equal('autor_nome' in depois.ajustes[0], false);
+  assert.equal('criado_por' in depois.ajustes[0], false);
+  assert.doesNotMatch(JSON.stringify(depois), /SEGREDO|Autor Secreto/);
+});
+
+test('ranking público mostra MC que só tem ajuste manual, sem edição no período', () => {
+  const { linhas } = calcularRankingPublico([], {
+    ajustes: [
+      { id: 'aj-9', temporada_id: 't1', mc_id: 'Z', tipo: 'bonus', valor: 5 },
+      { id: 'aj-10', temporada_id: 't1', mc_id: 'Z', tipo: 'punicao', valor: 2 }
+    ]
+  });
+
+  assert.equal(linhas.length, 1);
+  const linha = linhas[0];
+  assert.equal(linha.mcId, 'Z');
+  assert.equal(linha.posicao, 1);
+  assert.equal(linha.pontos, 3);
+  assert.equal(linha.twolalas, 0);
+  assert.equal(linha.titulos, 0);
+  assert.equal(linha.vices, 0);
+  assert.equal(linha.participacoes, 0);
+  assert.deepEqual(linha.edicoes, []);
+  assert.equal(linha.ajustes.length, 2);
+});
+
+test('ranking público ignora ajustes inválidos e reordena pelo total com ajustes', () => {
+  const { linhas } = calcularRankingPublico([item(1)], {
+    ajustes: [
+      { id: 'aj-b', temporada_id: 't1', mc_id: 'B', tipo: 'bonus', valor: 100 },
+      { id: 'aj-zero', temporada_id: 't1', mc_id: 'A', tipo: 'punicao', valor: 0 },
+      { id: 'aj-tipo', temporada_id: 't1', mc_id: 'A', tipo: 'outro', valor: 5 },
+      { id: 'aj-alto', temporada_id: 't1', mc_id: 'A', tipo: 'bonus', valor: 1000 },
+      { id: 'aj-neg', temporada_id: 't1', mc_id: 'A', tipo: 'bonus', valor: -5 },
+      { id: 'aj-sem-mc', temporada_id: 't1', mc_id: '', tipo: 'bonus', valor: 5 }
+    ]
+  });
+
+  assert.equal(linhas[0].mcId, 'B');
+  assert.equal(linhas[0].pontos, 101);
+  assert.equal(linhas[0].ajustes.length, 1);
+  assert.equal(linhas[0].ajustes[0].id, 'aj-b');
+
+  const a = linhas.find((linha) => linha.mcId === 'A');
+  assert.equal(a.pontos, 7);
+  assert.deepEqual(a.ajustes, []);
+});
+
+test('ranking público aceita ajustes ausentes ou inválidos', () => {
+  const semOpcoes = calcularRankingPublico([item(1)]);
+  const comOpcoesVazias = calcularRankingPublico([item(1)], {});
+  const comAjustesInvalidos = calcularRankingPublico([item(1)], { ajustes: 'nada' });
+
+  assert.equal(semOpcoes.linhas.length, 8);
+  assert.deepEqual(comOpcoesVazias.linhas, semOpcoes.linhas);
+  assert.deepEqual(comAjustesInvalidos.linhas, semOpcoes.linhas);
+  assert.ok(semOpcoes.linhas.every((linha) => Array.isArray(linha.ajustes) && linha.ajustes.length === 0));
+});

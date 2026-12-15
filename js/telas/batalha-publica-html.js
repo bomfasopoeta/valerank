@@ -1,3 +1,4 @@
+import { rotuloTipoAjuste, textoValorAjuste } from '../core/ajustes.js';
 import { rotuloDia, rotuloFrequencia } from '../core/batalhas.js';
 import { anotarEstrutura, rotuloFase, rotuloFormatoChave, rotuloFormatoLado } from '../core/edicao.js';
 import { formatarDataSimples } from '../core/formato.js';
@@ -122,8 +123,8 @@ function tabelaRanking({ slug, ranking, periodoQuery }) {
         <h2 class="publico__subtitulo">${escaparHtml(ranking.rotuloPeriodo)}</h2>
         <p class="publico__nota">
           ${ranking.periodo === 'anual'
-            ? 'Soma das edições registradas no sistema. O histórico importado não entra no cálculo.'
-            : 'Calculado a partir das edições publicadas desta temporada.'}
+            ? 'Soma das edições registradas no sistema e dos ajustes manuais. O histórico importado não entra no cálculo.'
+            : 'Calculado a partir das edições publicadas e dos ajustes manuais desta temporada.'}
           ${ranking.dataReferencia
             ? `Última edição: ${escaparHtml(formatarDataSimples(ranking.dataReferencia))}.`
             : ''}
@@ -617,8 +618,16 @@ export function renderizarMcPublico({
     titulos: 0,
     vices: 0,
     participacoes: 0,
-    edicoes: []
+    edicoes: [],
+    ajustes: []
   };
+  const edicoes = Array.isArray(totais.edicoes) ? totais.edicoes : [];
+  const ajustes = Array.isArray(totais.ajustes) ? totais.ajustes : [];
+  const temporadasPorId = new Map(
+    (Array.isArray(temporadas) ? temporadas : [])
+      .map((temporada) => [temporada.id, temporada.nome])
+  );
+  const temPontos = edicoes.length > 0 || ajustes.length > 0;
 
   return `
     <div class="secao publico">
@@ -659,46 +668,85 @@ export function renderizarMcPublico({
           <div class="cartao publico__numero"><span>Participações</span><strong>${totais.participacoes}</strong></div>
         </div>
 
-        ${totais.edicoes.length === 0
+        ${!temPontos
           ? estadoVazio({
             titulo: 'Sem campanha neste período',
-            texto: 'Este MC não tem edição publicada na temporada escolhida.'
+            texto: 'Este MC não tem edição publicada nem ajuste manual neste período.'
           })
           : `
             <section class="cartao publico__campanhas" aria-labelledby="titulo-campanhas">
               <h2 class="publico__subtitulo" id="titulo-campanhas">De onde vieram os pontos</h2>
-              <div class="tabela-wrap">
-                <table class="tabela">
-                  <thead>
-                    <tr>
-                      <th scope="col">Edição</th>
-                      <th scope="col">Parou em</th>
-                      <th scope="col" class="num">Pts</th>
-                      <th scope="col" class="num">2x0</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    ${totais.edicoes.map((campanha) => `
-                      <tr>
-                        <td>
-                          <a href="${hrefBatalha(slug, `aba=edicoes&edicao=${encodeURIComponent(campanha.numero)}`)}">
-                            Edição ${escaparHtml(campanha.numero)}
-                          </a>
-                          <span class="publico__meta">${escaparHtml(formatarDataSimples(campanha.data))}</span>
-                        </td>
-                        <td>
-                          ${escaparHtml(rotuloFase(campanha.faseParou))}
-                          ${campanha.titulos ? '<span class="selo selo--verde">Título</span>' : ''}
-                          ${campanha.vices ? '<span class="selo selo--demo">Vice</span>' : ''}
-                          ${campanha.contaPontos ? '' : '<span class="selo selo--demo">Somente registro</span>'}
-                        </td>
-                        <td class="num destaque">${campanha.pontos}</td>
-                        <td class="num">${campanha.twolalas}</td>
-                      </tr>
-                    `).join('')}
-                  </tbody>
-                </table>
-              </div>
+              ${edicoes.length === 0
+                ? '<p class="publico__nota">Nenhuma edição publicada neste período.</p>'
+                : `
+                  <div class="tabela-wrap">
+                    <table class="tabela">
+                      <thead>
+                        <tr>
+                          <th scope="col">Edição</th>
+                          <th scope="col">Parou em</th>
+                          <th scope="col" class="num">Pts</th>
+                          <th scope="col" class="num">2x0</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        ${edicoes.map((campanha) => `
+                          <tr>
+                            <td>
+                              <a href="${hrefBatalha(slug, `aba=edicoes&edicao=${encodeURIComponent(campanha.numero)}`)}">
+                                Edição ${escaparHtml(campanha.numero)}
+                              </a>
+                              <span class="publico__meta">${escaparHtml(formatarDataSimples(campanha.data))}</span>
+                            </td>
+                            <td>
+                              ${escaparHtml(rotuloFase(campanha.faseParou))}
+                              ${campanha.titulos ? '<span class="selo selo--verde">Título</span>' : ''}
+                              ${campanha.vices ? '<span class="selo selo--demo">Vice</span>' : ''}
+                              ${campanha.contaPontos ? '' : '<span class="selo selo--demo">Somente registro</span>'}
+                            </td>
+                            <td class="num destaque">${campanha.pontos}</td>
+                            <td class="num">${campanha.twolalas}</td>
+                          </tr>
+                        `).join('')}
+                      </tbody>
+                    </table>
+                  </div>
+                `}
+
+              ${ajustes.length > 0
+                ? `
+                  <div class="publico__ajustes-bloco">
+                    <h3 class="publico__subtitulo">Ajustes manuais</h3>
+                    <p class="publico__nota">
+                      O público vê o valor; o motivo fica só com a equipe.
+                    </p>
+                    <div class="tabela-wrap">
+                      <table class="tabela">
+                        <thead>
+                          <tr>
+                            <th scope="col">Temporada</th>
+                            <th scope="col">Tipo</th>
+                            <th scope="col" class="num">Valor</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          ${ajustes.map((ajuste) => {
+                            const nomeTemporada = temporadasPorId.get(ajuste.temporadaId) ?? 'Temporada';
+                            const negativo = Number(ajuste.efeito) < 0;
+                            return `
+                              <tr>
+                                <td>${escaparHtml(nomeTemporada)}</td>
+                                <td>${escaparHtml(rotuloTipoAjuste(ajuste.tipo))}</td>
+                                <td class="num ${negativo ? 'publico__ajuste-negativo' : 'destaque'}">${escaparHtml(textoValorAjuste(ajuste))}</td>
+                              </tr>
+                            `;
+                          }).join('')}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                `
+                : ''}
             </section>
           `}
       </div>

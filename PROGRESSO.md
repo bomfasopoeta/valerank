@@ -11,6 +11,7 @@
 - **Contas de MC - cadastro, vínculo e perfil:** concluída, testada por Arthur no banco real e publicada em 09/12/2026 na mesma URL. SQL 09 e SQL 10 rodados; o fluxo de MC (cadastro, aprovação, busca, pedido, fila e resumo) funcionou. O cadastro único ficou só com organizador e MC; visitante navega sem conta.
 - **Cidade do MC e busca no chaveamento:** concluída, testada por Arthur no banco real e publicada em 14/12/2026 (`?v=20261209f`). O MC informa “Cidade e UF” no perfil; a cidade aparece no perfil público, no ranking e na busca do organizador, e escolher a conta no passo 4 grava o vínculo na hora.
 - **Aba de MCs do organizador:** implementada, SQL 12 aplicado e testada no banco real em 15/12/2026 (lista, busca, desvínculo, re-vínculo, união de duplicados e, com fixture, edições repetidas, bloqueios, admin só acompanhando e co-organizador gerenciando). Corrigido o nome no diálogo de união. Fixture apagado e conferido, e aba publicada no GitHub Pages em 15/12/2026 depois do “ok” de Arthur (`?v=20261214a`).
+- **Ajustes manuais (bônus e punição) por temporada e MC:** implementados no cliente e no `sql/13_ajustes_mc.sql` em 15/12/2026; **262 testes passando**. Entram no ranking e no detalhe do MC, o público vê temporada, tipo e valor sem motivo nem autor, e só responsável/co-organizador gerencia com a temporada aberta (admin só acompanha). **Pendente:** Arthur rodar o SQL 13, testar no banco real e dar o novo “ok” para publicar.
 
 ## Feito
 
@@ -414,6 +415,20 @@ Plano em partes:
 - **Testes reais de admin/co-organizador (15/12/2026):** com a sessão da conta admin no navegador local, a batalha real ficou em modo de acompanhamento (85 MCs, sem formulário nem botões, aviso na tela, `pode_gerenciar` e `pode_decidir` falsos, e as RPCs `desvincular_mc_da_batalha` e `unir_mcs_da_batalha` recusadas com `42501`, dados intactos). No fixture, onde a conta admin entrou como co-organizadora, a tela mostrou o formulário e os botões e o admin gerenciou: uniu “Unir Lambda” + “Unir Mu” (toast de 1 pedido; pedido aprovado da outra conta cancelado com o motivo “O nome foi unido e ficou vinculado a outra conta.”) e desvinculou “Unir Eta” (selo “Sem conta”, pedido cancelado com o motivo padrão e histórico mantido).
 - Commits locais da aba (a partir de `7b10a03`) e o registro dos testes com fixture ainda **não enviados** ao GitHub; falta só o “ok” de Arthur para publicar.
 
+### Ajustes manuais (15/12/2026 — aguardando SQL 13 e teste real)
+
+- **Decisões aplicadas como padrão (confirmar com Arthur):**
+  - Só o responsável ou um co-organizador lança, edita e exclui; admin e demais equipe só leem (incluindo motivo e autor), como na aba de MCs.
+  - Só temporada aberta aceita lançar, editar ou excluir ajuste; com a temporada encerrada é preciso reabrir antes.
+  - Tipos `bonus` (soma) e `punicao` (subtrai); valor inteiro de 1 a 999; motivo obrigatório de 2 a 300 caracteres (texto puro normalizado); autor é a conta logada; criar, editar e excluir vão para a auditoria.
+  - O ajuste entra na hora no ranking e no detalhe do MC, sem rascunho; não altera twolalas, títulos, vices nem participações; MC com ajuste e sem edição aparece no ranking; o anual soma todas as temporadas; o “Copiar ranking” continua no formato posição/nome/pontos/twolalas.
+  - Editar muda só tipo, valor e motivo (temporada e MC ficam fixos); excluir pede confirmação; unir nomes move os ajustes do duplicado para o nome que fica.
+- **Cliente:** `js/core/ajustes.js` (tipos, limites, efeito, texto do valor, validação e bloqueio por temporada encerrada); `js/core/publico.js` (ranking soma bônus/punição, cria linha para MC só com ajuste e guarda em `linha.ajustes` só `id`, `temporadaId`, `tipo`, `valor` e `efeito`); `js/core/mc.js` (resumo do MC com ajustes e mensagens da união); `js/dados/publico.js` (lê os ajustes públicos, com fallback vazio se o SQL 13 faltar); `js/dados/mc.js` (RPCs da equipe); `js/telas/batalha-publica.js` e `batalha-publica-html.js` (filtro por temporada/anual, nota do ranking e bloco “Ajustes manuais” sem motivo); `js/telas/mc-html.js` e `batalha-mcs.js` (seção, formulário, edição, exclusão com confirmação, aviso quando o SQL 13 não foi rodado); `css/telas.css` (estilos e ajustes até 360px).
+- **SQL 13 (`sql/13_ajustes_mc.sql`):** tabela `public.ajustes_mc` com FKs compostas (temporada e MC da mesma batalha), checks de tipo/valor/motivo, RLS sem grants diretos, índices e trigger de carimbo; RPCs `listar_ajustes_mc_publicos` (só `id, temporada_id, mc_id, tipo, valor, criado_em`, de batalha ativa e não excluída), `listar_ajustes_mc_batalha` (equipe, com nomes de temporada/MC/autor, motivo, `temporada_encerrada_em` e `pode_gerenciar`), `criar_ajuste_mc`, `editar_ajuste_mc` e `excluir_ajuste_mc`; política `mcs_ajustes_publicos` para o nome de MC com ajuste aparecer mesmo sem edição publicada; `unir_mcs_da_batalha` redefinida para mover os ajustes; conferência final e `notify pgrst, 'reload schema'`.
+- **Testes:** `tests/ajustes.test.js` criado e `tests/publico.test.js`, `tests/mc.test.js`, `tests/batalha-publica-html.test.js` e `tests/mc-html.test.js` ampliados; **262 testes passando** (`node --test`). `index.html` em `?v=20261215a`.
+- **Conferência local no navegador (15/12/2026):** com o SQL 13 ainda ausente, a aba MCs da batalha real abriu com 85 MCs, “Ajustes manuais (0)” e o aviso para rodar `sql/13_ajustes_mc.sql`, sem formulário e sem rolagem horizontal em 1296px (o 404 da RPC nova no console é esperado até o SQL 13 ser rodado). Com fixture fora do Git em 360px: formulário em uma coluna, botões com largura total, cartões em coluna, sem rolagem horizontal e sem erros de JS; o detalhe público do MC com ajustes mostrou Bônus +10 e Punição -3, total 7, sem vazar motivo/autor e sem rolagem horizontal.
+- **Ainda não testado no banco real** (o SQL 13 ainda não foi rodado) nem no navegador com a sessão do organizador.
+
 ## Pendente
 
 - [x] Arthur testar **Revogar** e **Liberar** na conta “Teste Diagnostico”.
@@ -448,6 +463,9 @@ Plano em partes:
 - [x] Aba de MCs: publicada no GitHub Pages em 15/12/2026 depois do “ok” de Arthur (commits `7b10a03..ad149d6`, run `49557896882` com sucesso). Conferido por HTTP: `index.html` em `?v=20261214a`; `js/telas/batalha-mcs.js` com `dataset?.nome` e as RPCs; `js/telas/mc-html.js` com `data-nome`, `data-desvincular` e o formulário de união; `js/core/mc.js`, `js/dados/mc.js` e `css/telas.css` com as funções e estilos novos. No navegador publicado, a página pública de “Batalha Teste Etapa 4” abriu com ranking e cidade do Bomfim, e a home abriu sem erros no console e sem rolagem horizontal.
 - [ ] Etapa 8: importação do histórico — depende da decisão de Arthur e dos textos reais.
 - [ ] Publicar uma edição real (ou de teste) para o ranking público sair do estado vazio e ser conferido no site.
+- [ ] Ajustes manuais: Arthur rodar `sql/13_ajustes_mc.sql` no SQL Editor e conferir o select final (`tabela_ajustes_mc`, `funcoes_ajustes_mc`, `anon_le_ajustes_publicos`, `anon_nao_cria_ajuste`, `authenticated_gerencia_ajustes`).
+- [ ] Ajustes manuais: testar no banco real com a sessão do organizador “Teste Etapa 4” — criar, editar e excluir ajuste; conferir ranking e detalhe do MC (temporada e anual) sem motivo/autor; temporada encerrada bloqueando; admin só lendo; união movendo ajuste; auditoria e recusa de `anon` nas RPCs da equipe.
+- [ ] Ajustes manuais: publicar no GitHub Pages só depois do novo “ok” de Arthur.
 
 ## Decisões já tomadas (não perguntar de novo)
 
@@ -504,8 +522,9 @@ Plano em partes:
 - Contas (09/12/2026): uma conta é só de organizador ou só de MC; para ter os dois, outro e-mail. O cadastro é único e a escolha do tipo fica nele. Não existe conta de público: quem não tem sessão navega pelo site normalmente. O papel `publico` é só o estado de conta recusada ou revogada.
 - Cidade do MC (09/12/2026): campo único de texto livre “Cidade e UF”, opcional, editável pelo próprio MC em `#/mc`; aparece no perfil público, no ranking e na busca do organizador. A busca do chaveamento mostra nome e cidade e o vínculo é automático ao escolher a conta, sem pedido nem aprovação do MC. Nome já vinculado a outra conta na mesma batalha é bloqueado; a resolução manual fica para a futura aba de MCs.
 - Aba de MCs (14/12/2026): o admin só acompanha; responsável e co-organizador gerenciam (mesma regra dos vínculos). Desvincular mantém o nome na batalha e marca o pedido aprovado como cancelado, preservando o histórico. Unir nomes só é permitido quando os dois têm a mesma conta (ou um não tem conta) e não estão no mesmo lado de uma edição; o nome que fica recebe participações, apelidos, MVP e pedidos. Aviso de edições repetidas é informativo: o ranking continua contando só a melhor campanha.
+- Ajustes manuais (15/12/2026, aplicados como padrão e pendentes de confirmação de Arthur): bônus soma e punição subtrai; só temporada aberta aceita lançar/editar/excluir (encerrada exige reabrir); valor inteiro 1–999 e motivo obrigatório 2–300 (motivo e autor só para a equipe); só responsável/co-organizador gerencia e o admin acompanha; ajuste entra na hora no ranking e no detalhe sem alterar twolalas, títulos, vices ou participações; editar muda só tipo/valor/motivo; excluir pede confirmação e fica na auditoria; unir nomes move os ajustes do duplicado.
 
 ## Próximo passo
 
-1. Publicar uma edição real (ou de teste) para o ranking público sair do estado vazio e ser conferido no site (o site publicado já mostra a edição de 08/12/2026 e o Bomfim no topo; conferir com Arthur se já basta).
-2. Depois, decidir com Arthur o que vem antes: ajustes manuais (bônus/punição) ou etapa 8 — histórico importado.
+1. Ajustes manuais: Arthur rodar o `sql/13_ajustes_mc.sql` no SQL Editor, testar no banco real (organizador “Teste Etapa 4” e admin só leitura) e dar o novo “ok” para publicar.
+2. Depois, etapa 8 — histórico importado: depende da decisão de Arthur e dos textos reais.

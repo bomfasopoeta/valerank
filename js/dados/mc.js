@@ -34,6 +34,37 @@ export async function unirMcsDaBatalha(principalId, duplicadoId) {
   });
 }
 
+export async function listarAjustesMcDaBatalha(batalhaId) {
+  return supabase.rpc('listar_ajustes_mc_batalha', {
+    p_batalha_id: batalhaId
+  });
+}
+
+export async function criarAjusteMc({ temporadaId, mcId, tipo, valor, motivo }) {
+  return supabase.rpc('criar_ajuste_mc', {
+    p_temporada_id: temporadaId,
+    p_mc_id: mcId,
+    p_tipo: tipo,
+    p_valor: valor,
+    p_motivo: motivo
+  });
+}
+
+export async function editarAjusteMc({ ajusteId, tipo, valor, motivo }) {
+  return supabase.rpc('editar_ajuste_mc', {
+    p_ajuste_id: ajusteId,
+    p_tipo: tipo,
+    p_valor: valor,
+    p_motivo: motivo
+  });
+}
+
+export async function excluirAjusteMc(ajusteId) {
+  return supabase.rpc('excluir_ajuste_mc', {
+    p_ajuste_id: ajusteId
+  });
+}
+
 export async function carregarCidadesMcs(batalhaId) {
   const { data, error } = await supabase.rpc('cidades_mcs_da_batalha', {
     p_batalha_id: batalhaId

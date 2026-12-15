@@ -281,3 +281,94 @@ test('uniao avisa plural em varias edicoes repetidas', () => {
 
   assert.match(aviso.texto, /em 3 edi\u00e7\u00f5es/);
 });
+
+test('resumo inclui ajuste manual de MC sem edição publicada', () => {
+  const dados = new Map([
+    [
+      'b2',
+      {
+        porEdicao: new Map(),
+        ajustes: [
+          {
+            id: 'a1',
+            temporada_id: 't1',
+            mc_id: 'Y',
+            tipo: 'bonus',
+            valor: 4,
+            motivo: 'motivo só da equipe'
+          }
+        ]
+      }
+    ]
+  ]);
+
+  const resumos = montarResumoMc([
+    vinculo({
+      batalha_id: 'b2',
+      batalha_nome: 'Batalha B',
+      batalha_slug: 'batalha-b',
+      mc_id: 'Y',
+      mc_nome: 'MC Y'
+    })
+  ], dados);
+
+  assert.equal(resumos.length, 1);
+  assert.equal(resumos[0].semDados, false);
+  assert.equal(resumos[0].nomes[0].encontrado, true);
+  assert.equal(resumos[0].nomes[0].posicao, 1);
+  assert.equal(resumos[0].nomes[0].pontos, 4);
+  assert.equal(resumos[0].nomes[0].twolalas, 0);
+  assert.equal(resumos[0].nomes[0].titulos, 0);
+  assert.equal(resumos[0].nomes[0].participacoes, 0);
+  assert.equal(resumos[0].nomes[0].edicoes, 0);
+});
+
+test('resumo soma ajuste ao total do MC que já tem edição', () => {
+  const dados = new Map([
+    [
+      'b1',
+      {
+        porEdicao: new Map([['edicao-1', item(1)]]),
+        ajustes: [
+          { id: 'a1', temporada_id: 't1', mc_id: 'A', tipo: 'bonus', valor: 10 },
+          { id: 'a2', temporada_id: 't1', mc_id: 'A', tipo: 'punicao', valor: 2 }
+        ]
+      }
+    ]
+  ]);
+
+  const resumos = montarResumoMc([vinculo({})], dados);
+  const nome = resumos[0].nomes[0];
+
+  assert.equal(nome.encontrado, true);
+  assert.equal(nome.pontos, 15);
+  assert.equal(nome.twolalas, 2);
+  assert.equal(nome.titulos, 1);
+  assert.equal(nome.vices, 0);
+  assert.equal(nome.participacoes, 1);
+  assert.equal(nome.edicoes, 1);
+});
+
+test('uniao menciona ajustes manuais movidos em singular e plural', () => {
+  const [um] = mensagensDaUniaoMc({
+    principal_nome: 'Bomfim',
+    duplicado_nome: 'Bomfim MC',
+    ajustes: 1
+  });
+  assert.equal(
+    um.texto,
+    '\u201cBomfim MC\u201d foi unido a \u201cBomfim\u201d (1 ajuste manual).'
+  );
+
+  const [varios] = mensagensDaUniaoMc({
+    principal_nome: 'Bomfim',
+    duplicado_nome: 'Bomfim MC',
+    lados: 2,
+    pedidos: 1,
+    ajustes: 3
+  });
+  assert.equal(
+    varios.texto,
+    '\u201cBomfim MC\u201d foi unido a \u201cBomfim\u201d (2 participa\u00e7\u00f5es, 1 pedido e 3 ajustes manuais).'
+  );
+});
