@@ -10,7 +10,7 @@
 - **Etapa 7 — Páginas públicas, busca e “Copiar ranking”:** concluída, testada por Arthur e publicada em 09/12/2026 na mesma URL. O ranking é calculado no navegador a partir das edições publicadas. Como o banco ainda não tem edição publicada, o estado vazio foi testado na batalha real e o ranking preenchido foi conferido com dados fictícios fora do Git. Ajustes manuais ficaram para a futura aba de MCs.
 - **Contas de MC - cadastro, vínculo e perfil:** concluída, testada por Arthur no banco real e publicada em 09/12/2026 na mesma URL. SQL 09 e SQL 10 rodados; o fluxo de MC (cadastro, aprovação, busca, pedido, fila e resumo) funcionou. O cadastro único ficou só com organizador e MC; visitante navega sem conta.
 - **Cidade do MC e busca no chaveamento:** concluída, testada por Arthur no banco real e publicada em 14/12/2026 (`?v=20261209f`). O MC informa “Cidade e UF” no perfil; a cidade aparece no perfil público, no ranking e na busca do organizador, e escolher a conta no passo 4 grava o vínculo na hora.
-- **Aba de MCs do organizador:** implementada, SQL 12 aplicado e testada no banco real em 15/12/2026 (lista, busca, desvínculo, re-vínculo, união de duplicados e, com fixture, edições repetidas, bloqueios, admin só acompanhando e co-organizador gerenciando). Corrigido o nome no diálogo de união. Fixture apagado e conferido em 15/12/2026; Arthur deu o “ok” e a publicação no GitHub Pages está em andamento.
+- **Aba de MCs do organizador:** implementada, SQL 12 aplicado e testada no banco real em 15/12/2026 (lista, busca, desvínculo, re-vínculo, união de duplicados e, com fixture, edições repetidas, bloqueios, admin só acompanhando e co-organizador gerenciando). Corrigido o nome no diálogo de união. Fixture apagado e conferido, e aba publicada no GitHub Pages em 15/12/2026 depois do “ok” de Arthur (`?v=20261214a`).
 
 ## Feito
 
@@ -445,7 +445,7 @@ Plano em partes:
 - [x] Aba de MCs: testes reais feitos pelo agente em 15/12/2026 com a sessão do organizador responsável — lista, busca, aprovação, desvínculo, re-vínculo, união com nome de teste e bloqueios; corrigido o nome exibido no diálogo de união.
 - [x] Aba de MCs: em 15/12/2026, com fixture no banco real, testados união movendo lado/MVP/pedidos/apelidos e aviso de edições repetidas, bloqueios de contas diferentes e mesmo lado, passagem de conta/pedido, cancelamento de pedido de outra conta, admin só acompanhando na batalha real e admin co-organizador gerenciando no fixture.
 - [x] Aba de MCs: Arthur rodou `tmp/limpar_teste_aba_mcs.sql` em 15/12/2026; resultado `batalhas_fixture = 0`, `auditoria_fixture = 0`, `mcs_batalha_real = 85` e `nomes_vinculados_conta_bomfim = 1`, e a API confirmou a batalha real com 85 MCs e “Bomfim” vinculado à conta Bomfim (Santa Branca, SP), sem pedidos pendentes e só com o histórico aprovado/cancelado.
-- [ ] Aba de MCs: publicar no GitHub Pages depois do “ok” de Arthur.
+- [x] Aba de MCs: publicada no GitHub Pages em 15/12/2026 depois do “ok” de Arthur (commits `7b10a03..ad149d6`, run `49557896882` com sucesso). Conferido por HTTP: `index.html` em `?v=20261214a`; `js/telas/batalha-mcs.js` com `dataset?.nome` e as RPCs; `js/telas/mc-html.js` com `data-nome`, `data-desvincular` e o formulário de união; `js/core/mc.js`, `js/dados/mc.js` e `css/telas.css` com as funções e estilos novos. No navegador publicado, a página pública de “Batalha Teste Etapa 4” abriu com ranking e cidade do Bomfim, e a home abriu sem erros no console e sem rolagem horizontal.
 - [ ] Etapa 8: importação do histórico — depende da decisão de Arthur e dos textos reais.
 - [ ] Publicar uma edição real (ou de teste) para o ranking público sair do estado vazio e ser conferido no site.
 
@@ -507,6 +507,5 @@ Plano em partes:
 
 ## Próximo passo
 
-1. Publicar a aba de MCs no GitHub Pages (Arthur deu o “ok” em 15/12/2026, depois da limpeza do fixture) e conferir o run e o site.
-2. Publicar uma edição real (ou de teste) para o ranking público sair do estado vazio e ser conferido no site.
-3. Depois, decidir com Arthur o que vem antes: ajustes manuais (bônus/punição) ou etapa 8 — histórico importado.
+1. Publicar uma edição real (ou de teste) para o ranking público sair do estado vazio e ser conferido no site (o site publicado já mostra a edição de 08/12/2026 e o Bomfim no topo; conferir com Arthur se já basta).
+2. Depois, decidir com Arthur o que vem antes: ajustes manuais (bônus/punição) ou etapa 8 — histórico importado.
