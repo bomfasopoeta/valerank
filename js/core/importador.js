@@ -246,6 +246,15 @@ function acrescentarLinha(bloco, linha) {
   bloco.fim = linha.numero;
 }
 
+function blocoPareceTitulos(bloco) {
+  if (!bloco) return false;
+  if (bloco.tipo === 'titulos') return true;
+  if (bloco.tipo !== 'indefinido') return false;
+  return !bloco.linhas.some((linha) => (
+    MEDALHAS.some((medalha) => linha.bruta.includes(medalha))
+  ));
+}
+
 function inferirTipoDoBloco(bloco) {
   if (bloco.tipo !== 'indefinido') return bloco.tipo;
   if (bloco.linhas.some((linha) => /^\d{1,4}\s*[-–—]/.test(linha.limpa))) {
@@ -283,6 +292,22 @@ export function dividirBlocos(textoOuLinhas) {
       } else {
         acrescentarLinha(atual, linha);
       }
+      continue;
+    }
+
+    // No histórico de títulos, cada ano abre um bloco próprio: a revisão
+    // confirma o ano de todas as edições de uma vez e nada se mistura.
+    const anoLinha = linha.vazia || linha.separador ? null : anoDaLinha(linha.limpa);
+    if (anoLinha && blocoPareceTitulos(atual)) {
+      const temConteudo = atual.linhas.filter((item) => item.limpa !== '').length > 1;
+      if (temConteudo) {
+        blocos.push(atual);
+        atual = novoBloco('titulos', linha);
+        atual.titulo = 'Histórico de títulos';
+      } else {
+        acrescentarLinha(atual, linha);
+      }
+      atual.ano = anoLinha;
       continue;
     }
 
@@ -1227,9 +1252,19 @@ export function parsearTitulos(texto, opcoes = {}) {
 }
 
 /**
- * Analisa o texto colado e devolve os blocos com o tipo sugerido. Nesta
- * primeira parte, o bloco de títulos já vem interpretado; os demais guardam o
- * texto e ficam para os parsers de ranking anual e de temporada.
+ * Interpreta um texto com o tipo escolhido na revisão. É o mesmo parser dos
+ * blocos automáticos, mas com o tipo forçado pelo organizador.
+ */
+export function interpretarBloco(texto, tipo, opcoes = {}) {
+  if (tipo === 'titulos') return parsearTitulos(texto, opcoes);
+  if (tipo === 'anual') return parsearRankingAnual(texto, opcoes);
+  if (tipo === 'temporada') return parsearRankingTemporada(texto, opcoes);
+  return null;
+}
+
+/**
+ * Analisa o texto colado e devolve os blocos com o tipo sugerido e cada bloco
+ * já interpretado pelo parser do próprio tipo.
  */
 export function analisarTexto(texto) {
   const textoOriginal = String(texto ?? '');

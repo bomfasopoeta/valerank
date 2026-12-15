@@ -7,6 +7,7 @@ import {
   classificarCabecalho,
   converterData,
   dividirBlocos,
+  interpretarBloco,
   limparFormatacao,
   limparLinha,
   metadadosDaLinha,
@@ -358,4 +359,35 @@ MC Alfa`;
   assert.equal(resultado.blocos[1].dados.anos[0].ano, '2025');
   assert.equal(resultado.blocos[2].dados.ano, '2026');
   assert.equal(resultado.blocos[2].dados.ordem, 4);
+});
+
+test('separa o histórico de títulos por ano em blocos próprios', () => {
+  const texto = `HISTÓRICO DE TÍTULOS
+*2019*
+1-MC Alfa
+2-MC Beta
+
+*2020*
+3-MC Gama`;
+  const blocos = dividirBlocos(texto);
+
+  assert.deepEqual(blocos.map((bloco) => bloco.tipo), ['titulos', 'titulos']);
+  assert.deepEqual(blocos.map((bloco) => bloco.ano), ['2019', '2020']);
+  assert.equal(blocos[0].textoOriginal.includes('1-MC Alfa'), true);
+  assert.equal(blocos[1].textoOriginal.includes('3-MC Gama'), true);
+  assert.equal(blocos[0].textoOriginal.includes('3-MC Gama'), false);
+});
+
+test('interpreta um bloco com o tipo forçado na revisão', () => {
+  const anual = interpretarBloco('1º MC Alfa - 10 pts', 'anual', { ano: '2026' });
+  assert.equal(anual.tipo, 'anual');
+  assert.equal(anual.anos[0].ano, '2026');
+  assert.equal(anual.anos[0].grupos[0].listas[0].itens[0].nome, 'MC Alfa');
+
+  const titulos = interpretarBloco('1-MC Alfa', 'titulos', { ano: '2020' });
+  assert.equal(titulos.tipo, 'titulos');
+  assert.equal(titulos.edicoes[0].ano, '2020');
+
+  assert.equal(interpretarBloco('qualquer coisa', 'derivada'), null);
+  assert.equal(interpretarBloco('qualquer coisa', 'nao_reconhecido'), null);
 });

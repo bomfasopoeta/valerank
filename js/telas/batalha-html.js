@@ -129,7 +129,8 @@ export function abasBatalha(batalhaId, atual = 'resumo', mcsPendentes = 0) {
       chave: 'mcs',
       rotulo: mcsPendentes > 0 ? `MCs (${mcsPendentes})` : 'MCs',
       sufixo: '/mcs'
-    }
+    },
+    { chave: 'importar', rotulo: 'Importar', sufixo: '/importar' }
   ];
 
   return `
@@ -211,6 +212,9 @@ export function renderizarBatalha({
                 </a>
                 <a class="botao botao--fantasma" href="#/batalhas/${escaparHtml(batalha.id)}/equipe">
                   Gerenciar equipe
+                </a>
+                <a class="botao botao--fantasma" href="#/batalhas/${escaparHtml(batalha.id)}/importar">
+                  Importar histórico
                 </a>
               </div>
             </section>
