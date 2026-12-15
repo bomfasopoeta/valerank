@@ -164,9 +164,11 @@ export const telaBatalhaMcs = {
         return;
       }
 
-      const principalNome = formUnir.elements.principal.selectedOptions?.[0]?.textContent?.trim()
+      const principalNome = formUnir.elements.principal.selectedOptions?.[0]?.dataset?.nome?.trim()
+        || formUnir.elements.principal.selectedOptions?.[0]?.textContent?.trim()
         || 'nome principal';
-      const duplicadoNome = formUnir.elements.duplicado.selectedOptions?.[0]?.textContent?.trim()
+      const duplicadoNome = formUnir.elements.duplicado.selectedOptions?.[0]?.dataset?.nome?.trim()
+        || formUnir.elements.duplicado.selectedOptions?.[0]?.textContent?.trim()
         || 'nome duplicado';
 
       const ok = await confirmar({

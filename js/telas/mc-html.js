@@ -576,7 +576,7 @@ function opcoesDeMc(mcs, indiceSelecionado = -1) {
   return mcs.map((mc, indice) => {
     const cidade = mc.conta_cidade ? ` — ${mc.conta_cidade}` : '';
     const selecionado = indice === indiceSelecionado ? ' selected' : '';
-    return `<option value="${escaparHtml(mc.mc_id)}"${selecionado}>${escaparHtml(`${mc.nome}${cidade}`)}</option>`;
+    return `<option value="${escaparHtml(mc.mc_id)}" data-nome="${escaparHtml(mc.nome)}"${selecionado}>${escaparHtml(`${mc.nome}${cidade}`)}</option>`;
   }).join('');
 }
 

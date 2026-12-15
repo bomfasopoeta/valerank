@@ -407,8 +407,8 @@ test('aba de MCs oferece união de duplicados só para quem gerencia', () => {
   assert.match(gestor, /data-form="unir-mcs"/);
   assert.match(gestor, /Nome que fica/);
   assert.match(gestor, /Nome que some/);
-  assert.match(gestor, /<option value="mc-1">Bomfim — Jacareí, SP<\/option>/);
-  assert.match(gestor, /<option value="mc-2" selected>MC &lt;Sem Conta&gt;<\/option>/);
+  assert.match(gestor, /<option value="mc-1" data-nome="Bomfim">Bomfim — Jacareí, SP<\/option>/);
+  assert.match(gestor, /<option value="mc-2" data-nome="MC &lt;Sem Conta&gt;" selected>MC &lt;Sem Conta&gt;<\/option>/);
 
   const leitor = renderizarFilaMc({
     batalha: BATALHA,
