@@ -236,6 +236,28 @@ test('área do MC junta conta, busca, pedidos e resumo', () => {
   assert.doesNotMatch(html, /aguarda a aprovação do administrador/);
 });
 
+test('cidade do MC é um select só com as cidades do DDD 12', () => {
+  const html = renderizarAreaMc({ perfil: PERFIL, resumos: [] });
+
+  assert.match(html, /<select[^>]*id="mc-cidade"/);
+  assert.match(html, /<option value="Jacareí, SP" selected>Jacareí, SP<\/option>/);
+  assert.match(html, /São José dos Campos, SP/);
+  assert.match(html, /Ubatuba, SP/);
+  assert.match(html, /<option value="">Sem cidade<\/option>/);
+  assert.doesNotMatch(html, /Manter a cidade atual/);
+  assert.doesNotMatch(html, /<input[^>]*name="cidade"/);
+});
+
+test('cidade fora do DDD 12 aparece como opção de manter', () => {
+  const html = renderizarAreaMc({
+    perfil: { ...PERFIL, cidade: 'São Paulo' },
+    resumos: []
+  });
+
+  assert.match(html, /Manter a cidade atual \(São Paulo\)/);
+  assert.match(html, /<option value="São Paulo" selected>/);
+});
+
 test('área do MC pendente avisa que só pode consultar', () => {
   const html = renderizarAreaMc({
     perfil: { ...PERFIL, papel: 'mc_pendente' },

@@ -6,6 +6,7 @@ import {
   textoValorAjuste
 } from '../core/ajustes.js';
 import { temporadaAberta } from '../core/batalhas.js';
+import { CIDADES_DDD_12, normalizarCidadeParaLista, rotuloCidade } from '../core/cidades.js';
 import { formatarData } from '../core/formato.js';
 import { podeCancelarReivindicacao, rotuloStatusReivindicacao } from '../core/mc.js';
 import { escaparHtml } from '../ui/componentes.js';
@@ -21,6 +22,26 @@ function seloStatus(status) {
 
 function pluralEdicoes(total) {
   return `${total} ${total === 1 ? 'edição' : 'edições'} publicada${total === 1 ? '' : 's'}`;
+}
+
+function opcoesCidadeMc(cidadeAtual) {
+  const atual = String(cidadeAtual ?? '').trim();
+  const canonica = normalizarCidadeParaLista(atual);
+  const foraDaLista = Boolean(atual) && !canonica;
+
+  const opcoes = CIDADES_DDD_12.map((nome) => {
+    const valor = rotuloCidade(nome);
+    const selecionado = canonica === nome ? ' selected' : '';
+    return `<option value="${escaparHtml(valor)}"${selecionado}>${escaparHtml(valor)}</option>`;
+  }).join('');
+
+  return `
+    <option value="">Sem cidade</option>
+    ${foraDaLista
+      ? `<option value="${escaparHtml(atual)}" selected>Manter a cidade atual (${escaparHtml(atual)})</option>`
+      : ''}
+    ${opcoes}
+  `;
 }
 
 function resultadoBusca(resultado, pendente) {
@@ -342,18 +363,14 @@ export function renderizarAreaMc({
           </p>
           <form class="mc-cidade" data-form="cidade-mc" novalidate>
             <div class="campo mc-cidade__campo">
-              <label class="campo__rotulo" for="mc-cidade">Cidade e UF</label>
-              <input
-                class="campo__controle"
-                id="mc-cidade"
-                name="cidade"
-                type="text"
-                maxlength="80"
-                autocomplete="address-level2"
-                placeholder="Ex.: Jacareí, SP"
-                value="${escaparHtml(perfil?.cidade ?? '')}"
-              >
-              <p class="campo__dica">Opcional. Deixe em branco para não mostrar.</p>
+              <label class="campo__rotulo" for="mc-cidade">Cidade (DDD 12)</label>
+              <select class="campo__controle" id="mc-cidade" name="cidade" autocomplete="address-level2">
+                ${opcoesCidadeMc(perfil?.cidade)}
+              </select>
+              <p class="campo__dica">
+                Opcional. Lista só com as cidades do DDD 12: Vale do Paraíba,
+                Serra da Mantiqueira e Litoral Norte.
+              </p>
               <p class="campo__erro" data-erro="cidade" hidden></p>
             </div>
             <button

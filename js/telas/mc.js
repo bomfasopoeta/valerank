@@ -1,3 +1,4 @@
+import { valorCidade } from '../core/cidades.js';
 import { montarResumoMc, normalizarCidade, validarCidade } from '../core/mc.js';
 import { mensagemErroAuth } from '../core/validacao-auth.js';
 import { salvarMinhaCidade } from '../dados/mc.js';
@@ -58,6 +59,10 @@ export const telaMc = {
   montar(container) {
     ligarSair(container);
 
+    const { perfil } = obterEstado();
+    const pendente = perfil?.papel === 'mc_pendente';
+    const cidadeAtual = normalizarCidade(perfil?.cidade ?? '');
+
     const formCidade = container.querySelector('[data-form="cidade-mc"]');
     const inputCidade = formCidade?.elements.namedItem('cidade');
     const erroCidade = formCidade?.querySelector('[data-erro="cidade"]');
@@ -66,8 +71,13 @@ export const telaMc = {
     formCidade?.addEventListener('submit', async (evento) => {
       evento.preventDefault();
 
-      const cidade = normalizarCidade(inputCidade?.value ?? '');
-      const mensagem = validarCidade(cidade);
+      const escolhida = String(inputCidade?.value ?? '').trim();
+      const cidade = escolhida
+        ? (escolhida === cidadeAtual ? cidadeAtual : valorCidade(escolhida))
+        : '';
+      const mensagem = escolhida && !cidade
+        ? 'Escolha uma cidade da lista do DDD 12.'
+        : validarCidade(cidade);
 
       if (mensagem) {
         if (erroCidade) {
@@ -99,12 +109,10 @@ export const telaMc = {
       }
     });
 
-    inputCidade?.addEventListener('input', () => {
+    inputCidade?.addEventListener('change', () => {
       if (erroCidade) erroCidade.hidden = true;
     });
 
-    const { perfil } = obterEstado();
-    const pendente = perfil?.papel === 'mc_pendente';
     const form = container.querySelector('[data-form="busca-mc"]');
     const input = form?.querySelector('input[name="termo"]');
     const botao = form?.querySelector('[data-acao="buscar"]');
