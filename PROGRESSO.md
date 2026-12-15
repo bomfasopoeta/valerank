@@ -10,7 +10,7 @@
 - **Etapa 7 — Páginas públicas, busca e “Copiar ranking”:** concluída, testada por Arthur e publicada em 09/12/2026 na mesma URL. O ranking é calculado no navegador a partir das edições publicadas. Como o banco ainda não tem edição publicada, o estado vazio foi testado na batalha real e o ranking preenchido foi conferido com dados fictícios fora do Git. Ajustes manuais ficaram para a futura aba de MCs.
 - **Contas de MC - cadastro, vínculo e perfil:** concluída, testada por Arthur no banco real e publicada em 09/12/2026 na mesma URL. SQL 09 e SQL 10 rodados; o fluxo de MC (cadastro, aprovação, busca, pedido, fila e resumo) funcionou. O cadastro único ficou só com organizador e MC; visitante navega sem conta.
 - **Cidade do MC e busca no chaveamento:** concluída, testada por Arthur no banco real e publicada em 14/12/2026 (`?v=20261209f`). O MC informa “Cidade e UF” no perfil; a cidade aparece no perfil público, no ranking e na busca do organizador, e escolher a conta no passo 4 grava o vínculo na hora.
-- **Aba de MCs do organizador:** implementada, SQL 12 aplicado e testada no banco real em 15/12/2026 (lista, busca, desvínculo, re-vínculo e união de duplicados). Corrigido o nome no diálogo de união. Aguardando o “ok” de Arthur para publicar.
+- **Aba de MCs do organizador:** implementada, SQL 12 aplicado e testada no banco real em 15/12/2026 (lista, busca, desvínculo, re-vínculo, união de duplicados e, com fixture, edições repetidas, bloqueios, admin só acompanhando e co-organizador gerenciando). Corrigido o nome no diálogo de união. Falta apagar o fixture de teste e aguardar o “ok” de Arthur para publicar.
 
 ## Feito
 
@@ -410,8 +410,9 @@ Plano em partes:
 - `index.html` em `?v=20261214a`. Testes: **239 passando** (`node --test`). Conferido no navegador com fixture em 1296px e 390px: busca filtra “jacare” para 1 e “zzz” para o estado vazio, formulário de união cabe em 304px, sem rolagem horizontal e sem erros no console.
 - **Testes reais no banco (15/12/2026):** SQL 12 aplicado no Supabase e conferido pela API (as três funções existem e recusam `anon` com `42501`). Com a sessão do organizador responsável no servidor local: lista com **85 MCs**; busca por nome e cidade (“santa branca” → 1, “DEZ” → 16, “zzz” → vazio); aprovação do pedido pendente do “Bomfim” (conta Bomfim, Santa Branca/SP); desvínculo pela tela (selo “Sem conta”, histórico “CANCELADO” com o motivo, nome e edição mantidos); re-vínculo pelo chaveamento; união de um nome de teste com `<b>` e aspas ao “Bomfim” (escape correto no cartão, nas opções e no diálogo, duplicado apagado e Bomfim intacto); bloqueios de mesmo id, nome inexistente, desvínculo inexistente e nome sem conta. Sem erros no console e sem rolagem horizontal em 985px.
 - **Correção achada no teste:** o diálogo de união usava o texto da opção e mostrava “Bomfim — Santa Branca, SP”; agora as opções levam `data-nome` e o diálogo mostra só “Bomfim”.
-- **Não exercitado no banco real:** mover participações/MVP/pedidos na união (a batalha não tem nomes duplicados em edições), bloqueio de contas diferentes (só há uma conta de MC aprovada), bloqueio de mesmo lado e aviso de edições repetidas (nenhum lado com dois MCs), e as telas de admin/co-organizador (sem sessão dessas contas). Esses caminhos ficam para quando houver dados/sessão adequados.
-- Commits locais `7b10a03` e a correção do diálogo ainda **não enviados** ao GitHub; falta só o “ok” de Arthur para publicar.
+- **Testes reais com fixture (15/12/2026):** Arthur rodou `tmp/teste_aba_mcs.sql`, que criou a batalha inativa `teste-agente-mcs-1412` (fora do site). Com a sessão do organizador responsável no navegador local: a união “Unir Alfa” + “Unir Beta” pela tela moveu o lado (lados 1 e 2 da edição), o MVP (passou para Alfa), os apelidos (Alfa Um, Beta Dois, Comum) e os pedidos (o antigo virou cancelado com “Unido ao nome principal.” e o pendente virou aprovado com “Vinculado ao unir nomes.”) e mostrou o aviso de **1 edição repetida**; “Unir Gama” + “Unir Delta” bloqueou por contas diferentes e “Unir Eps” + “Unir Zeta” bloqueou por mesmo lado (mensagens inline e toast, dados intactos); “Unir Eta” + “Unir Teta” passou a conta Bomfim e o pedido aprovado para o Eta.
+- **Testes reais de admin/co-organizador (15/12/2026):** com a sessão da conta admin no navegador local, a batalha real ficou em modo de acompanhamento (85 MCs, sem formulário nem botões, aviso na tela, `pode_gerenciar` e `pode_decidir` falsos, e as RPCs `desvincular_mc_da_batalha` e `unir_mcs_da_batalha` recusadas com `42501`, dados intactos). No fixture, onde a conta admin entrou como co-organizadora, a tela mostrou o formulário e os botões e o admin gerenciou: uniu “Unir Lambda” + “Unir Mu” (toast de 1 pedido; pedido aprovado da outra conta cancelado com o motivo “O nome foi unido e ficou vinculado a outra conta.”) e desvinculou “Unir Eta” (selo “Sem conta”, pedido cancelado com o motivo padrão e histórico mantido).
+- Commits locais da aba (a partir de `7b10a03`) e o registro dos testes com fixture ainda **não enviados** ao GitHub; falta só o “ok” de Arthur para publicar.
 
 ## Pendente
 
@@ -442,8 +443,9 @@ Plano em partes:
 - [x] Aba de MCs: implementar a lista de nomes, a busca local, o desvínculo de conta e a união de duplicados no cliente e no `sql/12_aba_mcs.sql`; **239 testes passando** em 14/12/2026.
 - [x] Aba de MCs: SQL 12 aplicado no Supabase; conferido pela API em 15/12/2026 (as três funções existem e recusam `anon` com `42501`).
 - [x] Aba de MCs: testes reais feitos pelo agente em 15/12/2026 com a sessão do organizador responsável — lista, busca, aprovação, desvínculo, re-vínculo, união com nome de teste e bloqueios; corrigido o nome exibido no diálogo de união.
+- [x] Aba de MCs: em 15/12/2026, com fixture no banco real, testados união movendo lado/MVP/pedidos/apelidos e aviso de edições repetidas, bloqueios de contas diferentes e mesmo lado, passagem de conta/pedido, cancelamento de pedido de outra conta, admin só acompanhando na batalha real e admin co-organizador gerenciando no fixture.
+- [ ] Aba de MCs: Arthur rodar `tmp/limpar_teste_aba_mcs.sql` e conferir que o fixture `teste-agente-mcs-1412` sumiu e a batalha real segue com 85 MCs e “Bomfim” vinculado à conta Bomfim.
 - [ ] Aba de MCs: publicar no GitHub Pages depois do “ok” de Arthur.
-- [ ] Aba de MCs: quando houver dados/sessão, testar no banco real a união movendo participações/MVP/pedidos, o bloqueio de contas diferentes, o bloqueio de mesmo lado, o aviso de edições repetidas e as telas de admin/co-organizador.
 - [ ] Etapa 8: importação do histórico — depende da decisão de Arthur e dos textos reais.
 - [ ] Publicar uma edição real (ou de teste) para o ranking público sair do estado vazio e ser conferido no site.
 
@@ -505,7 +507,7 @@ Plano em partes:
 
 ## Próximo passo
 
-1. Com o “ok” de Arthur, publicar a aba de MCs no GitHub Pages (incluindo a correção do diálogo) e conferir o run e o site.
-2. Quando houver uma batalha com nomes duplicados em edições ou mais de uma conta de MC, testar a união movendo participações/MVP/pedidos, o bloqueio de contas diferentes e o bloqueio de mesmo lado; idem para as telas de admin/co-organizador.
+1. Arthur rodar `tmp/limpar_teste_aba_mcs.sql` no SQL Editor e conferir que a batalha de teste `teste-agente-mcs-1412` e a auditoria dela sumiram, com a batalha real intacta (85 MCs e “Bomfim” vinculado à conta Bomfim).
+2. Com o “ok” de Arthur, publicar a aba de MCs no GitHub Pages (incluindo a correção do diálogo) e conferir o run e o site.
 3. Publicar uma edição real (ou de teste) para o ranking público sair do estado vazio e ser conferido no site.
 4. Depois, decidir com Arthur o que vem antes: ajustes manuais (bônus/punição) ou etapa 8 — histórico importado.
