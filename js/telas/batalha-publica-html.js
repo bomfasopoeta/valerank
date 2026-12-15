@@ -135,7 +135,7 @@ function tabelaRanking({ slug, ranking, periodoQuery }) {
       </button>
     </div>
 
-    <div class="tabela-wrap">
+    <div class="tabela-wrap tabela-wrap--papel">
       <table class="tabela tabela--publica">
         <thead>
           <tr>

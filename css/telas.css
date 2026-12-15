@@ -3104,6 +3104,10 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .publico__numeros .publico__numero:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
   .tabela--publica {
     min-width: 0;
   }
@@ -4076,3 +4080,887 @@
 .backup__previa:empty {
   display: none;
 }
+
+/* ---------------------------------------------------------------
+   Camada cartaz: asfalto, papel, azul bic e ouro.
+   Fica por cima da base funcional para não mexer na estrutura.
+   --------------------------------------------------------------- */
+
+.olho {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.9rem;
+  color: var(--ouro);
+  font-family: var(--fonte-num);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.olho__marca {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  background: var(--azul);
+}
+
+.marca-texto {
+  display: inline-block;
+  padding: 0 0.12em 0.04em;
+  background: var(--azul);
+  color: var(--papel);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* Home: cartaz principal */
+
+.secao--hero {
+  position: relative;
+  padding-top: clamp(3rem, 7vw, 5.5rem);
+  padding-bottom: clamp(4rem, 8vw, 7rem);
+}
+
+.hero {
+  grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
+  gap: clamp(2.5rem, 6vw, 5rem);
+  align-items: center;
+}
+
+.hero__titulo {
+  max-width: 13ch;
+  font-size: clamp(2.9rem, 6.4vw, 5.4rem);
+  line-height: 0.9;
+  text-wrap: balance;
+}
+
+.hero__descricao {
+  max-width: 32rem;
+  margin-top: 1.4rem;
+  font-size: clamp(1rem, 1.4vw, 1.125rem);
+}
+
+.hero__busca {
+  margin-top: 2rem;
+}
+
+.hero__nota {
+  margin-top: 0.7rem;
+  color: var(--texto-fraco);
+  font-family: var(--fonte-num);
+  font-size: 0.625rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.hero__acoes {
+  margin-top: 1.5rem;
+  gap: 0.75rem;
+}
+
+.hero__acoes .botao--fantasma,
+.topo .botao--fantasma {
+  border-color: rgba(242, 181, 60, 0.5);
+  color: var(--ouro);
+}
+
+.hero__acoes .botao--fantasma:hover,
+.topo .botao--fantasma:hover {
+  border-color: var(--ouro);
+  background: var(--ouro-fraco);
+  color: var(--ouro-claro);
+}
+
+/* Placar de exemplo: papel impresso com fita e sombra dura. */
+
+.previa {
+  position: relative;
+  padding: 1.25rem;
+  border: 2px solid var(--tinta);
+  border-radius: 10px;
+  background: var(--papel);
+  box-shadow: var(--sombra-cartaz);
+  color: var(--tinta);
+}
+
+.previa::after {
+  content: "";
+  position: absolute;
+  top: -11px;
+  left: 26px;
+  width: 92px;
+  height: 22px;
+  border: 1px solid rgba(23, 16, 8, 0.18);
+  background: rgba(242, 181, 60, 0.92);
+  box-shadow: 0 2px 4px rgba(10, 8, 5, 0.2);
+  transform: rotate(-2.5deg);
+  pointer-events: none;
+}
+
+.previa__topo {
+  align-items: center;
+  padding-bottom: 0.8rem;
+  border-bottom: 2px solid var(--tinta);
+}
+
+.previa__titulo {
+  color: var(--tinta);
+  font-family: var(--fonte-display);
+  font-size: 1.45rem;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  line-height: 0.95;
+  text-transform: uppercase;
+}
+
+.previa__sub {
+  margin-top: 0.25rem;
+  color: var(--tinta-suave);
+  font-family: var(--fonte-num);
+  font-size: 0.625rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.previa__tabela-wrap {
+  border: 2px solid var(--tinta);
+  border-radius: 4px;
+  background: transparent;
+}
+
+.previa .tabela th,
+.previa .tabela td {
+  padding: 0.55rem 0.5rem;
+}
+
+.previa .tabela th {
+  border-bottom: 2px solid var(--tinta);
+  color: var(--tinta-suave);
+}
+
+.previa .tabela td {
+  border-top: 1px solid rgba(23, 16, 8, 0.18);
+}
+
+.previa .tabela .pos {
+  width: 44px;
+  color: var(--tinta-suave);
+  font-family: var(--fonte-display);
+  font-size: 1.05rem;
+  letter-spacing: 0.02em;
+}
+
+.previa .tabela .mc {
+  color: var(--tinta);
+  font-weight: 600;
+}
+
+.previa .tabela .num {
+  color: var(--tinta);
+}
+
+.previa .tabela tbody tr:hover td {
+  background: rgba(47, 85, 212, 0.06);
+}
+
+.previa tbody tr:first-child td,
+.previa tbody tr:first-child:hover td {
+  background: var(--ouro);
+  color: var(--tinta);
+}
+
+.previa tbody tr:first-child .pos {
+  color: var(--tinta);
+}
+
+.previa__rodape {
+  margin-top: 0.8rem;
+  padding-top: 0.7rem;
+  border-top: 2px solid var(--tinta);
+  color: var(--tinta-suave);
+  font-family: var(--fonte-num);
+  font-size: 0.625rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.previa__rodape strong {
+  color: var(--tinta);
+}
+
+/* Faixa azul: o tecido da batalha. */
+
+.faixa {
+  border: 0;
+  background: var(--azul);
+}
+
+.faixa__interno {
+  gap: 0.65rem 1.5rem;
+  padding-block: 0.95rem;
+}
+
+.faixa__item {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--papel);
+  font-family: var(--fonte-num);
+  font-size: 0.625rem;
+  letter-spacing: 0.09em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.faixa__item::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 5px;
+  height: 5px;
+  background: var(--ouro);
+}
+
+.secao__cabecalho {
+  margin-bottom: 1.6rem;
+}
+
+.secao__titulo {
+  font-family: var(--fonte-display);
+  font-size: clamp(2rem, 4vw, 3rem);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  line-height: 0.95;
+  text-transform: uppercase;
+}
+
+.secao__texto {
+  margin-top: 0.5rem;
+  color: var(--texto-suave);
+  font-size: 0.9375rem;
+}
+
+/* Recursos: três cartazes de papel. */
+
+.recursos {
+  gap: 1.25rem;
+}
+
+.recurso {
+  padding: 1.3rem;
+  border: 2px solid var(--tinta);
+  border-radius: 8px;
+  background: var(--papel);
+  box-shadow: var(--sombra-cartaz-pequena);
+  color: var(--tinta);
+  transition: transform var(--transicao), box-shadow var(--transicao);
+}
+
+.recurso:hover {
+  box-shadow: 7px 7px 0 var(--azul);
+  transform: translate(-1px, -1px);
+}
+
+.recurso__icone {
+  display: inline-block;
+  padding: 0.1rem 0.45rem 0.15rem;
+  background: var(--azul);
+  color: var(--papel);
+  font-family: var(--fonte-display);
+  font-size: 1.5rem;
+  letter-spacing: 0.04em;
+  line-height: 1;
+}
+
+.recurso__titulo {
+  margin-top: 0.9rem;
+  color: var(--tinta);
+  font-weight: 600;
+}
+
+.recurso__texto {
+  color: var(--tinta-suave);
+}
+
+/* Passos: números de ouro no muro. */
+
+.passos {
+  gap: 1.25rem;
+}
+
+.passo {
+  padding: 1.3rem;
+  border-top: 3px solid var(--azul);
+  background: var(--superficie);
+}
+
+.passo__num {
+  display: block;
+  width: auto;
+  height: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ouro);
+  font-family: var(--fonte-display);
+  font-size: 2.6rem;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  line-height: 0.85;
+}
+
+.passo__titulo {
+  margin-top: 1.1rem;
+  font-weight: 600;
+}
+
+.passo__texto {
+  color: var(--texto-suave);
+}
+
+/* Chamada final: bloco azul de lambe-lambe. */
+
+.chamada {
+  padding: clamp(1.5rem, 4vw, 2.5rem);
+  border: 0;
+  border-radius: 10px;
+  background: var(--azul);
+  box-shadow: 8px 8px 0 var(--tinta-950);
+  color: var(--papel);
+}
+
+.chamada__titulo {
+  color: var(--papel);
+  font-family: var(--fonte-display);
+  font-size: clamp(1.8rem, 3.4vw, 2.6rem);
+  font-weight: 400;
+  line-height: 0.95;
+  text-transform: uppercase;
+}
+
+.chamada__texto {
+  margin-top: 0.5rem;
+  color: var(--papel);
+  font-size: 0.9375rem;
+}
+
+.chamada .botao--principal {
+  border-color: var(--ouro-claro);
+  background: var(--ouro);
+  box-shadow: 0 2px 0 var(--tinta-950);
+  color: var(--tinta);
+}
+
+.chamada .botao--principal:hover {
+  background: var(--ouro-claro);
+}
+
+/* Conta, entrar e cadastro: cartaz de papel. */
+
+.tela-auth__cartao {
+  width: min(100%, 31rem);
+  padding: clamp(1.4rem, 4vw, 2.4rem);
+  border: 2px solid var(--tinta);
+  border-radius: 10px;
+  background: var(--papel);
+  box-shadow: 10px 10px 0 var(--azul);
+  color: var(--tinta);
+  color-scheme: light;
+}
+
+.tela-auth__selo {
+  margin-bottom: 0.9rem;
+}
+
+.tela-auth__titulo {
+  font-size: clamp(2rem, 5vw, 3rem);
+  line-height: 0.92;
+}
+
+.tela-auth__texto {
+  color: var(--tinta-suave);
+}
+
+.tela-auth__cartao .campo__rotulo {
+  color: var(--tinta-suave);
+}
+
+.tela-auth__cartao .campo__controle {
+  border-color: rgba(23, 16, 8, 0.3);
+  background: #FFFCF5;
+  color: var(--tinta);
+}
+
+.tela-auth__cartao .campo__controle::placeholder {
+  color: rgba(23, 16, 8, 0.45);
+}
+
+.tela-auth__cartao .campo__controle:hover {
+  border-color: rgba(23, 16, 8, 0.5);
+}
+
+.tela-auth__cartao .campo__controle:focus {
+  border-color: var(--azul);
+  background: #FFFFFF;
+  box-shadow: 0 0 0 3px rgba(47, 85, 212, 0.18);
+}
+
+.tela-auth__cartao .campo__dica,
+.tela-auth__cartao .campo__check {
+  color: var(--tinta-suave);
+}
+
+.tela-auth__cartao .formulario__links {
+  color: var(--tinta-suave);
+}
+
+.tela-auth__cartao .formulario__links a {
+  color: var(--tinta);
+}
+
+.tela-auth__cartao .formulario__erro,
+.tela-auth__cartao .campo__erro {
+  color: var(--erro-escuro);
+}
+
+.tela-auth__cartao .escolha-conta__opcao {
+  border-color: rgba(23, 16, 8, 0.22);
+  background: rgba(255, 255, 255, 0.4);
+}
+
+.tela-auth__cartao .escolha-conta__opcao:has(input:checked),
+.tela-auth__cartao .escolha-conta__opcao--ativa {
+  border-color: var(--azul);
+  background: rgba(47, 85, 212, 0.08);
+}
+
+.tela-auth__cartao .escolha-conta__texto small {
+  color: var(--tinta-suave);
+}
+
+.tela-auth__cartao .nota {
+  border-color: rgba(23, 16, 8, 0.2);
+  background: rgba(255, 255, 255, 0.38);
+  color: var(--tinta-suave);
+}
+
+.tela-auth__cartao .nota--aviso {
+  border-color: rgba(163, 36, 27, 0.35);
+  background: rgba(163, 36, 27, 0.07);
+  color: var(--tinta);
+}
+
+.tela-auth__cartao .lista-passos__item {
+  color: var(--tinta-suave);
+}
+
+.tela-auth__cartao .lista-passos__num {
+  background: rgba(47, 85, 212, 0.12);
+  color: var(--azul-escuro);
+}
+
+.tela-auth__cartao input[type="checkbox"],
+.tela-auth__cartao input[type="radio"] {
+  accent-color: var(--azul);
+}
+
+.tela-auth__cartao :focus-visible {
+  outline-color: var(--azul);
+}
+
+/* Telas simples: o mesmo cartaz, sem formulário. */
+
+.tela-simples__cartao {
+  border: 2px solid var(--tinta);
+  border-radius: 10px;
+  background: var(--papel);
+  box-shadow: 8px 8px 0 var(--azul);
+  color: var(--tinta);
+}
+
+.tela-simples__titulo {
+  font-size: clamp(2rem, 4.6vw, 2.8rem);
+  line-height: 0.94;
+}
+
+.tela-simples__texto {
+  color: var(--tinta-suave);
+}
+
+.tela-simples__cartao .botao--fantasma {
+  border-color: rgba(23, 16, 8, 0.35);
+  color: var(--tinta);
+}
+
+.tela-simples__cartao .botao--fantasma:hover {
+  border-color: var(--tinta);
+  background: rgba(255, 255, 255, 0.4);
+}
+
+.tela-simples__cartao .botao--texto {
+  color: var(--tinta-suave);
+}
+
+.tela-simples__cartao .botao--texto:hover {
+  color: var(--tinta);
+}
+
+.tela-simples__cartao :focus-visible {
+  outline-color: var(--azul);
+}
+
+/* Batalha pública: o cabeçalho vira capa de cartaz. */
+
+.publico__topo {
+  align-items: flex-end;
+  margin-bottom: var(--esp-5);
+  padding-bottom: 1.1rem;
+  border-bottom: 3px solid var(--azul);
+}
+
+.publico__titulo {
+  font-size: clamp(2.3rem, 5.2vw, 4.2rem);
+  line-height: 0.92;
+}
+
+.publico__topo-texto .selo {
+  margin-bottom: 0.8rem;
+}
+
+.publico__meta {
+  margin-top: 0.5rem;
+  color: var(--texto-suave);
+  font-family: var(--fonte-num);
+  font-size: 0.6875rem;
+  letter-spacing: 0.04em;
+}
+
+.publico__descricao {
+  color: var(--texto-suave);
+}
+
+.publico__subtitulo {
+  font-weight: 600;
+}
+
+.publico__nota,
+.publico__dica {
+  color: var(--texto-fraco);
+}
+
+/* Placar público: tabela de papel. */
+
+.tabela-wrap--papel {
+  padding: 0 0.75rem;
+  border: 2px solid var(--tinta);
+  border-radius: 8px;
+  background: var(--papel);
+  box-shadow: var(--sombra-cartaz-pequena);
+  color: var(--tinta);
+}
+
+.tabela-wrap--papel .tabela {
+  color: var(--tinta);
+}
+
+.tabela-wrap--papel .tabela th {
+  border-bottom: 2px solid var(--tinta);
+  color: var(--tinta-suave);
+}
+
+.tabela-wrap--papel .tabela td {
+  border-top: 1px solid rgba(23, 16, 8, 0.16);
+}
+
+.tabela-wrap--papel .tabela tbody tr:hover td {
+  background: rgba(47, 85, 212, 0.06);
+}
+
+.tabela-wrap--papel .publico__mc-link {
+  color: var(--tinta);
+}
+
+.tabela-wrap--papel .publico__mc-link:hover {
+  color: var(--azul-escuro);
+}
+
+.tabela-wrap--papel .publico__mc-cidade {
+  color: var(--tinta-suave);
+}
+
+.tabela-wrap--papel .pos {
+  color: var(--tinta-suave);
+  font-family: var(--fonte-display);
+  font-size: 1.05rem;
+  letter-spacing: 0.02em;
+}
+
+.tabela-wrap--papel .num {
+  color: var(--tinta);
+}
+
+.tabela-wrap--papel tbody tr:first-child td,
+.tabela-wrap--papel tbody tr:first-child:hover td {
+  background: var(--ouro);
+  color: var(--tinta);
+}
+
+.tabela-wrap--papel tbody tr:first-child .pos {
+  color: var(--tinta);
+}
+
+.tabela-wrap--papel :focus-visible {
+  outline-color: var(--azul);
+}
+
+/* Edições e busca: cartazes menores. */
+
+.publico__edicao,
+.publico__batalha {
+  border: 2px solid var(--tinta);
+  border-radius: 8px;
+  background: var(--papel);
+  box-shadow: var(--sombra-cartaz-pequena);
+  color: var(--tinta);
+  transition: transform var(--transicao), box-shadow var(--transicao);
+}
+
+.publico__edicao:hover,
+.publico__batalha:hover {
+  border-color: var(--tinta);
+  box-shadow: 7px 7px 0 var(--azul);
+  transform: translate(-1px, -1px);
+}
+
+.publico__edicao .publico__meta,
+.publico__batalha .publico__meta {
+  color: var(--tinta-suave);
+}
+
+.publico__edicao-titulo,
+.publico__batalha-titulo {
+  font-family: var(--fonte-display);
+  font-size: 1.5rem;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  line-height: 0.95;
+  text-transform: uppercase;
+}
+
+.publico__edicao .publico__campeao-rotulo {
+  padding: 0.14rem 0.42rem 0.18rem;
+  border-radius: 2px;
+  background: var(--azul);
+  color: var(--papel);
+  font-family: var(--fonte-num);
+  font-size: 0.5625rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.publico__edicao .publico__campeao-linha strong {
+  color: var(--tinta);
+}
+
+.publico__edicao .botao--fantasma {
+  border-color: rgba(23, 16, 8, 0.35);
+  color: var(--tinta);
+}
+
+.publico__edicao .botao--fantasma:hover {
+  border-color: var(--tinta);
+  background: rgba(255, 255, 255, 0.4);
+}
+
+.publico__batalha-texto {
+  color: var(--tinta-suave);
+}
+
+.publico__batalha-seta {
+  margin-top: 0.6rem;
+  color: var(--azul-escuro);
+  font-family: var(--fonte-num);
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.publico__edicao :focus-visible,
+.publico__batalha:focus-visible {
+  outline-color: var(--azul);
+}
+
+/* Números do perfil público. */
+
+.publico__numero {
+  border: 1px solid var(--borda-forte);
+  border-top: 3px solid var(--azul);
+  border-radius: 6px;
+  background: var(--superficie);
+}
+
+.publico__numero span {
+  color: var(--texto-fraco);
+  font-family: var(--fonte-num);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.publico__numero strong {
+  color: var(--ouro);
+  font-family: var(--fonte-display);
+  font-size: 1.8rem;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  line-height: 1;
+}
+
+/* Painel: cartões de batalha com fita azul no topo. */
+
+.batalha-card {
+  border-top: 3px solid var(--azul);
+  transition: border-color var(--transicao), box-shadow var(--transicao), transform var(--transicao);
+}
+
+.batalha-card:hover {
+  border-color: var(--borda-forte);
+  border-top-color: var(--azul);
+  box-shadow: 4px 4px 0 var(--azul);
+  transform: translate(-1px, -1px);
+}
+
+.batalha-card__foto img,
+.batalha__imagem {
+  filter: saturate(1.08) contrast(1.04);
+}
+
+.batalha-card__nome a {
+  font-weight: 600;
+}
+
+/* Ajustes de componentes que ainda usam a paleta antiga. */
+
+.botao--perigo {
+  border-color: rgba(242, 107, 94, 0.5);
+  background: var(--erro-fraco);
+  color: var(--erro);
+}
+
+.botao--perigo:hover {
+  border-color: var(--erro);
+  background: rgba(242, 107, 94, 0.22);
+}
+
+.dialogo {
+  border-color: var(--borda-forte);
+  background: var(--superficie);
+}
+
+.dialogo::backdrop {
+  background: rgba(10, 8, 5, 0.8);
+}
+
+.dialogo__titulo {
+  font-weight: 600;
+}
+
+/* Textura de meio-tom: o papel tem trama, não é plastificado. */
+
+.previa,
+.tabela-wrap--papel,
+.recurso,
+.publico__edicao,
+.publico__batalha,
+.tela-auth__cartao,
+.tela-simples__cartao {
+  background-color: var(--papel);
+  background-image: radial-gradient(circle at 1px 1px, rgba(23, 16, 8, 0.06) 0.7px, transparent 0);
+  background-size: 5px 5px;
+}
+
+/* Ajustes de 360 px: o cartaz continua inteiro. */
+
+@media (max-width: 900px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hero__titulo {
+    max-width: 15ch;
+  }
+
+  .hero__visual {
+    max-width: 34rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .secao--hero {
+    padding-top: 2.5rem;
+    padding-bottom: 3rem;
+  }
+
+  .hero {
+    gap: 2.5rem;
+  }
+
+  .hero__titulo {
+    font-size: clamp(2.7rem, 12vw, 3.6rem);
+  }
+
+  .previa {
+    padding: 1rem;
+    box-shadow: 6px 6px 0 var(--azul);
+  }
+
+  .previa::after {
+    left: 18px;
+    width: 78px;
+    height: 19px;
+  }
+
+  .previa__titulo {
+    font-size: 1.25rem;
+  }
+
+  .recurso,
+  .passo {
+    padding: 1.1rem;
+  }
+
+  .faixa__interno {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.4rem;
+  }
+
+  .faixa__item {
+    font-size: 0.625rem;
+  }
+
+  .tela-auth__cartao,
+  .tela-simples__cartao {
+    box-shadow: 6px 6px 0 var(--azul);
+  }
+
+  .tabela-wrap--papel {
+    padding-inline: 0.4rem;
+  }
+
+  .publico__titulo {
+    font-size: clamp(2rem, 9vw, 2.8rem);
+  }
+
+  .publico__topo {
+    align-items: flex-start;
+  }
+
+  .publico__edicoes,
+  .publico__lista {
+    gap: 1rem;
+  }
+}
+

@@ -26,7 +26,8 @@ export const telaInicio = {
       <section class="secao secao--hero">
         <div class="secao__interno hero">
           <div class="hero__texto">
-            <h1 class="hero__titulo">Da chave ao ranking, sem planilha</h1>
+            <p class="olho"><span class="olho__marca" aria-hidden="true"></span>Ranking de batalha de rima</p>
+            <h1 class="hero__titulo">Da chave ao <span class="marca-texto">ranking,</span> sem planilha</h1>
             <p class="hero__descricao">
               Registre as edições da sua batalha de rima. O ValeRANK soma pontos,
               twolalas e títulos e publica o ranking para o público.
@@ -64,6 +65,7 @@ export const telaInicio = {
                   <p class="previa__titulo">Batalha do Vale</p>
                   <p class="previa__sub">1ª temporada 2026</p>
                 </div>
+                <span class="selo selo--neon">Placar</span>
               </div>
 
               <div class="previa__tabela-wrap">
@@ -102,6 +104,7 @@ export const telaInicio = {
         <div class="secao__interno">
           <div class="secao__cabecalho">
             <div>
+              <p class="olho"><span class="olho__marca" aria-hidden="true"></span>O que fica pronto</p>
               <h2 class="secao__titulo">Feito para quem organiza a batalha</h2>
               <p class="secao__texto">
                 O trabalho é registrar a edição. A conta, o chaveamento e o texto
@@ -145,6 +148,7 @@ export const telaInicio = {
         <div class="secao__interno">
           <div class="secao__cabecalho">
             <div>
+              <p class="olho"><span class="olho__marca" aria-hidden="true"></span>Do papel ao placar</p>
               <h2 class="secao__titulo">Como funciona</h2>
               <p class="secao__texto">Três passos para a edição sair do papel e virar ranking.</p>
             </div>
