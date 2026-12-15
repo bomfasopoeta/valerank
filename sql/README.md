@@ -78,6 +78,43 @@ Depois do `08`, rode:
 > nomes move os ajustes do duplicado para o nome que fica. A tabela não tem
 > grant direto: o acesso passa só pelas RPCs.
 
+## Etapa 8 — histórico importado
+
+Depois do `13`, rode:
+
+| Ordem | Arquivo | O que faz | Como conferir |
+|---|---|---|---|
+| 14 | `14_importacoes_historico.sql` | Cria `importacoes`, `rankings_importados`, `ranking_listas`, `ranking_itens`, `titulos_historicos` e `titulo_mcs`; funções de importar, desfazer, listar para a equipe e ler o histórico público. | O select final mostra `importar_historico`, `desfazer_importacao`, `listar_importacoes_batalha` e `listar_historico_publico` como funções existentes. |
+
+> O `14` é seguro para rodar mais de uma vez e não apaga importações já
+> feitas. Se você rodar o `13` de novo, ele já move itens de ranking e títulos
+> históricos ao unir MCs (usa `to_regclass`, então funciona mesmo antes do 14).
+
+## Etapa 9 — backup e restauração
+
+Depois do `14`, rode nesta ordem:
+
+| Ordem | Arquivo | O que faz | Como conferir |
+|---|---|---|---|
+| 15 | `15_backup_exportacao.sql` | Cria `private.montar_backup_batalha`, `public.exportar_batalha` (equipe da batalha) e `public.exportar_tudo` (só admin). | O select final mostra as três funções, sem `null`. |
+| 16 | `16_backup_restauracao.sql` | Cria a validação do arquivo, a prévia e a restauração admin-only com a confirmação `RESTAURAR`. | O select final mostra as sete funções, sem `null`. |
+
+Regras do backup:
+
+- O JSON da batalha guarda batalha, regras, temporadas, MCs, edições, fases,
+  lados, confrontos, ajustes, importações, rankings, listas, itens e títulos.
+- O backup geral guarda todas as batalhas **não excluídas** e um registro dos
+  perfis (nome, e-mail, papel, tipo de conta, cidade e data de criação).
+- Contas de login, equipe, vínculos de MC, foto e auditoria **não** entram.
+- A restauração cria cópias novas com slug `-restaurado`, `-restaurado-2` etc.;
+  nada existente é apagado.
+- A confirmação aceita a palavra `RESTAURAR` sem diferenciar maiúsculas de
+  minúsculas, mas não aceita outro texto.
+- Os dois scripts são seguros para rodar mais de uma vez.
+
+> O `16` depende do `15`: se rodar só o 16, ele avisa que falta a função
+> `public.exportar_batalha`. O `15` depende do `14` (tabelas de importação).
+
 ## Antes de rodar
 
 1. Confirme no painel do Supabase que a confirmação de e-mail está **desativada**
@@ -236,6 +273,24 @@ drop function if exists public.minhas_batalhas();
 O 05 substitui `revogar_organizador`; para voltar ao comportamento do 03, rode
 o `03_funcoes_admin.sql` de novo. As fotos e o bucket `batalhas` são apagados
 em **Storage → Buckets** (não pelo SQL).
+
+Para desfazer só o backup (etapa 9), sem tocar nos dados:
+
+```sql
+-- 16 — restauração
+drop function if exists public.restaurar_backup(jsonb, text);
+drop function if exists public.previa_restauracao_backup(jsonb);
+drop function if exists private.restaurar_batalha_backup(jsonb, uuid);
+drop function if exists private.slug_restaurado(text, text[]);
+drop function if exists private.validar_backup(jsonb);
+drop function if exists private.validar_batalha_backup(jsonb);
+drop function if exists private.array_texto_backup(jsonb);
+
+-- 15 — exportação
+drop function if exists public.exportar_tudo();
+drop function if exists public.exportar_batalha(uuid);
+drop function if exists private.montar_backup_batalha(uuid);
+```
 
 Para recomeçar do zero depois disso (apaga os perfis e a auditoria, **não
 apaga as contas do Auth**):

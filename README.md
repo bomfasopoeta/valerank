@@ -2,7 +2,7 @@
 
 Ranking, chaveamento e histórico de batalhas de rima. O organizador registra as edições e o sistema calcula pontos, twolalas e títulos.
 
-**Status:** etapa 3 publicada em `https://bomfasopoeta.github.io/valerank/`. A etapa 4 (batalhas, foto, regras, temporadas e equipe) está em andamento: os dois primeiros scripts do banco estão prontos e aguardam execução no Supabase. O modo de pontuação será **somente colocação final**.
+**Status:** etapas 2 a 8 publicadas em `https://bomfasopoeta.github.io/valerank/` (`?v=20261215b`). A etapa 9 (backup, revisão final e documentação) está **em andamento**: as telas de exportação e restauração, os scripts `sql/15_backup_exportacao.sql` e `sql/16_backup_restauracao.sql` e os testes automatizados estão prontos; faltam a aplicação dos scripts no Supabase, o teste real de restauração e a publicação, que só acontece com o “ok” de Arthur. O modo de pontuação é **somente colocação final**.
 
 ## Como rodar localmente
 
@@ -32,12 +32,12 @@ js/
   guards.js         regras de acesso por papel
   estado.js         sessão, perfil e papel em um só lugar
   auth.js           login, cadastro, senha e sessão
-  core/             validação, formatação e erros
+  core/             validação, formatação, erros, motor, backup
   ui/               componentes, formulário, diálogo e layout
   telas/            telas da aplicação
 sql/                scripts do banco (etapa 3 em diante)
 tests/              testes automatizados
-docs/               plano, batalhas fictícias e documentação
+docs/               plano, guia do organizador, operação e dados fictícios
 ```
 
 ## Supabase
@@ -47,7 +47,7 @@ docs/               plano, batalhas fictícias e documentação
 - O projeto está em `https://yqsqllbhtyuasjnbealq.supabase.co`.
 - A confirmação de e-mail está desativada; a liberação de organizador é manual pelo administrador.
 
-### Banco da etapa 4
+### Banco
 
 Rode os arquivos de `sql/` **um por vez**, nesta ordem, no SQL Editor do Supabase:
 
@@ -57,14 +57,20 @@ Rode os arquivos de `sql/` **um por vez**, nesta ordem, no SQL Editor do Supabas
 4. `04_garantir_perfis.sql` — garante a leitura de todos os perfis pelo admin e confere o trigger de cadastro.
 5. `05_batalhas_equipe.sql` — tabelas `batalhas` e `batalha_coorganizadores`, bucket público `batalhas` (fotos) e funções de criar, editar, excluir, restaurar, desativar e gerir a equipe.
 6. `06_regras_temporadas.sql` — regras de pontuação (só colocação final, chaves de 8 e 16), temporadas com no máximo uma aberta e o checklist da batalha.
-7. `99_admin_inicial.sql` — troca o e-mail de exemplo pelo seu e libera a primeira conta como administradora.
-8. `99_senha_provisoria.sql` — só quando alguém pedir senha provisória; troque o e-mail e a senha antes de rodar.
+7. `07_edicoes_confrontos.sql` — MCs, edições, fases, lados e confrontos, com as funções de salvar, publicar e excluir edição.
+8. `08_mc_repetido_edicao.sql` — remove a trava que impedia o mesmo MC em dois lados e atualiza `salvar_edicao`.
+9. `09_contas_mc.sql` — tipo de conta, papéis de MC e funções de aprovar, recusar e revogar conta de MC.
+10. `10_vinculos_mc.sql` — vínculo do nome de MC com a conta e pedidos de vínculo.
+11. `11_cidade_mc_chaveamento.sql` — cidade do MC, busca de contas no chaveamento e vínculo automático.
+12. `12_aba_mcs.sql` — lista de MCs, desvínculo e união de nomes duplicados.
+13. `13_ajustes_mc.sql` — ajustes manuais (bônus e punição) por temporada e MC.
+14. `14_importacoes_historico.sql` — importação de títulos e rankings do histórico, com desfazer.
+15. `15_backup_exportacao.sql` — exportação JSON da batalha e backup geral.
+16. `16_backup_restauracao.sql` — prévia e restauração de backup (só admin).
+17. `99_admin_inicial.sql` — troca o e-mail de exemplo pelo seu e libera a primeira conta como administradora.
+18. `99_senha_provisoria.sql` — só quando alguém pedir senha provisória; troque o e-mail e a senha antes de rodar.
 
-> Se rodar o `03_funcoes_admin.sql` de novo depois do `05`, rode o `05` em
-> seguida: ele substitui a função `revogar_organizador` para bloquear quem
-> ainda responde por batalha.
-
-O passo a passo e a conferência estão em [`sql/README.md`](sql/README.md).
+O passo a passo, as conferências e as observações de reaplicação estão em [`sql/README.md`](sql/README.md).
 
 ### Papéis
 
@@ -72,14 +78,16 @@ O passo a passo e a conferência estão em [`sql/README.md`](sql/README.md).
 |---|---|
 | `pendente` | Entrou, mas ainda não foi liberado. Vê a tela de aguardando. |
 | `publico` | Conta sem permissão de organizar. Vê o site e o próprio perfil. |
-| `organizador` | Pode criar e gerir as próprias batalhas, com foto, regras, temporadas e equipe. |
-| `admin` | Vê todos os perfis, aprova, recusa e revoga organizadores; vê todas as batalhas, transfere a responsabilidade, desativa, reativa e restaura. |
+| `organizador` | Pode criar e gerir as próprias batalhas, com foto, regras, temporadas, equipe, edições, MCs e histórico. |
+| `mc_pendente` | Conta de MC aguardando aprovação. |
+| `mc` | Perfil de MC: cidade, busca de nomes e pedidos de vínculo. |
+| `admin` | Vê todos os perfis, aprova contas, vê todas as batalhas, transfere responsabilidade, desativa, reativa, restaura, baixa o backup geral e restaura backups. |
 
-O papel fica em `public.perfis.papel`, nunca em `user_metadata`. Ninguém altera o próprio papel pelo site: só as funções de administrador ou o SQL Editor mudam esse campo.
+O papel fica em `public.perfis.papel`, nunca em `user_metadata`. Ninguém altera o próprio papel pelo site: só as funções de administrador ou o SQL Editor mudam esse campo. Uma conta é só de organizador ou só de MC; para os dois papéis, use outro e-mail.
 
 ### Primeiro administrador
 
-1. Rode `sql/01_utilidades.sql`, `sql/02_perfis_papeis.sql`, `sql/03_funcoes_admin.sql`, `sql/04_garantir_perfis.sql`, `sql/05_batalhas_equipe.sql` e `sql/06_regras_temporadas.sql` na ordem.
+1. Rode os scripts `sql/01` a `sql/16` na ordem.
 2. Crie sua conta pelo site em `#/cadastro`. O trigger do script 02 gera o perfil.
 3. Abra `sql/99_admin_inicial.sql`, troque o e-mail de exemplo pelo seu e rode no SQL Editor.
 4. Saia e entre de novo. O cabeçalho passa a mostrar **Admin**.
@@ -87,6 +95,15 @@ O papel fica em `public.perfis.papel`, nunca em `user_metadata`. Ninguém altera
 ### Senha provisória
 
 O ValeRANK não envia e-mail de recuperação. Quando alguém pedir, troque o e-mail e a senha em `sql/99_senha_provisoria.sql` e rode no SQL Editor. Entregue a senha por um canal privado e peça a troca em `#/trocar-senha`.
+
+### Backup e restauração
+
+- **Batalha:** a equipe baixa o JSON na aba **Exportar** da batalha.
+- **Geral:** o administrador baixa todas as batalhas (e o registro dos perfis) em `#/admin?aba=backup`.
+- **Restauração:** só o administrador, com prévia e a confirmação digitada **RESTAURAR**. Cria cópias novas, não apaga nada e ignora contas, equipe, vínculos de MC e foto.
+- **Reativação:** o plano gratuito do Supabase pausa o projeto após alguns dias sem uso; reative no painel.
+
+O passo a passo completo está em [`docs/OPERACAO.md`](docs/OPERACAO.md), e o fluxo do dia a dia está em [`docs/GUIA-ORGANIZADOR.md`](docs/GUIA-ORGANIZADOR.md).
 
 ## Publicação
 
@@ -98,20 +115,26 @@ O ValeRANK não envia e-mail de recuperação. Quando alguém pedir, troque o e-
 
 O envio ao GitHub só acontece com o “ok” de Arthur.
 
-## Próximas etapas
+## Etapas
 
-1. Etapa 4: batalhas, foto, regras, temporadas e equipe — em andamento. MCs ficam para depois; os nomes serão digitados no registro da edição, sem criar perfil.
-2. Etapa 5: motor de pontuação e chaveamento.
-3. Etapa 6: registro de edição.
-4. Etapa 7: páginas públicas, busca, ranking anual calculado e “Copiar ranking”.
-5. Etapa 8: importação de histórico.
-6. Etapa 9: backup, revisão final e documentação.
+| Etapa | Estado |
+|---|---|
+| 2 — base, visual e Supabase | publicada |
+| 3 — login, permissões e admin | publicada |
+| 4 — batalhas, regras, temporadas e equipe | publicada |
+| 5 — motor de pontuação e chaveamento | publicada |
+| 6 — registro de edição | publicada |
+| 7 — páginas públicas, busca e “Copiar ranking” | publicada |
+| 8 — importação de histórico | publicada; calibração do parser fica para quando surgirem textos reais |
+| 9 — backup, revisão final e documentação | em andamento |
 
 ## Documentação
 
 - `PROMPT_ValeRANK.md` — fonte da verdade do projeto.
 - `PROGRESSO.md` — estado atual, decisões e pendências.
 - `docs/PLANO-ETAPA-1.md` — plano completo.
+- `docs/GUIA-ORGANIZADOR.md` — guia de uma página para o organizador.
+- `docs/OPERACAO.md` — backup, restauração, pausa do Supabase e o que fazer se o site cair.
 - `docs/BATALHAS-FICTICIAS.md` — dados fictícios para demonstração e testes.
 
 ## Contato
