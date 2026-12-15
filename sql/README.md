@@ -115,6 +115,17 @@ Regras do backup:
 > O `16` depende do `15`: se rodar só o 16, ele avisa que falta a função
 > `public.exportar_batalha`. O `15` depende do `14` (tabelas de importação).
 
+## Etapa 10 — perfil público do MC
+
+Depois do `11` (as etapas 12 a 16 não são obrigatórias para este script), rode:
+
+| Ordem | Arquivo | O que faz | Como conferir |
+|---|---|---|---|
+| 17 | `17_perfil_publico_mc.sql` | Cria `public.listar_batalhas_do_mc_publico(uuid)`. A página pública `#/mc/:mcId` usa a função para listar as batalhas da conta de MC dona daquele nome, com a temporada aberta de cada uma, sem expor `usuario_id`. | O select final mostra `funcao_perfil_publico = true` e `anon_le_perfil_publico = true`. |
+
+> O `17` é seguro para rodar mais de uma vez. Ele não altera dados: só cria
+> (ou recria) a função e ajusta as permissões.
+
 ## Antes de rodar
 
 1. Confirme no painel do Supabase que a confirmação de e-mail está **desativada**
