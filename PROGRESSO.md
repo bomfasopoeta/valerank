@@ -408,7 +408,7 @@ Plano em partes:
 - `sql/12_aba_mcs.sql` cria `listar_mcs_da_batalha`, `desvincular_mc_da_batalha` e `unir_mcs_da_batalha`, com grants só para `authenticated`. A permissão de gerenciar usa `private.eh_organizador_da_batalha`, então o admin não desvincula nem une.
 - Sem o SQL 12, a aba continua abrindo a fila de pedidos e mostra “Rode sql/12_aba_mcs.sql no SQL Editor.” no lugar da lista.
 - `index.html` em `?v=20261214a`. Testes: **239 passando** (`node --test`). Conferido no navegador com fixture em 1296px e 390px: busca filtra “jacare” para 1 e “zzz” para o estado vazio, formulário de união cabe em 304px, sem rolagem horizontal e sem erros no console.
-- Ainda **não commitado** nem publicado; depende de Arthur rodar o SQL 12 e testar no banco real.
+- Commit local `7b10a03`, ainda **não enviado** ao GitHub; a publicação depende de Arthur rodar o SQL 12, testar no banco real e dar o “ok”.
 
 ## Pendente
 
