@@ -372,3 +372,17 @@ test('uniao menciona ajustes manuais movidos em singular e plural', () => {
     '\u201cBomfim MC\u201d foi unido a \u201cBomfim\u201d (2 participa\u00e7\u00f5es, 1 pedido e 3 ajustes manuais).'
   );
 });
+
+test('uniao menciona itens de ranking e titulos historicos movidos', () => {
+  const [mensagem] = mensagensDaUniaoMc({
+    principal_nome: 'Bomfim',
+    duplicado_nome: 'Bomfim MC',
+    rankings: 2,
+    titulos: 1
+  });
+
+  assert.equal(
+    mensagem.texto,
+    '\u201cBomfim MC\u201d foi unido a \u201cBomfim\u201d (2 itens de ranking e 1 título histórico).'
+  );
+});

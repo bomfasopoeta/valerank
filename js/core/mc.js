@@ -75,6 +75,8 @@ export function mensagensDaUniaoMc(resultado = {}) {
   const lados = Number(resultado?.lados) || 0;
   const pedidos = Number(resultado?.pedidos) || 0;
   const ajustes = Number(resultado?.ajustes) || 0;
+  const rankings = Number(resultado?.rankings) || 0;
+  const titulos = Number(resultado?.titulos) || 0;
   const repetidas = Number(resultado?.edicoes_repetidas) || 0;
 
   const partes = [];
@@ -86,6 +88,12 @@ export function mensagensDaUniaoMc(resultado = {}) {
   }
   if (ajustes > 0) {
     partes.push(ajustes === 1 ? '1 ajuste manual' : `${ajustes} ajustes manuais`);
+  }
+  if (rankings > 0) {
+    partes.push(rankings === 1 ? '1 item de ranking' : `${rankings} itens de ranking`);
+  }
+  if (titulos > 0) {
+    partes.push(titulos === 1 ? '1 título histórico' : `${titulos} títulos históricos`);
   }
 
   const lista = partes.length === 1

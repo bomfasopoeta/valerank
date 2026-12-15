@@ -535,6 +535,8 @@ declare
   v_pedidos integer := 0;
   v_cancelados integer := 0;
   v_ajustes integer := 0;
+  v_rankings integer := 0;
+  v_titulos integer := 0;
   v_conta_final uuid;
 begin
   if p_principal_id = p_duplicado_id then
@@ -662,6 +664,19 @@ begin
   )
   select count(*) into v_ajustes from movidos;
 
+  -- Histórico importado: os itens de ranking e os títulos do nome duplicado
+  -- passam para o nome que fica. As tabelas só existem depois do SQL 14; o
+  -- teste com to_regclass mantém este script reaplicável em bancos antigos.
+  if to_regclass('public.ranking_itens') is not null then
+    execute 'update public.ranking_itens set mc_id = $1 where mc_id = $2'
+      using p_principal_id, p_duplicado_id;
+    get diagnostics v_rankings = row_count;
+
+    execute 'update public.titulo_mcs set mc_id = $1 where mc_id = $2'
+      using p_principal_id, p_duplicado_id;
+    get diagnostics v_titulos = row_count;
+  end if;
+
   -- Aviso de edições repetidas: o cliente bloqueia o mesmo MC em dois lados,
   -- mas dados antigos ou importados podem ter isso. Conta só para avisar.
   select count(*)::integer into v_edicoes_repetidas
@@ -762,7 +777,9 @@ begin
        'edicoes_repetidas', v_edicoes_repetidas,
        'pedidos_movidos', v_pedidos,
        'pedidos_cancelados', v_cancelados,
-       'ajustes_movidos', v_ajustes
+       'ajustes_movidos', v_ajustes,
+       'rankings_movidos', v_rankings,
+       'titulos_movidos', v_titulos
      ),
      (select auth.uid()));
 
@@ -776,6 +793,8 @@ begin
     'pedidos', v_pedidos,
     'pedidos_cancelados', v_cancelados,
     'ajustes', v_ajustes,
+    'rankings', v_rankings,
+    'titulos', v_titulos,
     'apelidos', v_apelidos
   );
 end;
