@@ -1,17 +1,10 @@
 import { rotuloFormatoChave, rotuloFormatoLado } from '../core/edicao.js';
 import { formatarDataSimples } from '../core/formato.js';
 import { escaparHtml, estadoVazio } from '../ui/componentes.js';
+import { abasBatalha } from './batalha-html.js';
 
 function abas(batalha) {
-  return `
-    <nav class="abas edicoes__abas" aria-label="Seções da batalha">
-      <a class="aba" href="#/batalhas/${escaparHtml(batalha.id)}">Resumo</a>
-      <a class="aba" href="#/batalhas/${escaparHtml(batalha.id)}/regras">Regras</a>
-      <a class="aba" href="#/batalhas/${escaparHtml(batalha.id)}/temporadas">Temporadas</a>
-      <a class="aba" href="#/batalhas/${escaparHtml(batalha.id)}/edicoes" aria-current="page">Edições</a>
-      <a class="aba" href="#/batalhas/${escaparHtml(batalha.id)}/equipe">Equipe</a>
-    </nav>
-  `;
+  return abasBatalha(batalha.id, 'edicoes');
 }
 
 function itemEdicao(edicao, nomeTemporada, batalhaId) {

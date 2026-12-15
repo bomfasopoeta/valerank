@@ -389,7 +389,7 @@ function blocoTitulosHtml(bloco, indice, contexto = {}) {
       </div>
 
       <p class="importar__dica">
-        A coroa 👑 não marca edição especial sozinha. Marque “Especial” à mão nas edições que precisarem.
+        A coroa não marca edição especial sozinha. Marque “Especial” à mão nas edições que precisarem.
       </p>
 
       <div class="tabela-rolagem">

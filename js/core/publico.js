@@ -297,8 +297,8 @@ export function montarTextoRanking({
   ));
 
   return [
-    `🏆 RANKING — ${nomeBatalha} — ${rotuloPeriodo}`,
-    dataReferencia ? `📅 ${formatarDataSimples(dataReferencia)}` : null,
+    `RANKING — ${nomeBatalha} — ${rotuloPeriodo}`,
+    dataReferencia ? formatarDataSimples(dataReferencia) : null,
     ...linhasTexto
   ].filter(Boolean).join('\n');
 }

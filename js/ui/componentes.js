@@ -7,6 +7,12 @@ export function escaparHtml(valor) {
     .replaceAll("'", '&#39;');
 }
 
+const ICONES = {
+  erro: '<svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>',
+  sucesso: '<svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',
+  info: '<svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>'
+};
+
 export function toast(mensagem, tipo = 'info') {
   const regiao = document.querySelector('#toasts');
   if (!regiao) return;
@@ -18,7 +24,7 @@ export function toast(mensagem, tipo = 'info') {
   const icone = document.createElement('span');
   icone.className = 'toast__icone';
   icone.setAttribute('aria-hidden', 'true');
-  icone.textContent = tipo === 'erro' ? '!' : tipo === 'sucesso' ? '✓' : 'i';
+  icone.innerHTML = ICONES[tipo] || ICONES.info;
 
   const texto = document.createElement('span');
   texto.textContent = mensagem;

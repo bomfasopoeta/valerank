@@ -705,7 +705,7 @@ export function renderizarBuscaPublica({ termo = '', batalhas = [] } = {}) {
                   ${batalha.descricao
                     ? `<p class="publico__batalha-texto">${escaparHtml(batalha.descricao)}</p>`
                     : ''}
-                  <span class="publico__batalha-seta" aria-hidden="true">Ver ranking →</span>
+                  <span class="publico__batalha-seta" aria-hidden="true">Ver ranking</span>
                 </a>
               `).join('')}
             </div>
@@ -761,7 +761,7 @@ export function renderizarMcPublico({
     <div class="secao publico">
       <div class="secao__interno">
         <a class="botao botao--texto botao--pequeno" href="${hrefBatalha(slug, ['aba=ranking', periodoQuery].filter(Boolean).join('&'))}">
-          ← Voltar ao ranking
+          Voltar ao ranking
         </a>
 
         <header class="publico__topo publico__topo--mc">
@@ -808,7 +808,7 @@ export function renderizarMcPublico({
                 ? '<p class="publico__nota">Nenhuma edição publicada neste período.</p>'
                 : `
                   <div class="tabela-wrap">
-                    <table class="tabela">
+                    <table class="tabela tabela--campanhas">
                       <thead>
                         <tr>
                           <th scope="col">Edição</th>

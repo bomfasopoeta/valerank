@@ -26,15 +26,10 @@ export const telaInicio = {
       <section class="secao secao--hero">
         <div class="secao__interno hero">
           <div class="hero__texto">
-            <p class="hero__selo">Ranking de batalhas de rima</p>
-            <h1 class="hero__titulo">
-              O ranking da sua batalha,
-              <span class="gradiente">calculado sozinho.</span>
-            </h1>
+            <h1 class="hero__titulo">Da chave ao ranking, sem planilha</h1>
             <p class="hero__descricao">
-              Registre os confrontos de cada edição e deixe o ValeRANK somar pontos,
-              twolalas e títulos. Sem planilha, sem conferência no WhatsApp e sem
-              ranking desatualizado.
+              Registre as edições da sua batalha de rima. O ValeRANK soma pontos,
+              twolalas e títulos e publica o ranking para o público.
             </p>
 
             <form class="hero__busca" role="search" data-form="busca">
@@ -52,28 +47,23 @@ export const telaInicio = {
                 >
                 <button class="botao botao--principal" type="submit">Buscar</button>
               </div>
-              <p class="hero__nota">Busca sem acentos. Você pode entrar como público, sem cadastro.</p>
+              <p class="hero__nota">Busca sem acentos. O ranking é público, sem cadastro.</p>
             </form>
 
             <div class="hero__acoes">
-              <button class="botao botao--fantasma" type="button" data-acao="publico">
-                Entrar como público
-              </button>
-              <button class="botao botao--texto" type="button" data-acao="cadastro">
+              <button class="botao botao--fantasma" type="button" data-acao="cadastro">
                 Criar conta
               </button>
             </div>
           </div>
 
           <div class="hero__visual">
-            <div class="hero__brilho" aria-hidden="true"></div>
-            <div class="cartao cartao--vidro previa" aria-label="Exemplo de ranking">
+            <div class="cartao previa" aria-label="Exemplo de ranking">
               <div class="previa__topo">
                 <div>
                   <p class="previa__titulo">Batalha do Vale</p>
-                  <p class="previa__sub">1ª Temporada 2026 · Ranking</p>
+                  <p class="previa__sub">1ª temporada 2026</p>
                 </div>
-                <span class="selo selo--demo">Exemplo</span>
               </div>
 
               <div class="previa__tabela-wrap">
@@ -91,8 +81,8 @@ export const telaInicio = {
               </div>
 
               <div class="previa__rodape">
-                <span><strong>1º</strong> Alfa · 18 pts</span>
-                <span>Dados fictícios</span>
+                <span>5 MCs</span>
+                <span>Dados de exemplo</span>
               </div>
             </div>
           </div>
@@ -101,10 +91,10 @@ export const telaInicio = {
 
       <div class="faixa">
         <div class="secao__interno faixa__interno">
-          <span class="faixa__item"><span class="faixa__ponto"></span> Pontos e twolalas automáticos</span>
-          <span class="faixa__item"><span class="faixa__ponto"></span> Chaveamento com pré-fase</span>
-          <span class="faixa__item"><span class="faixa__ponto"></span> Histórico do WhatsApp</span>
-          <span class="faixa__item"><span class="faixa__ponto"></span> Ranking anual calculado</span>
+          <span class="faixa__item">Pontos e twolalas automáticos</span>
+          <span class="faixa__item">Chaveamento com pré-fase</span>
+          <span class="faixa__item">Histórico do WhatsApp</span>
+          <span class="faixa__item">Ranking anual calculado</span>
         </div>
       </div>
 
@@ -213,10 +203,6 @@ export const telaInicio = {
       const dados = new FormData(form);
       const termo = String(dados.get('q') || '').trim();
       navegar(termo ? `/buscar?q=${encodeURIComponent(termo)}` : '/buscar');
-    });
-
-    container.querySelectorAll('[data-acao="publico"]').forEach((botao) => {
-      botao.addEventListener('click', () => navegar('/buscar'));
     });
 
     container.querySelectorAll('[data-acao="cadastro"]').forEach((botao) => {

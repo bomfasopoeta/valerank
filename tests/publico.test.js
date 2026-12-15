@@ -255,8 +255,8 @@ test('texto do Copiar ranking segue o formato aprovado', () => {
   assert.equal(
     texto,
     [
-      '🏆 RANKING — Batalha Teste — TEMPORADA 1',
-      '📅 08/12/2026',
+      'RANKING — Batalha Teste — TEMPORADA 1',
+      '08/12/2026',
       '1º MC Alfa — 46 pts — 3 twolalas',
       '2º MC Eco — 6 pts — 1 twolala'
     ].join('\n')
@@ -271,7 +271,7 @@ test('texto do Copiar ranking funciona sem data e no singular/plural', () => {
   });
 
   assert.equal(texto, [
-    '🏆 RANKING — Batalha — ANUAL',
+    'RANKING — Batalha — ANUAL',
     '1º MC Zero — 0 pts — 0 twolalas'
   ].join('\n'));
 });

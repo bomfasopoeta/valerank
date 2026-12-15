@@ -1,32 +1,46 @@
 :root {
-  --fundo: #0A0A0A;
-  --fundo-2: #0E0E0E;
-  --superficie: #141414;
-  --superficie-2: #1A1A1A;
-  --superficie-3: #202020;
-  --borda: #2A2A2A;
-  --borda-forte: #3A3A3A;
-  --texto: #F5F5F5;
-  --texto-suave: #B8B8B8;
-  --texto-fraco: #8A8A8A;
+  color-scheme: dark;
+
+  /* Rampa tinta: o mundo do produto é o placar de ginásio à noite. */
+  --tinta-950: #07080D;
+  --fundo: #0B0D14;
+  --fundo-2: #0E1118;
+  --superficie: #11141C;
+  --superficie-2: #1A1E28;
+  --superficie-3: #222838;
+
+  --texto: #EEF0F5;
+  --texto-suave: #A3A9B8;
+  --texto-fraco: #8A92A6;
+
+  --borda: rgba(238, 240, 245, 0.08);
+  --borda-forte: rgba(238, 240, 245, 0.14);
+
+  /* Acento único: o amarelo neon é a cor real da marca. */
   --amarelo: #F5FF00;
-  --verde: #39FF14;
-  --gradiente: linear-gradient(100deg, #F5FF00 0%, #C8FF00 45%, #39FF14 100%);
-  --gradiente-suave: linear-gradient(135deg, rgba(245, 255, 0, 0.14), rgba(57, 255, 20, 0.06));
-  --erro: #FF5C5C;
-  --aviso: #FFC857;
-  --sombra: 0 24px 80px rgba(0, 0, 0, 0.45);
-  --sombra-neon: 0 0 0 1px rgba(245, 255, 0, 0.18), 0 12px 40px rgba(57, 255, 20, 0.10);
+  --acento: var(--amarelo);
+  --sobre-acento: #0B0D14;
+  --acento-fraco: rgba(245, 255, 0, 0.12);
 
-  --raio: 14px;
-  --raio-g: 22px;
-  --raio-p: 999px;
+  /* Semânticas: só quando têm significado. */
+  --verde: #4CC38A;
+  --erro: #F06A6F;
+  --aviso: #D9A441;
 
-  --largura: 1180px;
-  --topo-altura: 72px;
+  /* Profundidade por degraus de superfície; sombra só no que flutua. */
+  --sombra: 0 16px 40px rgba(7, 8, 13, 0.5);
+  --sombra-baixa: 0 1px 2px rgba(7, 8, 13, 0.35);
 
-  --fonte: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --fonte-num: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  --raio: 8px;
+  --raio-g: 14px;
+  --raio-p: 6px;
+  --raio-painel: 18px;
+
+  --largura: 1200px;
+  --topo-altura: 64px;
+
+  --fonte: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --fonte-num: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
 
   --esp-1: 0.25rem;
   --esp-2: 0.5rem;
@@ -37,7 +51,8 @@
   --esp-7: 3rem;
   --esp-8: 4rem;
   --esp-9: 6rem;
+  --esp-10: 8rem;
 
-  --transicao: 160ms ease;
-  --transicao-lenta: 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --transicao: 160ms cubic-bezier(0.22, 1, 0.36, 1);
+  --transicao-lenta: 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }

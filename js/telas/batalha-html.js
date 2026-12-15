@@ -7,10 +7,13 @@ import {
 import { formatarData } from '../core/formato.js';
 import { escaparHtml } from '../ui/componentes.js';
 
+const MARCA_OK = '<svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+const MARCA_PENDENTE = '<svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/></svg>';
+
 function itemChecklist({ ok, titulo, texto }) {
   return `
     <li class="checklist__item ${ok ? 'checklist__item--ok' : ''}">
-      <span class="checklist__marca" aria-hidden="true">${ok ? '✓' : '—'}</span>
+      <span class="checklist__marca" aria-hidden="true">${ok ? MARCA_OK : MARCA_PENDENTE}</span>
       <span class="checklist__texto">
         <strong>${escaparHtml(titulo)}</strong>
         <span>${escaparHtml(texto)}</span>

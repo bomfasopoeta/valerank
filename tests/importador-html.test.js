@@ -46,7 +46,8 @@ test('a coroa não pré-marca edição especial na revisão', () => {
     temporadas: []
   });
 
-  assert.match(html, /👑|1-MC Alfa/);
+  assert.doesNotMatch(html, /👑/);
+  assert.match(html, /value="MC Alfa"/);
   assert.doesNotMatch(html, /data-campo-item="especial"\s+checked/);
   assert.match(html, /Marque “Especial” à mão/);
 });

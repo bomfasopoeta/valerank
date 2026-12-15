@@ -1,6 +1,7 @@
 import { temporadaAberta } from '../core/batalhas.js';
 import { formatarData } from '../core/formato.js';
 import { escaparHtml, estadoVazio } from '../ui/componentes.js';
+import { abasBatalha } from './batalha-html.js';
 
 function itemTemporada(temporada, temAberta) {
   const aberta = temporadaAberta(temporada);
@@ -129,13 +130,7 @@ export function renderizarTemporadas({ batalha, temporadas = [] } = {}) {
           </a>
         </div>
 
-        <nav class="abas temporadas__abas" aria-label="Seções da batalha">
-          <a class="aba" href="#/batalhas/${escaparHtml(batalha.id)}">Resumo</a>
-          <a class="aba" href="#/batalhas/${escaparHtml(batalha.id)}/regras">Regras</a>
-          <a class="aba" href="#/batalhas/${escaparHtml(batalha.id)}/temporadas" aria-current="page">Temporadas</a>
-          <a class="aba" href="#/batalhas/${escaparHtml(batalha.id)}/edicoes">Edições</a>
-          <a class="aba" href="#/batalhas/${escaparHtml(batalha.id)}/equipe">Equipe</a>
-        </nav>
+        ${abasBatalha(batalha.id, 'temporadas')}
 
         <div class="temporadas__conteudo">
           ${gerenciar}

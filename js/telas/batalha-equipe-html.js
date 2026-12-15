@@ -1,5 +1,6 @@
 import { formatarData } from '../core/formato.js';
 import { escaparHtml } from '../ui/componentes.js';
+import { abasBatalha } from './batalha-html.js';
 
 function itemEquipe(pessoa, { podeGerenciar, ehResponsavel }) {
   const cargo = pessoa.papel === 'responsavel' ? 'Responsável' : 'Co-organizador';
@@ -67,13 +68,7 @@ export function renderizarEquipe({
           </a>
         </div>
 
-        <nav class="abas equipe__abas" aria-label="Seções da batalha">
-          <a class="aba" href="#/batalhas/${escaparHtml(batalha.id)}">Resumo</a>
-          <a class="aba" href="#/batalhas/${escaparHtml(batalha.id)}/regras">Regras</a>
-          <a class="aba" href="#/batalhas/${escaparHtml(batalha.id)}/temporadas">Temporadas</a>
-          <a class="aba" href="#/batalhas/${escaparHtml(batalha.id)}/edicoes">Edições</a>
-          <a class="aba" href="#/batalhas/${escaparHtml(batalha.id)}/equipe" aria-current="page">Equipe</a>
-        </nav>
+        ${abasBatalha(batalha.id, 'equipe')}
 
         <div class="equipe__lista">
           ${ordenada.map((pessoa) => itemEquipe(pessoa, {

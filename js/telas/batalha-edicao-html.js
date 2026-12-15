@@ -10,6 +10,7 @@ import {
 } from '../core/edicao.js';
 import { formatarData, formatarDataSimples } from '../core/formato.js';
 import { escaparHtml } from '../ui/componentes.js';
+import { abasBatalha } from './batalha-html.js';
 import { renderizarChave } from './batalha-edicao-chave-html.js';
 
 const PASSOS = [
@@ -45,15 +46,7 @@ function opcoes(itens, atual, { vazio = null } = {}) {
 }
 
 function abas(batalha) {
-  return `
-    <nav class="abas edicao__abas" aria-label="Seções da batalha">
-      <a class="aba" href="#/batalhas/${escaparHtml(batalha.id)}">Resumo</a>
-      <a class="aba" href="#/batalhas/${escaparHtml(batalha.id)}/regras">Regras</a>
-      <a class="aba" href="#/batalhas/${escaparHtml(batalha.id)}/temporadas">Temporadas</a>
-      <a class="aba" href="#/batalhas/${escaparHtml(batalha.id)}/edicoes" aria-current="page">Edições</a>
-      <a class="aba" href="#/batalhas/${escaparHtml(batalha.id)}/equipe">Equipe</a>
-    </nav>
-  `;
+  return abasBatalha(batalha.id, 'edicoes');
 }
 
 function navegacaoPassos({ batalha, edicao, passo }) {
@@ -417,7 +410,7 @@ function cartaoLado(lado, indice, total, mcsPorId) {
             data-id="${escaparHtml(lado.id)}"
             ${indice === 0 ? 'disabled' : ''}
             aria-label="Mover para cima"
-          >↑</button>
+          ><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg></button>
           <button
             class="botao botao--fantasma botao--pequeno"
             type="button"
@@ -425,7 +418,7 @@ function cartaoLado(lado, indice, total, mcsPorId) {
             data-id="${escaparHtml(lado.id)}"
             ${indice === total - 1 ? 'disabled' : ''}
             aria-label="Mover para baixo"
-          >↓</button>
+          ><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
           <button
             class="botao botao--perigo botao--pequeno"
             type="button"

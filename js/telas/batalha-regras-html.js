@@ -4,6 +4,7 @@ import {
   chaveDeLinhas
 } from '../core/batalhas.js';
 import { escaparHtml } from '../ui/componentes.js';
+import { abasBatalha } from './batalha-html.js';
 
 function campoPontos(id, rotulo, valor) {
   return `
@@ -70,13 +71,7 @@ export function renderizarRegras({
           </a>
         </div>
 
-        <nav class="abas regras__abas" aria-label="Seções da batalha">
-          <a class="aba" href="#/batalhas/${escaparHtml(batalha.id)}">Resumo</a>
-          <a class="aba" href="#/batalhas/${escaparHtml(batalha.id)}/regras" aria-current="page">Regras</a>
-          <a class="aba" href="#/batalhas/${escaparHtml(batalha.id)}/temporadas">Temporadas</a>
-          <a class="aba" href="#/batalhas/${escaparHtml(batalha.id)}/edicoes">Edições</a>
-          <a class="aba" href="#/batalhas/${escaparHtml(batalha.id)}/equipe">Equipe</a>
-        </nav>
+        ${abasBatalha(batalha.id, 'regras')}
 
         <form class="formulario cartao regras__cartao" novalidate data-form-regras>
           ${regras ? '' : `
