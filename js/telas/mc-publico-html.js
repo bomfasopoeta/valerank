@@ -140,6 +140,10 @@ function cartaoEmDisputa({ grupo, resumo }) {
   `;
 }
 
+function plural(valor, singular, pluralTexto) {
+  return `${valor} ${valor === 1 ? singular : pluralTexto}`;
+}
+
 function linhaDaTemporada(temporada) {
   const rotulo = temporada.semDados
     ? 'Sem edição publicada'
@@ -153,10 +157,10 @@ function linhaDaTemporada(temporada) {
       <p class="mc-geral__temporada-numeros">
         ${escaparHtml(temporada.mcNome)} ·
         ${temporada.pontos} pts ·
-        ${temporada.twolalas} twolalas ·
-        ${temporada.titulos} títulos ·
-        ${temporada.vices} vices ·
-        ${temporada.participacoes} participações
+        ${plural(temporada.twolalas, 'twolala', 'twolalas')} ·
+        ${plural(temporada.titulos, 'título', 'títulos')} ·
+        ${plural(temporada.vices, 'vice', 'vices')} ·
+        ${plural(temporada.participacoes, 'participação', 'participações')}
       </p>
     `;
 

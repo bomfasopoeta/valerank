@@ -144,6 +144,28 @@ test('aba histórico mostra temporadas encerradas e o histórico importado', () 
   assert.match(html, /não entra no ranking calculado/);
 });
 
+test('histórico usa singular nos números de uma temporada', () => {
+  const html = pagina({
+    aba: 'historico',
+    historico: [{
+      ...HISTORICO,
+      temporadas: [{
+        ...HISTORICO.temporadas[0],
+        pontos: 1,
+        twolalas: 1,
+        titulos: 1,
+        vices: 1,
+        participacoes: 1
+      }]
+    }]
+  });
+
+  assert.match(html, /1 twolala ·/);
+  assert.match(html, /1 título ·/);
+  assert.match(html, /1 vice ·/);
+  assert.match(html, /1 participação/);
+});
+
 test('aba histórico avisa quando não há nada e quando a batalha falhou', () => {
   const vazio = pagina({ aba: 'historico', historico: [] });
   assert.match(vazio, /Nenhum histórico ainda/);
