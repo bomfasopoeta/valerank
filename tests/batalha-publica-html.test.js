@@ -144,7 +144,7 @@ test('página pública mostra cabeçalho, abas e ranking da temporada', () => {
   assert.match(html, /Copiar ranking/);
   assert.match(html, /data-texto-ranking/);
   assert.match(html, /RANKING — Batalha Teste — Temporada 1/);
-  assert.match(html, /#\/batalha\/batalha-teste\/mc\/A\?temporada=temp-1/);
+  assert.match(html, /#\/mc\/A/);
   assert.match(html, /Toque no nome do MC/);
 });
 

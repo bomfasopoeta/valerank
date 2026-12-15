@@ -161,12 +161,12 @@ export function renderizarMinhasReivindicacoes(reivindicacoes = []) {
     <ul class="mc-pedidos">
       ${lista.map((pedido) => {
         const aprovado = pedido.status === 'aprovada';
-        const linkPublico = aprovado && pedido.batalha_slug
+        const linkPublico = aprovado && pedido.mc_id
           ? `
             <a
               class="mc-link"
-              href="#/batalha/${escaparHtml(pedido.batalha_slug)}/mc/${escaparHtml(pedido.mc_id)}"
-            >Ver perfil público</a>
+              href="#/mc/${escaparHtml(pedido.mc_id)}"
+            >Ver perfil geral</a>
           `
           : '';
 
@@ -222,12 +222,12 @@ function resumoDeUmaBatalha(grupo) {
     conteudo = '<p class="mc-batalha__vazio">Ainda não há edição publicada nesta batalha.</p>';
   } else {
     conteudo = grupo.nomes.map((nome) => {
-      const linkPerfil = grupo.batalhaSlug
+      const linkPerfil = nome.mcId
         ? `
           <a
             class="mc-link"
-            href="#/batalha/${escaparHtml(grupo.batalhaSlug)}/mc/${escaparHtml(nome.mcId)}"
-          >Ver perfil público</a>
+            href="#/mc/${escaparHtml(nome.mcId)}"
+          >Ver perfil geral</a>
         `
         : '';
 

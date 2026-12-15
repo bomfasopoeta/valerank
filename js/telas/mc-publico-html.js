@@ -1,0 +1,324 @@
+// HTML do perfil público geral do MC (aba Geral e aba Histórico). Sem rede:
+// recebe os grupos já carregados e monta a página.
+import { formatarData } from '../core/formato.js';
+import { escaparHtml, estadoVazio } from '../ui/componentes.js';
+
+const ROTULOS_METRICA = Object.freeze({
+  pontos: 'Pontos',
+  twolalas: 'Twolalas',
+  titulos: 'Títulos'
+});
+
+function hrefBatalha(slug) {
+  return escaparHtml(`#/batalha/${encodeURIComponent(slug)}`);
+}
+
+function hrefNaBatalha(slug, mcId) {
+  return escaparHtml(`#/batalha/${encodeURIComponent(slug)}/mc/${encodeURIComponent(mcId)}`);
+}
+
+export function rotaMcGeral(mcId, aba = 'geral') {
+  const rota = `/mc/${encodeURIComponent(mcId)}`;
+  return aba === 'historico' ? `${rota}?aba=historico` : rota;
+}
+
+function hrefMcGeral(mcId, aba = 'geral') {
+  return escaparHtml(`#${rotaMcGeral(mcId, aba)}`);
+}
+
+function abasDoPerfil(mcId, abaAtual) {
+  return `
+    <nav class="abas publico__abas" aria-label="Seções do perfil do MC">
+      <a
+        class="aba"
+        href="${hrefMcGeral(mcId, 'geral')}"
+        ${abaAtual === 'geral' ? 'aria-current="page"' : ''}
+      >Geral</a>
+      <a
+        class="aba"
+        href="${hrefMcGeral(mcId, 'historico')}"
+        ${abaAtual === 'historico' ? 'aria-current="page"' : ''}
+      >Histórico</a>
+    </nav>
+  `;
+}
+
+function cabecalho({ nome, cidade, apelidos = [], totalBatalhas = 0 }) {
+  return `
+    <header class="publico__topo publico__topo--mc">
+      <div class="publico__topo-texto">
+        <span class="selo selo--neon">MC</span>
+        <h1 class="publico__titulo">${escaparHtml(nome)}</h1>
+        ${cidade
+          ? `<p class="publico__meta publico__mc-cidade">${escaparHtml(cidade)}</p>`
+          : ''}
+        ${apelidos.length
+          ? `<p class="publico__meta">Também conhecido como ${escaparHtml(apelidos.join(', '))}</p>`
+          : ''}
+        <p class="publico__descricao">
+          Perfil geral · ${totalBatalhas === 1 ? '1 batalha' : `${totalBatalhas} batalhas`}
+        </p>
+      </div>
+    </header>
+  `;
+}
+
+function numero(rotulo, valor) {
+  return `
+    <div class="publico__numero">
+      <span>${escaparHtml(rotulo)}</span>
+      <strong>${escaparHtml(String(valor))}</strong>
+    </div>
+  `;
+}
+
+function numerosDoNome(nome) {
+  return `
+    <div class="publico__numeros mc-geral__numeros">
+      ${numero('Posição', nome.posicao ? `${nome.posicao}º` : '—')}
+      ${numero('Pontos', nome.pontos)}
+      ${numero('Twolalas', nome.twolalas)}
+      ${numero('Títulos', nome.titulos)}
+      ${numero('Vices', nome.vices)}
+      ${numero('Participações', nome.participacoes)}
+    </div>
+  `;
+}
+
+function nomeNaDisputa({ grupo, nome }) {
+  const detalhe = grupo.batalhaSlug
+    ? `
+      <a class="mc-link" href="${hrefNaBatalha(grupo.batalhaSlug, nome.mcId)}">
+        Ver detalhes desta batalha
+      </a>
+    `
+    : '';
+
+  return `
+    <div class="mc-geral__nome">
+      <div class="mc-geral__nome-topo">
+        <strong>${escaparHtml(nome.nome)}</strong>
+        ${nome.encontrado ? '' : '<span class="selo">Sem campanha</span>'}
+      </div>
+      ${nome.encontrado
+        ? numerosDoNome(nome)
+        : '<p class="publico__nota">Ainda não há edição publicada com este nome nesta temporada.</p>'}
+      ${detalhe}
+    </div>
+  `;
+}
+
+function cartaoEmDisputa({ grupo, resumo }) {
+  const meta = [grupo.batalhaCidade, grupo.temporada?.nome ?? 'Temporada aberta']
+    .filter(Boolean)
+    .map((texto) => escaparHtml(texto))
+    .join(' · ');
+  const titulo = grupo.batalhaSlug
+    ? `<a href="${hrefBatalha(grupo.batalhaSlug)}">${escaparHtml(grupo.batalhaNome)}</a>`
+    : escaparHtml(grupo.batalhaNome);
+
+  let corpo = '';
+  if (resumo?.erro) {
+    corpo = `<p class="mc-vazio mc-vazio--erro" role="alert">${escaparHtml(resumo.erro)}</p>`;
+  } else if (resumo?.semDados) {
+    corpo = '<p class="publico__nota">A temporada abriu, mas ainda não há edição publicada.</p>';
+  } else {
+    corpo = (resumo?.nomes ?? []).map((nome) => nomeNaDisputa({ grupo, nome })).join('');
+  }
+
+  return `
+    <article class="cartao mc-geral__batalha">
+      <header class="mc-geral__batalha-topo">
+        <div>
+          <h3 class="mc-geral__batalha-titulo">${titulo}</h3>
+          <p class="publico__meta">${meta}</p>
+        </div>
+        <span class="selo selo--neon">Em disputa</span>
+      </header>
+      ${corpo}
+    </article>
+  `;
+}
+
+function linhaDaTemporada(temporada) {
+  const rotulo = temporada.semDados
+    ? 'Sem edição publicada'
+    : temporada.semParticipacao
+      ? 'Sem participação'
+      : `${temporada.posicao ?? '—'}º lugar`;
+
+  const detalhes = temporada.semDados || temporada.semParticipacao
+    ? ''
+    : `
+      <p class="mc-geral__temporada-numeros">
+        ${escaparHtml(temporada.mcNome)} ·
+        ${temporada.pontos} pts ·
+        ${temporada.twolalas} twolalas ·
+        ${temporada.titulos} títulos ·
+        ${temporada.vices} vices ·
+        ${temporada.participacoes} participações
+      </p>
+    `;
+
+  return `
+    <div class="mc-geral__temporada-linha">
+      <div class="mc-geral__temporada-topo">
+        <strong>${escaparHtml(temporada.nome)}</strong>
+        <span class="selo">${escaparHtml(rotulo)}</span>
+      </div>
+      ${detalhes}
+      ${temporada.encerradaEm
+        ? `<p class="publico__nota">Encerrada em ${escaparHtml(formatarData(temporada.encerradaEm))}</p>`
+        : ''}
+    </div>
+  `;
+}
+
+function metricaImportada(item) {
+  const rotulo = ROTULOS_METRICA[item.metrica] ?? item.metrica ?? 'Ranking';
+  const posicao = item.posicao === null || item.posicao === undefined ? '—' : `${item.posicao}º`;
+  const valor = item.valor === null || item.valor === undefined ? '' : ` (${item.valor})`;
+  return `<li>${escaparHtml(rotulo)}: <strong>${escaparHtml(posicao)}</strong>${escaparHtml(valor)}</li>`;
+}
+
+function anoImportado(grupoAno) {
+  const rankings = grupoAno.rankings.map((ranking) => `
+    <div class="mc-geral__ranking">
+      <p class="publico__meta">${escaparHtml(ranking.rotulo || 'Ranking')}</p>
+      <ul class="mc-geral__metricas">
+        ${ranking.itens.map(metricaImportada).join('')}
+      </ul>
+    </div>
+  `).join('');
+
+  const titulos = grupoAno.titulos.length > 0
+    ? `
+      <ul class="mc-geral__titulos">
+        ${grupoAno.titulos.map((titulo) => `
+          <li>
+            <span class="selo">${escaparHtml(titulo.etiqueta || 'Título')}</span>
+            ${escaparHtml(titulo.nomeEvento)}
+          </li>
+        `).join('')}
+      </ul>
+    `
+    : '';
+
+  return `
+    <section class="mc-geral__ano">
+      <h4 class="mc-geral__ano-titulo">${escaparHtml(grupoAno.ano)}</h4>
+      ${rankings}
+      ${titulos}
+    </section>
+  `;
+}
+
+function blocoDeHistorico(item) {
+  const titulo = item.batalhaSlug
+    ? `<a href="${hrefBatalha(item.batalhaSlug)}">${escaparHtml(item.batalhaNome)}</a>`
+    : escaparHtml(item.batalhaNome);
+
+  const temporadas = item.temporadas.length > 0
+    ? `
+      <section class="mc-geral__historico-secao">
+        <h3 class="publico__subtitulo">Temporadas encerradas</h3>
+        <div class="mc-geral__temporadas-lista">
+          ${item.temporadas.map(linhaDaTemporada).join('')}
+        </div>
+      </section>
+    `
+    : '';
+
+  const importado = item.importado.anos.length > 0
+    ? `
+      <section class="mc-geral__historico-secao">
+        <h3 class="publico__subtitulo">Histórico importado</h3>
+        ${item.importado.anos.map(anoImportado).join('')}
+        <p class="publico__nota">
+          O histórico importado é só registro: não entra no ranking calculado
+          nem na contagem de títulos do sistema.
+        </p>
+      </section>
+    `
+    : '';
+
+  return `
+    <article class="cartao mc-geral__historico">
+      <header class="mc-geral__batalha-topo">
+        <div>
+          <h2 class="mc-geral__batalha-titulo">${titulo}</h2>
+          ${item.batalhaCidade
+            ? `<p class="publico__meta">${escaparHtml(item.batalhaCidade)}</p>`
+            : ''}
+        </div>
+      </header>
+      ${item.erro
+        ? '<p class="mc-vazio mc-vazio--erro" role="alert">Não foi possível carregar os dados desta batalha.</p>'
+        : ''}
+      ${temporadas}
+      ${importado}
+    </article>
+  `;
+}
+
+function abaGeral({ disputas = [] }) {
+  if (disputas.length === 0) {
+    return estadoVazio({
+      titulo: 'Nenhuma batalha em disputa',
+      texto: 'Quando uma batalha com o vínculo aprovado abrir uma temporada, ela aparece aqui com os números do MC.'
+    });
+  }
+
+  return `
+    <section class="mc-geral__secao" aria-labelledby="titulo-em-disputa">
+      <h2 class="publico__subtitulo" id="titulo-em-disputa">Em disputa</h2>
+      <div class="mc-geral__batalhas">
+        ${disputas.map(cartaoEmDisputa).join('')}
+      </div>
+    </section>
+  `;
+}
+
+function abaHistorico({ historico = [] }) {
+  if (historico.length === 0) {
+    return estadoVazio({
+      titulo: 'Nenhum histórico ainda',
+      texto: 'Temporadas encerradas e rankings importados aparecem aqui quando existirem.'
+    });
+  }
+
+  return `
+    <section class="mc-geral__secao" aria-labelledby="titulo-historico-mc">
+      <h2 class="publico__subtitulo" id="titulo-historico-mc">Histórico</h2>
+      <div class="mc-geral__historicos">
+        ${historico.map(blocoDeHistorico).join('')}
+      </div>
+    </section>
+  `;
+}
+
+export function renderizarMcGeral({
+  mcId,
+  nome = 'MC',
+  cidade = null,
+  apelidos = [],
+  aba = 'geral',
+  disputas = [],
+  historico = [],
+  totalBatalhas = 0
+} = {}) {
+  return `
+    <div class="secao publico mc-geral">
+      <div class="secao__interno">
+        <a class="botao botao--texto botao--pequeno" href="#/buscar">Voltar à busca</a>
+
+        ${cabecalho({ nome, cidade, apelidos, totalBatalhas })}
+        ${abasDoPerfil(mcId, aba)}
+
+        ${aba === 'historico'
+          ? abaHistorico({ historico })
+          : abaGeral({ disputas })}
+      </div>
+    </div>
+  `;
+}

@@ -4,6 +4,12 @@ export async function salvarMinhaCidade(cidade) {
   return supabase.rpc('salvar_minha_cidade', { p_cidade: String(cidade ?? '') });
 }
 
+export async function listarBatalhasDoMcPublico(mcId) {
+  return supabase.rpc('listar_batalhas_do_mc_publico', {
+    p_mc_id: String(mcId ?? '')
+  });
+}
+
 export async function buscarMcsCadastrados(termo) {
   return supabase.rpc('buscar_mcs_cadastrados', { p_termo: String(termo ?? '') });
 }

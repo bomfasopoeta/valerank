@@ -29,6 +29,7 @@ import { telaBatalhaImportar } from './telas/batalha-importar.js';
 import { telaBatalhaExportar } from './telas/batalha-exportar.js';
 import { telaBatalhaPublica, telaMcPublico } from './telas/batalha-publica.js';
 import { telaMc } from './telas/mc.js';
+import { telaMcGeral } from './telas/mc-publico.js';
 import { telaAdmin } from './telas/admin.js';
 
 registrarRota('/', telaInicio);
@@ -62,6 +63,7 @@ registrarRota('/admin', telaAdmin, { acesso: 'admin' });
 // batalha está desativada ou excluída.
 registrarRota('/batalha/:slug', telaBatalhaPublica);
 registrarRota('/batalha/:slug/mc/:mcId', telaMcPublico);
+registrarRota('/mc/:mcId', telaMcGeral);
 
 const container = document.querySelector('#conteudo');
 

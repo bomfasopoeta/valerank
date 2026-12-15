@@ -23,9 +23,8 @@ function hrefBatalha(slug, query = '') {
   return escaparHtml(`#${rotaBatalha(slug, query)}`);
 }
 
-function hrefMc(slug, mcId, query = '') {
-  const rota = `/batalha/${encodeURIComponent(slug)}/mc/${encodeURIComponent(mcId)}`;
-  return escaparHtml(`#${rota}${query ? `?${query}` : ''}`);
+function hrefMcGeral(mcId) {
+  return escaparHtml(`#/mc/${encodeURIComponent(mcId)}`);
 }
 
 function abasPublicas(slug, abaAtual) {
@@ -103,7 +102,7 @@ function seletorPeriodo({ slug, temporadas, periodo, temporadaSelecionada, mcId 
   `;
 }
 
-function tabelaRanking({ slug, ranking, periodoQuery }) {
+function tabelaRanking({ ranking }) {
   const linhas = ranking?.linhas ?? [];
 
   if (linhas.length === 0) {
@@ -150,7 +149,7 @@ function tabelaRanking({ slug, ranking, periodoQuery }) {
             <tr>
               <td class="pos">${linha.posicao}º</td>
               <td class="mc">
-                <a class="publico__mc-link" href="${hrefMc(slug, linha.mcId, periodoQuery)}">
+                <a class="publico__mc-link" href="${hrefMcGeral(linha.mcId)}">
                   ${escaparHtml(linha.nome)}
                 </a>
                 ${linha.cidade
@@ -624,11 +623,7 @@ export function renderizarBatalhaPublica({
       ? abaCampeoes({ campeoes, slug, historico })
       : aba === 'historico'
         ? abaHistorico({ historico })
-        : tabelaRanking({
-          slug,
-          ranking,
-          periodoQuery
-        });
+        : tabelaRanking({ ranking });
 
   return `
     <div class="secao publico">
@@ -760,9 +755,14 @@ export function renderizarMcPublico({
   return `
     <div class="secao publico">
       <div class="secao__interno">
-        <a class="botao botao--texto botao--pequeno" href="${hrefBatalha(slug, ['aba=ranking', periodoQuery].filter(Boolean).join('&'))}">
-          Voltar ao ranking
-        </a>
+        <div class="publico__voltar">
+          <a class="botao botao--texto botao--pequeno" href="${hrefBatalha(slug, ['aba=ranking', periodoQuery].filter(Boolean).join('&'))}">
+            Voltar ao ranking
+          </a>
+          <a class="botao botao--texto botao--pequeno" href="${hrefMcGeral(mc.id)}">
+            Ver perfil geral
+          </a>
+        </div>
 
         <header class="publico__topo publico__topo--mc">
           <div class="publico__topo-texto">

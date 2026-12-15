@@ -174,7 +174,8 @@ test('pedidos mostram situação, motivo e só cancelam o pendente', () => {
   assert.match(html, /data-cancelar="r1"/);
 
   assert.match(html, /Vinculado/);
-  assert.match(html, /#\/batalha\/batalha-a\/mc\/mc-2/);
+  assert.match(html, /#\/mc\/mc-2/);
+  assert.match(html, /Ver perfil geral/);
   assert.doesNotMatch(html, /data-cancelar="r2"/);
 
   assert.match(html, /Motivo: Nome &lt;não&gt; confere/);
@@ -196,7 +197,8 @@ test('resumo mostra posição, pontos e link público sem somar batalhas', () =>
   assert.match(html, /Títulos/);
   assert.match(html, /Vices/);
   assert.match(html, /Participações/);
-  assert.match(html, /#\/batalha\/batalha-a\/mc\/mc-1/);
+  assert.match(html, /#\/mc\/mc-1/);
+  assert.match(html, /Ver perfil geral/);
   assert.match(html, /não são somados com outras batalhas/);
 });
 
