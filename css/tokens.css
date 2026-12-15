@@ -1,46 +1,70 @@
 :root {
   color-scheme: dark;
 
-  /* Rampa tinta: o mundo do produto é o placar de ginásio à noite. */
-  --tinta-950: #07080D;
-  --fundo: #0B0D14;
-  --fundo-2: #0E1118;
-  --superficie: #11141C;
-  --superficie-2: #1A1E28;
-  --superficie-3: #222838;
+  /* Superfícies: o muro de asfalto onde os cartazes são colados. */
+  --tinta-950: #0A0805;
+  --fundo: #0E0B08;
+  --fundo-2: #14100C;
+  --superficie: #18130E;
+  --superficie-2: #221B13;
+  --superficie-3: #2D2419;
 
-  --texto: #EEF0F5;
-  --texto-suave: #A3A9B8;
-  --texto-fraco: #8A92A6;
+  --texto: #F6EFE3;
+  --texto-suave: #C9BCA7;
+  --texto-fraco: #9E907B;
 
-  --borda: rgba(238, 240, 245, 0.08);
-  --borda-forte: rgba(238, 240, 245, 0.14);
+  --borda: rgba(246, 239, 227, 0.1);
+  --borda-forte: rgba(246, 239, 227, 0.18);
 
-  /* Acento único: o amarelo neon é a cor real da marca. */
-  --amarelo: #F5FF00;
-  --acento: var(--amarelo);
-  --sobre-acento: #0B0D14;
-  --acento-fraco: rgba(245, 255, 0, 0.12);
+  /* Papel: o cartaz impresso, com tinta quente em vez de preto puro. */
+  --papel: #F2E7D3;
+  --papel-2: #E7D8BC;
+  --papel-3: #DCC9A8;
+  --tinta: #171008;
+  --tinta-suave: #4C3E2C;
+
+  /* Azul bic: a cor de ação e o selo da batalha. */
+  --azul: #2F55D4;
+  --azul-escuro: #2442AC;
+  --azul-claro: #8098FF;
+  --azul-fraco: rgba(128, 152, 255, 0.18);
+  --acento: var(--azul);
+  --sobre-acento: var(--papel);
+  --acento-fraco: var(--azul-fraco);
+
+  /* Ouro: troféu, primeira posição e selo de exemplo. */
+  --ouro: #F2B53C;
+  --ouro-claro: #FFD36E;
+  --ouro-fraco: rgba(242, 181, 60, 0.16);
+  --amarelo: var(--ouro);
 
   /* Semânticas: só quando têm significado. */
-  --verde: #4CC38A;
-  --erro: #F06A6F;
-  --aviso: #D9A441;
+  --verde: #4FBF8B;
+  --verde-escuro: #1B6B45;
+  --verde-fraco: rgba(79, 191, 139, 0.16);
+  --erro: #F26B5E;
+  --erro-escuro: #A3241B;
+  --erro-fraco: rgba(242, 107, 94, 0.16);
+  --aviso: #E8A33D;
+  --aviso-fraco: rgba(232, 163, 61, 0.16);
 
-  /* Profundidade por degraus de superfície; sombra só no que flutua. */
-  --sombra: 0 16px 40px rgba(7, 8, 13, 0.5);
-  --sombra-baixa: 0 1px 2px rgba(7, 8, 13, 0.35);
+  /* Profundidade: sombra macia para o que flutua, dura para o que é impresso. */
+  --sombra: 0 20px 44px rgba(5, 4, 2, 0.55);
+  --sombra-baixa: 0 1px 2px rgba(5, 4, 2, 0.4);
+  --sombra-cartaz: 10px 10px 0 var(--azul);
+  --sombra-cartaz-pequena: 5px 5px 0 var(--azul);
 
   --raio: 8px;
-  --raio-g: 14px;
-  --raio-p: 6px;
-  --raio-painel: 18px;
+  --raio-g: 12px;
+  --raio-p: 4px;
+  --raio-painel: 16px;
 
   --largura: 1200px;
   --topo-altura: 64px;
 
   --fonte: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --fonte-num: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  --fonte-display: "Anton", "Arial Narrow", Impact, "Haettenschweiler", sans-serif;
 
   --esp-1: 0.25rem;
   --esp-2: 0.5rem;

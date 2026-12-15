@@ -22,6 +22,14 @@
   src: url("../fonts/ibm-plex-mono-500-latin.woff2") format("woff2");
 }
 
+@font-face {
+  font-family: "Anton";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/anton-latin-400.woff2") format("woff2");
+}
+
 *,
 *::before,
 *::after {
@@ -37,7 +45,9 @@ body {
   margin: 0;
   min-height: 100vh;
   overflow-x: clip;
-  background: var(--fundo);
+  background-color: var(--fundo);
+  background-image: radial-gradient(circle at 1px 1px, rgba(246, 239, 227, 0.055) 1px, transparent 0);
+  background-size: 22px 22px;
   color: var(--texto);
   font-family: var(--fonte);
   font-size: 1rem;
@@ -76,8 +86,20 @@ h4,
 h5,
 h6 {
   margin: 0;
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1.12;
+}
+
+h1 {
+  font-family: var(--fonte-display);
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  line-height: 0.95;
+}
+
+h1[class] {
+  font-weight: 400;
 }
 
 p,
@@ -93,12 +115,12 @@ ol {
 }
 
 ::selection {
-  background: var(--acento);
-  color: var(--sobre-acento);
+  background: var(--ouro);
+  color: var(--tinta);
 }
 
 :focus-visible {
-  outline: 2px solid var(--acento);
+  outline: 2px solid var(--ouro);
   outline-offset: 2px;
 }
 
@@ -107,11 +129,16 @@ ol {
   left: 1rem;
   top: -100px;
   z-index: 100;
-  padding: 0.5rem 0.75rem;
+  padding: 0.55rem 0.8rem;
+  border: 2px solid var(--tinta);
   border-radius: var(--raio-p);
-  background: var(--acento);
-  color: var(--sobre-acento);
+  background: var(--ouro);
+  color: var(--tinta);
+  font-family: var(--fonte-num);
+  font-size: 0.8125rem;
   font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
   transition: top var(--transicao);
 }
 
@@ -138,7 +165,7 @@ ol {
   position: sticky;
   top: 0;
   z-index: 50;
-  border-bottom: 1px solid var(--borda);
+  border-bottom: 1px solid var(--borda-forte);
   background: var(--fundo);
 }
 
@@ -166,13 +193,24 @@ ol {
 .marca__texto,
 .rodape__marca {
   color: var(--texto);
-  font-family: var(--fonte-num);
-  font-weight: 500;
+  font-family: var(--fonte-display);
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
 }
 
 .marca__texto {
-  font-size: 1.0625rem;
+  padding: 0.2rem 0;
+  border-bottom: 3px solid var(--azul);
+  background: transparent;
+  color: var(--texto);
+  font-size: 1.3rem;
   line-height: 1;
+}
+
+.marca:hover .marca__texto {
+  border-color: var(--ouro);
+  color: var(--ouro);
 }
 
 .topo__acoes {
@@ -183,7 +221,8 @@ ol {
 
 .rodape {
   margin-top: var(--esp-9);
-  border-top: 1px solid var(--borda);
+  border-top: 2px solid var(--azul);
+  background: var(--fundo);
 }
 
 .rodape__interno {
@@ -196,7 +235,8 @@ ol {
 }
 
 .rodape__marca {
-  font-size: 0.9375rem;
+  color: var(--texto);
+  font-size: 1.125rem;
   line-height: 1;
 }
 
@@ -215,9 +255,11 @@ ol {
 
 .carregando-inicial__marca {
   color: var(--texto);
-  font-family: var(--fonte-num);
-  font-size: 1.75rem;
-  font-weight: 500;
+  font-family: var(--fonte-display);
+  font-size: 2rem;
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
 }
 
 .carregando-inicial__texto {
