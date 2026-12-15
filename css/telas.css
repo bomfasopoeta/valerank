@@ -4964,3 +4964,165 @@
   }
 }
 
+
+/* Perfil publico geral do MC: um cartaz por batalha. */
+
+.publico__voltar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.mc-geral__secao {
+  margin-top: var(--esp-5);
+}
+
+.mc-geral__batalhas,
+.mc-geral__historicos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--esp-4);
+  margin-top: var(--esp-4);
+}
+
+.mc-geral__batalha,
+.mc-geral__historico {
+  padding: clamp(1rem, 3vw, 1.4rem);
+  border-top: 3px solid var(--azul);
+}
+
+.mc-geral__batalha-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.mc-geral__batalha-titulo {
+  font-family: var(--fonte-display);
+  font-size: clamp(1.35rem, 3.4vw, 1.75rem);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.mc-geral__batalha-titulo a:hover {
+  text-decoration: underline;
+}
+
+.mc-geral__nome {
+  margin-top: var(--esp-4);
+  padding-top: var(--esp-3);
+  border-top: 1px dashed var(--borda-forte);
+}
+
+.mc-geral__nome-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.mc-geral__nome-topo strong {
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.mc-geral__numeros {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  margin-block: var(--esp-3);
+}
+
+.mc-geral__temporadas-lista {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: var(--esp-3);
+}
+
+.mc-geral__temporada-linha {
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--borda);
+  border-left: 3px solid var(--ouro);
+  border-radius: 6px;
+  background: rgba(242, 231, 211, 0.03);
+}
+
+.mc-geral__temporada-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.mc-geral__temporada-numeros {
+  margin-top: 0.4rem;
+  color: var(--texto-suave);
+  font-size: 0.875rem;
+}
+
+.mc-geral__historico-secao {
+  margin-top: var(--esp-4);
+}
+
+.mc-geral__ano {
+  margin-top: var(--esp-3);
+  padding-top: var(--esp-3);
+  border-top: 1px dashed var(--borda-forte);
+}
+
+.mc-geral__ano-titulo {
+  color: var(--ouro);
+  font-family: var(--fonte-display);
+  font-size: 1.5rem;
+  font-weight: 400;
+}
+
+.mc-geral__ranking {
+  margin-top: 0.6rem;
+}
+
+.mc-geral__metricas,
+.mc-geral__titulos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  margin-top: 0.35rem;
+  padding: 0;
+  list-style: none;
+}
+
+.mc-geral__metricas li,
+.mc-geral__titulos li {
+  color: var(--texto-suave);
+  font-size: 0.875rem;
+}
+
+.mc-geral__metricas strong {
+  color: var(--texto);
+}
+
+.mc-geral__titulos li {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+@media (max-width: 900px) {
+  .mc-geral__numeros {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .mc-geral__numeros {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .mc-geral__batalha-topo {
+    flex-direction: column;
+  }
+}
