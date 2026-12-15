@@ -505,11 +505,173 @@ function cartaoHistorico(reivindicacao) {
   `;
 }
 
+function cartaoMcGerenciar(mc, podeGerenciar) {
+  const apelidos = (Array.isArray(mc.apelidos) ? mc.apelidos : []).filter(Boolean);
+  const vinculado = Boolean(mc.usuario_id);
+  const conta = mc.conta_nome || 'Conta removida';
+  const cidade = mc.conta_cidade || '';
+  const edicoes = Number(mc.edicoes_total) || 0;
+  const publicadas = Number(mc.edicoes_publicadas) || 0;
+  const pendentes = Number(mc.pedidos_pendentes) || 0;
+  const textoBusca = [
+    mc.nome,
+    ...apelidos,
+    mc.conta_nome,
+    mc.conta_cidade
+  ].filter(Boolean).join(' ');
+
+  return `
+    <article class="mc-gerenciar__item" data-mc-item data-busca="${escaparHtml(textoBusca)}">
+      <div class="mc-gerenciar__topo">
+        <div>
+          <h3 class="mc-gerenciar__nome">${escaparHtml(mc.nome)}</h3>
+          ${apelidos.length
+            ? `<p class="mc-gerenciar__apelidos">Também: ${escaparHtml(apelidos.join(', '))}</p>`
+            : ''}
+        </div>
+        ${vinculado
+          ? '<span class="selo selo--verde">Conta vinculada</span>'
+          : '<span class="selo">Sem conta</span>'}
+      </div>
+      <dl class="mc-gerenciar__dados">
+        <div>
+          <dt>Conta</dt>
+          <dd>${vinculado ? escaparHtml(conta) : 'Nenhuma'}</dd>
+        </div>
+        <div>
+          <dt>Cidade</dt>
+          <dd>${cidade ? escaparHtml(cidade) : 'Não informada'}</dd>
+        </div>
+        <div>
+          <dt>Edições</dt>
+          <dd>${edicoes === 0
+            ? 'Nenhuma'
+            : `${edicoes} (${publicadas} publicada${publicadas === 1 ? '' : 's'})`}</dd>
+        </div>
+        ${pendentes
+          ? `<div><dt>Pedidos</dt><dd>${pendentes} aguardando</dd></div>`
+          : ''}
+      </dl>
+      ${vinculado && mc.conta_aprovada === false
+        ? '<p class="mc-gerenciar__aviso">A conta vinculada não está aprovada como MC.</p>'
+        : ''}
+      ${podeGerenciar && vinculado
+        ? `
+          <div class="mc-gerenciar__acoes">
+            <button
+              class="botao botao--fantasma botao--pequeno"
+              type="button"
+              data-desvincular="${escaparHtml(mc.mc_id)}"
+              data-nome="${escaparHtml(mc.nome)}"
+              data-conta="${escaparHtml(conta)}"
+            >Desvincular conta</button>
+          </div>
+        `
+        : ''}
+    </article>
+  `;
+}
+
+function opcoesDeMc(mcs, indiceSelecionado = -1) {
+  return mcs.map((mc, indice) => {
+    const cidade = mc.conta_cidade ? ` — ${mc.conta_cidade}` : '';
+    const selecionado = indice === indiceSelecionado ? ' selected' : '';
+    return `<option value="${escaparHtml(mc.mc_id)}"${selecionado}>${escaparHtml(`${mc.nome}${cidade}`)}</option>`;
+  }).join('');
+}
+
+function formularioUnirMcs(mcs) {
+  return `
+    <details class="mc-gerenciar__unir">
+      <summary>Unir nomes duplicados</summary>
+      <form class="mc-gerenciar__form" data-form="unir-mcs">
+        <div class="campo">
+          <label class="campo__rotulo" for="unir-principal">Nome que fica</label>
+          <select class="campo__controle" id="unir-principal" name="principal" required>
+            ${opcoesDeMc(mcs)}
+          </select>
+        </div>
+        <div class="campo">
+          <label class="campo__rotulo" for="unir-duplicado">Nome que some</label>
+          <select class="campo__controle" id="unir-duplicado" name="duplicado" required>
+            ${opcoesDeMc(mcs, 1)}
+          </select>
+        </div>
+        <p class="campo__dica">
+          As participações, apelidos e pedidos do nome que some passam para o nome que
+          fica. A conta vinculada também, quando só um dos dois tem conta. Se os dois
+          tiverem contas diferentes, desvincule uma antes.
+        </p>
+        <p class="campo__erro" data-erro="unir" role="alert"></p>
+        <button class="botao botao--perigo botao--pequeno" type="submit">Unir nomes</button>
+      </form>
+    </details>
+  `;
+}
+
+function secaoMcsDaBatalha({ mcs, podeGerenciar, erroLista }) {
+  const lista = Array.isArray(mcs) ? mcs : [];
+
+  return `
+    <section class="mc-gerenciar" aria-labelledby="titulo-mcs-batalha">
+      <div class="mc-gerenciar__cabecalho">
+        <div>
+          <h2 class="batalha__subtitulo" id="titulo-mcs-batalha">
+            MCs da batalha (${lista.length})
+          </h2>
+          <p class="mc-gerenciar__ajuda">
+            Nomes registrados nas edições, com a conta vinculada e a cidade.
+          </p>
+        </div>
+        ${lista.length
+          ? `
+            <div class="mc-gerenciar__busca">
+              <label class="campo__rotulo" for="busca-mcs-batalha">Buscar nome, conta ou cidade</label>
+              <input
+                class="campo__controle"
+                id="busca-mcs-batalha"
+                type="search"
+                data-busca-mcs-lista
+                autocomplete="off"
+                placeholder="Ex.: bomfim ou Jacareí"
+              >
+            </div>
+          `
+          : ''}
+      </div>
+
+      ${erroLista
+        ? `<div class="nota nota--erro" role="alert">${escaparHtml(erroLista)}</div>`
+        : ''}
+
+      ${podeGerenciar && lista.length >= 2 ? formularioUnirMcs(lista) : ''}
+
+      ${lista.length === 0 && !erroLista
+        ? '<p class="mc-vazio">Nenhum MC cadastrado nesta batalha ainda.</p>'
+        : ''}
+
+      ${lista.length
+        ? `
+          <div class="mc-gerenciar__lista" data-lista-mcs>
+            ${lista.map((mc) => cartaoMcGerenciar(mc, podeGerenciar)).join('')}
+          </div>
+          <p class="mc-gerenciar__vazio" data-lista-mcs-vazia hidden>
+            Nenhum MC encontrado para a busca.
+          </p>
+        `
+        : ''}
+    </section>
+  `;
+}
+
 export function renderizarFilaMc({
   batalha = null,
   reivindicacoes = [],
+  mcs = [],
   podeDecidir = false,
-  erroFila = null
+  podeGerenciar = false,
+  erroFila = null,
+  erroLista = null
 } = {}) {
   if (!batalha) {
     return `
@@ -537,7 +699,8 @@ export function renderizarFilaMc({
             <span class="selo selo--neon">MCs da batalha</span>
             <h1 class="batalha__titulo">${escaparHtml(batalha.nome)}</h1>
             <p class="batalha__texto">
-              Pedidos de vínculo entre contas de MC e nomes registrados nas edições.
+              Nomes registrados, contas vinculadas e pedidos de vínculo entre contas de MC
+              e nomes das edições.
             </p>
           </div>
           <div class="batalha__topo-acoes">
@@ -549,15 +712,17 @@ export function renderizarFilaMc({
 
         ${abasBatalha(batalha.id, 'mcs', pendentes.length)}
 
+        <div class="nota ${podeDecidir ? 'nota--aviso' : ''}">
+          ${podeDecidir
+            ? 'Você gerencia os MCs e decide os pedidos desta batalha. Aprovar ou escolher uma conta liga o nome à conta de MC; a conta em si é aprovada pelo administrador.'
+            : 'Você pode acompanhar os MCs e os pedidos, mas só o responsável ou um co-organizador desta batalha pode aprovar, desvincular ou unir nomes.'}
+        </div>
+
+        ${secaoMcsDaBatalha({ mcs, podeGerenciar, erroLista })}
+
         ${erroFila
           ? `<div class="nota nota--erro" role="alert">${escaparHtml(erroFila)}</div>`
           : `
-            <div class="nota ${podeDecidir ? 'nota--aviso' : ''}">
-              ${podeDecidir
-                ? 'Você decide os pedidos desta batalha. Aprovar o vínculo liga o nome à conta de MC; a conta em si é aprovada pelo administrador.'
-                : 'Você pode acompanhar os pedidos, mas só o responsável ou um co-organizador desta batalha pode aprovar ou recusar.'}
-            </div>
-
             <section class="mc-fila__secao" aria-labelledby="titulo-pendentes-mc">
               <h2 class="batalha__subtitulo" id="titulo-pendentes-mc">
                 Aguardando decisão (${pendentes.length})

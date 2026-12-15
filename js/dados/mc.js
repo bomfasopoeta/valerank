@@ -15,6 +15,25 @@ export async function vincularMcNaBatalha(batalhaId, usuarioId) {
   });
 }
 
+export async function listarMcsDaBatalha(batalhaId) {
+  return supabase.rpc('listar_mcs_da_batalha', {
+    p_batalha_id: batalhaId
+  });
+}
+
+export async function desvincularMcDaBatalha(mcId) {
+  return supabase.rpc('desvincular_mc_da_batalha', {
+    p_mc_id: mcId
+  });
+}
+
+export async function unirMcsDaBatalha(principalId, duplicadoId) {
+  return supabase.rpc('unir_mcs_da_batalha', {
+    p_principal_id: principalId,
+    p_duplicado_id: duplicadoId
+  });
+}
+
 export async function carregarCidadesMcs(batalhaId) {
   const { data, error } = await supabase.rpc('cidades_mcs_da_batalha', {
     p_batalha_id: batalhaId

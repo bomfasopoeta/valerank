@@ -1,8 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  filtrarMcsDaBatalha,
+  mensagensDaUniaoMc,
   montarResumoMc,
   normalizarCidade,
+  normalizarTextoMc,
   podeCancelarReivindicacao,
   rotuloStatusReivindicacao,
   validarCidade
@@ -183,4 +186,98 @@ test('resumo aceita listas vazias', () => {
   assert.deepEqual(montarResumoMc(), []);
   assert.deepEqual(montarResumoMc(null, null), []);
   assert.deepEqual(montarResumoMc([vinculo({ status: 'recusada' })]), []);
+});
+
+test('busca da aba de MCs ignora acentos, caixa e espaços', () => {
+  assert.equal(normalizarTextoMc('  Jacareí,   SP '), 'jacarei, sp');
+  assert.equal(normalizarTextoMc(null), '');
+
+  const mcs = [
+    {
+      nome: 'Bomfim',
+      apelidos: ['Bom'],
+      conta_nome: 'Bomfim Silva',
+      conta_cidade: 'Jacareí, SP'
+    },
+    {
+      nome: 'MC Sem Conta',
+      apelidos: [],
+      conta_nome: null,
+      conta_cidade: null
+    }
+  ];
+
+  assert.equal(filtrarMcsDaBatalha(mcs, '').length, 2);
+  assert.deepEqual(
+    filtrarMcsDaBatalha(mcs, 'bomfim').map((mc) => mc.nome),
+    ['Bomfim']
+  );
+  assert.deepEqual(
+    filtrarMcsDaBatalha(mcs, 'JACAREI').map((mc) => mc.nome),
+    ['Bomfim']
+  );
+  assert.deepEqual(
+    filtrarMcsDaBatalha(mcs, 'bom').map((mc) => mc.nome),
+    ['Bomfim']
+  );
+  assert.deepEqual(
+    filtrarMcsDaBatalha(mcs, 'sem conta').map((mc) => mc.nome),
+    ['MC Sem Conta']
+  );
+  assert.deepEqual(filtrarMcsDaBatalha(mcs, 'inexistente'), []);
+  assert.deepEqual(filtrarMcsDaBatalha(null, 'x'), []);
+});
+
+
+test('uniao confirma o que foi movido e avisa edicoes repetidas', () => {
+  const simples = mensagensDaUniaoMc({
+    principal_nome: 'Bomfim',
+    duplicado_nome: 'Bomfim MC',
+    lados: 2,
+    pedidos: 0,
+    edicoes_repetidas: 0
+  });
+
+  assert.deepEqual(simples, [
+    {
+      texto: '\u201cBomfim MC\u201d foi unido a \u201cBomfim\u201d (2 participa\u00e7\u00f5es).',
+      tipo: 'sucesso'
+    }
+  ]);
+
+  const comTudo = mensagensDaUniaoMc({
+    principal_nome: 'Bomfim',
+    duplicado_nome: 'Bomfim MC',
+    lados: 1,
+    pedidos: 1,
+    edicoes_repetidas: 1
+  });
+
+  assert.equal(comTudo.length, 2);
+  assert.equal(comTudo[0].tipo, 'sucesso');
+  assert.equal(comTudo[0].texto, '\u201cBomfim MC\u201d foi unido a \u201cBomfim\u201d (1 participa\u00e7\u00e3o e 1 pedido).');
+  assert.equal(comTudo[1].tipo, 'info');
+  assert.match(comTudo[1].texto, /mais de um lado em 1 edi\u00e7\u00e3o/);
+  assert.match(comTudo[1].texto, /melhor campanha/);
+});
+
+test('uniao sem dados devolve confirmacao neutra', () => {
+  const mensagens = mensagensDaUniaoMc();
+
+  assert.equal(mensagens.length, 1);
+  assert.equal(mensagens[0].tipo, 'sucesso');
+  assert.equal(
+    mensagens[0].texto,
+    '\u201co nome que sumiu\u201d foi unido a \u201co nome que ficou\u201d.'
+  );
+});
+
+test('uniao avisa plural em varias edicoes repetidas', () => {
+  const [, aviso] = mensagensDaUniaoMc({
+    principal_nome: 'Bomfim',
+    duplicado_nome: 'Bomfim MC',
+    edicoes_repetidas: 3
+  });
+
+  assert.match(aviso.texto, /em 3 edi\u00e7\u00f5es/);
 });

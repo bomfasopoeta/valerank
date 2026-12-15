@@ -304,7 +304,7 @@ test('fila do organizador mostra pendentes, ações e histórico', () => {
   assert.match(html, /Aprovar vínculo/);
   assert.match(html, /Histórico/);
   assert.match(html, /Vinculado/);
-  assert.match(html, /Você decide os pedidos desta batalha/);
+  assert.match(html, /gerencia os MCs e decide os pedidos/);
 });
 
 test('fila sem permissão de decisão mostra aviso e esconde botões', () => {
@@ -337,4 +337,112 @@ test('fila vazia e batalha ausente têm estados claros', () => {
     /Nenhum pedido pendente/
   );
   assert.match(renderizarFilaMc({}), /Não foi possível abrir os pedidos de MC/);
+});
+
+const MCS_BATALHA = [
+  {
+    mc_id: 'mc-1',
+    nome: 'Bomfim',
+    apelidos: ['Bom'],
+    usuario_id: 'u-1',
+    conta_nome: 'Bomfim Silva',
+    conta_cidade: 'Jacareí, SP',
+    conta_aprovada: true,
+    edicoes_total: 3,
+    edicoes_publicadas: 2,
+    lados_total: 4,
+    pedidos_pendentes: 0,
+    pode_gerenciar: true
+  },
+  {
+    mc_id: 'mc-2',
+    nome: 'MC <Sem Conta>',
+    apelidos: [],
+    usuario_id: null,
+    conta_nome: null,
+    conta_cidade: null,
+    conta_aprovada: false,
+    edicoes_total: 0,
+    edicoes_publicadas: 0,
+    lados_total: 0,
+    pedidos_pendentes: 1,
+    pode_gerenciar: true
+  }
+];
+
+test('aba de MCs lista nome, conta, cidade e edições', () => {
+  const html = renderizarFilaMc({
+    batalha: BATALHA,
+    reivindicacoes: [],
+    mcs: MCS_BATALHA,
+    podeDecidir: true,
+    podeGerenciar: true
+  });
+
+  assert.match(html, /MCs da batalha \(2\)/);
+  assert.match(html, /Bomfim/);
+  assert.match(html, /Também: Bom/);
+  assert.match(html, /Bomfim Silva/);
+  assert.match(html, /Jacareí, SP/);
+  assert.match(html, /3 \(2 publicadas\)/);
+  assert.match(html, /Conta vinculada/);
+  assert.match(html, /Sem conta/);
+  assert.match(html, /MC &lt;Sem Conta&gt;/);
+  assert.match(html, /1 aguardando/);
+  assert.match(html, /data-busca-mcs-lista/);
+  assert.match(html, /data-mc-item/);
+  assert.match(html, /data-lista-mcs-vazia/);
+  assert.match(html, /data-desvincular="mc-1"/);
+  assert.doesNotMatch(html, /data-desvincular="mc-2"/);
+});
+
+test('aba de MCs oferece união de duplicados só para quem gerencia', () => {
+  const gestor = renderizarFilaMc({
+    batalha: BATALHA,
+    mcs: MCS_BATALHA,
+    podeDecidir: true,
+    podeGerenciar: true
+  });
+
+  assert.match(gestor, /data-form="unir-mcs"/);
+  assert.match(gestor, /Nome que fica/);
+  assert.match(gestor, /Nome que some/);
+  assert.match(gestor, /<option value="mc-1">Bomfim — Jacareí, SP<\/option>/);
+  assert.match(gestor, /<option value="mc-2" selected>MC &lt;Sem Conta&gt;<\/option>/);
+
+  const leitor = renderizarFilaMc({
+    batalha: BATALHA,
+    mcs: MCS_BATALHA,
+    podeDecidir: false,
+    podeGerenciar: false
+  });
+
+  assert.doesNotMatch(leitor, /data-form="unir-mcs"/);
+  assert.doesNotMatch(leitor, /data-desvincular/);
+});
+
+test('aba de MCs mostra aviso quando o SQL 12 ainda não foi rodado', () => {
+  const html = renderizarFilaMc({
+    batalha: BATALHA,
+    mcs: [],
+    podeDecidir: true,
+    erroLista: 'Rode sql/12_aba_mcs.sql no SQL Editor.'
+  });
+
+  assert.match(html, /Rode sql\/12_aba_mcs\.sql no SQL Editor\./);
+  assert.doesNotMatch(html, /Nenhum MC cadastrado nesta batalha ainda/);
+  assert.doesNotMatch(html, /data-form="unir-mcs"/);
+});
+
+test('aba de MCs vazia tem estado claro', () => {
+  const html = renderizarFilaMc({
+    batalha: BATALHA,
+    mcs: [],
+    podeDecidir: true,
+    podeGerenciar: true
+  });
+
+  assert.match(html, /MCs da batalha \(0\)/);
+  assert.match(html, /Nenhum MC cadastrado nesta batalha ainda/);
+  assert.doesNotMatch(html, /data-form="unir-mcs"/);
 });

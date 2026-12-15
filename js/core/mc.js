@@ -34,6 +34,76 @@ export function validarCidade(valor) {
   return null;
 }
 
+/**
+ * Texto de busca sem acentos, em minúsculas e com espaços simples. Serve para
+ * filtrar a lista de MCs da batalha por nome, apelido, conta ou cidade.
+ */
+export function normalizarTextoMc(valor) {
+  return String(valor ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function filtrarMcsDaBatalha(mcs = [], termo = '') {
+  const lista = Array.isArray(mcs) ? mcs : [];
+  const busca = normalizarTextoMc(termo);
+  if (!busca) return lista;
+
+  return lista.filter((mc) => {
+    const texto = [
+      mc?.nome,
+      ...(Array.isArray(mc?.apelidos) ? mc.apelidos : []),
+      mc?.conta_nome,
+      mc?.conta_cidade
+    ].filter(Boolean).join(' ');
+
+    return normalizarTextoMc(texto).includes(busca);
+  });
+}
+
+/**
+ * Mensagens da união de nomes. A primeira confirma o que foi movido; quando o
+ * nome que fica passa a estar em mais de um lado da mesma edição, entra um
+ * aviso porque o ranking conta só a melhor campanha.
+ */
+export function mensagensDaUniaoMc(resultado = {}) {
+  const principal = resultado?.principal_nome || 'o nome que ficou';
+  const duplicado = resultado?.duplicado_nome || 'o nome que sumiu';
+  const lados = Number(resultado?.lados) || 0;
+  const pedidos = Number(resultado?.pedidos) || 0;
+  const repetidas = Number(resultado?.edicoes_repetidas) || 0;
+
+  const partes = [];
+  if (lados > 0) {
+    partes.push(lados === 1 ? '1 participação' : `${lados} participações`);
+  }
+  if (pedidos > 0) {
+    partes.push(pedidos === 1 ? '1 pedido' : `${pedidos} pedidos`);
+  }
+
+  const detalhe = partes.length > 0 ? ` (${partes.join(' e ')})` : '';
+  const mensagens = [
+    {
+      texto: `“${duplicado}” foi unido a “${principal}”${detalhe}.`,
+      tipo: 'sucesso'
+    }
+  ];
+
+  if (repetidas > 0) {
+    mensagens.push({
+      texto: `Atenção: “${principal}” ficou em mais de um lado em ${repetidas === 1
+        ? '1 edição'
+        : `${repetidas} edições`}. O ranking conta só a melhor campanha; ajuste a edição se precisar.`,
+      tipo: 'info'
+    });
+  }
+
+  return mensagens;
+}
+
 function dadosDaBatalha(dadosPorBatalha, batalhaId) {
   if (dadosPorBatalha instanceof Map) return dadosPorBatalha.get(batalhaId) ?? null;
   return dadosPorBatalha?.[batalhaId] ?? null;

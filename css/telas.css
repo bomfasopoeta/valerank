@@ -3555,6 +3555,161 @@
   font-size: 1.15rem;
 }
 
+/* Aba de MCs: lista de nomes e união de duplicados */
+
+.mc-gerenciar {
+  margin-top: 1.6rem;
+}
+
+.mc-gerenciar__cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.8rem;
+}
+
+.mc-gerenciar__ajuda {
+  margin-top: 0.2rem;
+  color: var(--texto-fraco);
+  font-size: 0.86rem;
+}
+
+.mc-gerenciar__busca {
+  flex: 1 1 16rem;
+  max-width: 22rem;
+}
+
+.mc-gerenciar__lista {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.mc-gerenciar__item {
+  padding: 1rem;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  background: var(--superficie-2);
+}
+
+.mc-gerenciar__item[hidden] {
+  display: none;
+}
+
+.mc-gerenciar__topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.mc-gerenciar__nome {
+  overflow-wrap: anywhere;
+  font-size: 1.05rem;
+  font-weight: 850;
+}
+
+.mc-gerenciar__apelidos {
+  margin-top: 0.1rem;
+  overflow-wrap: anywhere;
+  color: var(--texto-fraco);
+  font-size: 0.82rem;
+}
+
+.mc-gerenciar__dados {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.45rem 1rem;
+  margin-top: 0.8rem;
+}
+
+.mc-gerenciar__dados dt {
+  color: var(--texto-fraco);
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.mc-gerenciar__dados dd {
+  margin-top: 0.15rem;
+  overflow-wrap: anywhere;
+  color: var(--texto-suave);
+  font-size: 0.86rem;
+}
+
+.mc-gerenciar__aviso {
+  margin-top: 0.7rem;
+  color: var(--aviso);
+  font-size: 0.84rem;
+}
+
+.mc-gerenciar__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.9rem;
+}
+
+.mc-gerenciar__vazio {
+  margin-top: 1rem;
+  color: var(--texto-fraco);
+  font-size: 0.9rem;
+}
+
+.mc-gerenciar__vazio[hidden] {
+  display: none;
+}
+
+.mc-gerenciar__unir {
+  margin-top: 1rem;
+  padding: 0.8rem 1rem;
+  border: 1px dashed var(--borda-forte);
+  border-radius: var(--raio);
+  background: var(--superficie-2);
+}
+
+.mc-gerenciar__unir summary {
+  color: var(--texto);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.mc-gerenciar__unir summary::marker {
+  color: var(--amarelo);
+}
+
+.mc-gerenciar__form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.8rem;
+  margin-top: 1rem;
+}
+
+.mc-gerenciar__form .campo__dica,
+.mc-gerenciar__form .campo__erro,
+.mc-gerenciar__form .botao {
+  grid-column: 1 / -1;
+}
+
+.mc-gerenciar__form .botao {
+  justify-self: start;
+}
+
+@media (max-width: 560px) {
+  .mc-gerenciar__busca {
+    max-width: none;
+  }
+
+  .mc-gerenciar__form .botao {
+    justify-self: stretch;
+    width: 100%;
+  }
+}
+
 .mc-fila {
   display: grid;
   gap: 0.75rem;

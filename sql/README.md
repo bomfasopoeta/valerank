@@ -35,13 +35,15 @@ Depois do `08`, rode:
 | 9 | `09_contas_mc.sql` | Cria `perfis.tipo_conta` (`organizador` ou `mc`), libera os papéis `mc_pendente` e `mc`, atualiza o trigger de cadastro e cria as funções `aprovar_conta_mc`, `recusar_conta_mc` e `revogar_conta_mc`. Também protege a aprovação de organizador para não aceitar conta de MC. | O select final mostra `papel_mc_aceito`, `tipo_conta_valido`, `tipo_e_papel_coerentes`, `trigger_cadastro` e `funcoes_mc` como `true`, além da contagem de MCs pendentes/aprovados. |
 | 10 | `10_vinculos_mc.sql` | Adiciona `mcs.usuario_id`, cria a tabela `mc_reivindicacoes` e as funções de buscar nome publicado, solicitar, cancelar e listar pedidos do MC, além de listar, aprovar e recusar os pedidos pelo responsável ou co-organizador da batalha. | O select final mostra `mcs_com_usuario = true`, `reivindicacoes_com_rls = true`, `funcoes_de_vinculo = true` e `helper_do_organizador = true`, além da contagem de pedidos pendentes/aprovados e nomes vinculados. |
 | 11 | `11_cidade_mc_chaveamento.sql` | Cria `perfis.cidade`, a função que o MC usa para salvar a própria cidade, a busca de contas de MC por nome ou cidade no chaveamento e o vínculo automático do nome com a conta escolhida. Também expõe a cidade no perfil público e no ranking. | O select final mostra `coluna_cidade = true`, `funcoes_cidade = true`, `anon_le_cidade_publica = true` e a contagem de MCs com cidade. |
+| 12 | `12_aba_mcs.sql` | Cria as funções da aba de MCs do organizador: listar os nomes com conta, cidade, edições e pedidos; desvincular a conta do nome; e unir dois nomes duplicados movendo participações, apelidos, MVP e pedidos. | O select final mostra `funcoes_aba_mcs = true`, `authenticated_pode_executar = true` e a contagem de nomes de MC. |
 
-> O `09`, o `10` e o `11` são seguros para rodar mais de uma vez. Se você rodar o
-> `02_perfis_papeis.sql` de novo depois deles, rode o `09`, o `10` e o `11` de
-> novo: o 02 recria o trigger de cadastro sem o `tipo_conta`. Se rodar o
-> `03_funcoes_admin.sql` de novo, rode o `09`, o `10` e o `11` de novo: o 03
-> recria as funções sem a proteção contra conta de MC. Se rodar o `10` de novo,
-> rode o `11` em seguida: o 10 recria as funções de vínculo sem a cidade.
+> O `09`, o `10`, o `11` e o `12` são seguros para rodar mais de uma vez. Se você
+> rodar o `02_perfis_papeis.sql` de novo depois deles, rode o `09`, o `10`, o `11`
+> e o `12` de novo: o 02 recria o trigger de cadastro sem o `tipo_conta`. Se
+> rodar o `03_funcoes_admin.sql` de novo, rode o `09`, o `10`, o `11` e o `12` de
+> novo: o 03 recria as funções sem a proteção contra conta de MC. Se rodar o
+> `10` de novo, rode o `11` e o `12` em seguida: o 10 recria as funções de
+> vínculo sem a cidade. Se rodar o `11` de novo, rode o `12` em seguida.
 
 > Uma conta é só de MC ou só de organizador. Para a mesma pessoa ter os dois
 > papéis, ela precisa de outro e-mail. O cadastro de MC não pede batalha; o
@@ -54,6 +56,12 @@ Depois do `08`, rode:
 > por nome ou cidade no chaveamento. Ao escolher uma conta de MC cadastrada, o
 > vínculo é gravado na hora, sem pedido do MC. Se o nome já estiver vinculado a
 > outra conta na mesma batalha, o sistema bloqueia com um aviso.
+>
+> A aba **MCs** da batalha usa o `12`. Responsável e co-organizador veem todos
+> os nomes, com conta, cidade, edições e pedidos; podem desvincular uma conta
+> (o pedido aprovado vira cancelado, com histórico) e unir nomes duplicados. O
+> administrador só acompanha, como na fila de pedidos. A união bloqueia quando
+> os dois nomes têm contas diferentes ou estão no mesmo lado de uma edição.
 
 ## Antes de rodar
 

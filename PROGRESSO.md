@@ -9,6 +9,8 @@
 - **Etapa 6 — Registro de edição:** em andamento em 08/12/2026; núcleo, banco e telas prontos. O passo 4 virou uma chave visual editável com pré-fase, repescagem e bracket 1-2 à esquerda / 3-4 à direita (1-4 / 5-8 na chave de 16); a primeira fase não tem vaga reservada (quem vence a pré-fase entra na lista de nomes e o organizador coloca no confronto que quiser), cada MC só pode ocupar um lado da edição e a conta fecha com o total de MCs distintos (chave + confrontos de pré-fase). O passo 5 mostra o pódio e a lista de resultados por fase, sem repetir o bracket. O teste real logado no navegador salvou a chave com 9 MCs distintos e conferiu o ranking em 08/12/2026. Publicada no GitHub Pages em 08/12/2026 depois do “ok” de Arthur.
 - **Etapa 7 — Páginas públicas, busca e “Copiar ranking”:** concluída, testada por Arthur e publicada em 09/12/2026 na mesma URL. O ranking é calculado no navegador a partir das edições publicadas. Como o banco ainda não tem edição publicada, o estado vazio foi testado na batalha real e o ranking preenchido foi conferido com dados fictícios fora do Git. Ajustes manuais ficaram para a futura aba de MCs.
 - **Contas de MC - cadastro, vínculo e perfil:** concluída, testada por Arthur no banco real e publicada em 09/12/2026 na mesma URL. SQL 09 e SQL 10 rodados; o fluxo de MC (cadastro, aprovação, busca, pedido, fila e resumo) funcionou. O cadastro único ficou só com organizador e MC; visitante navega sem conta.
+- **Cidade do MC e busca no chaveamento:** concluída, testada por Arthur no banco real e publicada em 14/12/2026 (`?v=20261209f`). O MC informa “Cidade e UF” no perfil; a cidade aparece no perfil público, no ranking e na busca do organizador, e escolher a conta no passo 4 grava o vínculo na hora.
+- **Aba de MCs do organizador:** em andamento em 14/12/2026; lista de nomes com conta/cidade/edições, busca, desvínculo de conta e união de duplicados prontos no cliente e no `sql/12_aba_mcs.sql`. Falta Arthur rodar o SQL, testar no banco real e dar o “ok” para publicar.
 
 ## Feito
 
@@ -397,6 +399,17 @@ Plano em partes:
 - Publicado em 14/12/2026: push `d0e5cfe..849878c` para `main`. O run do Pages `49438737339` concluiu com sucesso em 2026-12-15T01:29:58Z e o site passou a servir `?v=20261209f`.
 - Conferido por HTTP e no navegador publicado: `index.html` com `20261209f`; CSS com `.chave-busca`, `.publico__mc-cidade` e `.edicao-mcs__cidade`; JS com `buscarMcsCadastrados` e `vincularMcNaBatalha`; ranking público de “Batalha Teste Etapa 4” abriu sem erros no console.
 
+### Aba de MCs do organizador (14/12/2026)
+
+- A aba **MCs** da batalha (`#/batalhas/:id/mcs`) agora tem a seção **“MCs da batalha (N)”**, com busca local por nome, apelido, conta ou cidade (sem acentos e sem diferenciar maiúsculas).
+- Cada cartão mostra a conta vinculada e a cidade, quantas edições usam o nome (com quantas estão publicadas), os pedidos pendentes e o selo **Conta vinculada** ou **Sem conta**. Conta vinculada que não está mais aprovada como MC ganha um aviso.
+- **Desvincular conta**: só responsável e co-organizador veem o botão; o administrador apenas acompanha. A desvinculação limpa `mcs.usuario_id`, marca o pedido aprovado como `cancelada` (motivo “Desvinculado pelo organizador no gerenciamento de MCs.”) e mantém o nome e o histórico na batalha.
+- **Unir nomes duplicados**: formulário com “Nome que fica” e “Nome que some” (o segundo já vem selecionado), confirmação antes de executar. Move participações, apelidos, MVP e pedidos para o nome que fica e apaga o duplicado. Bloqueia quando os dois nomes têm contas diferentes ou estão no mesmo lado de uma edição. Se o nome que fica passar a estar em mais de um lado da mesma edição (dado antigo ou importado), aparece um aviso informando que o ranking conta só a melhor campanha.
+- `sql/12_aba_mcs.sql` cria `listar_mcs_da_batalha`, `desvincular_mc_da_batalha` e `unir_mcs_da_batalha`, com grants só para `authenticated`. A permissão de gerenciar usa `private.eh_organizador_da_batalha`, então o admin não desvincula nem une.
+- Sem o SQL 12, a aba continua abrindo a fila de pedidos e mostra “Rode sql/12_aba_mcs.sql no SQL Editor.” no lugar da lista.
+- `index.html` em `?v=20261214a`. Testes: **239 passando** (`node --test`). Conferido no navegador com fixture em 1296px e 390px: busca filtra “jacare” para 1 e “zzz” para o estado vazio, formulário de união cabe em 304px, sem rolagem horizontal e sem erros no console.
+- Ainda **não commitado** nem publicado; depende de Arthur rodar o SQL 12 e testar no banco real.
+
 ## Pendente
 
 - [x] Arthur testar **Revogar** e **Liberar** na conta “Teste Diagnostico”.
@@ -423,7 +436,11 @@ Plano em partes:
 - [x] Cidade do MC: SQL 11 já aplicado no Supabase; conferido pela API em 14/12/2026 (as cinco funções existem e os grants estão corretos).
 - [x] Cidade do MC: teste ponta a ponta no banco real confirmado por Arthur em 14/12/2026.
 - [x] Cidade do MC: publicado no GitHub Pages em 14/12/2026 (`?v=20261209f`).
-- [ ] Etapa 8 (ou aba de MCs completa): decidir a ordem com Arthur antes de começar. A primeira entrega de MCs cobre conta, vínculo e perfil; a aba completa de MCs do organizador, a união de duplicados e os ajustes manuais ficam para depois.
+- [x] Aba de MCs: implementar a lista de nomes, a busca local, o desvínculo de conta e a união de duplicados no cliente e no `sql/12_aba_mcs.sql`; **239 testes passando** em 14/12/2026.
+- [ ] Aba de MCs: Arthur rodar `sql/12_aba_mcs.sql` no SQL Editor e conferir o select final (`funcoes_aba_mcs`, `authenticated_pode_executar` e a contagem de nomes).
+- [ ] Aba de MCs: testar no banco real a lista, a busca, o desvínculo, a união de duplicados e os bloqueios (contas diferentes e mesmo lado).
+- [ ] Aba de MCs: publicar no GitHub Pages depois do teste e do “ok” de Arthur.
+- [ ] Etapa 8: importação do histórico — depende da decisão de Arthur e dos textos reais.
 - [ ] Publicar uma edição real (ou de teste) para o ranking público sair do estado vazio e ser conferido no site.
 
 ## Decisões já tomadas (não perguntar de novo)
@@ -480,8 +497,11 @@ Plano em partes:
 - Ajustes manuais: decisão de Arthur em 09/12/2026 — ficam para quando ele fizer a aba de MCs; quando existirem, entram no ranking e no detalhe do MC, sem mostrar o motivo ao público.
 - Contas (09/12/2026): uma conta é só de organizador ou só de MC; para ter os dois, outro e-mail. O cadastro é único e a escolha do tipo fica nele. Não existe conta de público: quem não tem sessão navega pelo site normalmente. O papel `publico` é só o estado de conta recusada ou revogada.
 - Cidade do MC (09/12/2026): campo único de texto livre “Cidade e UF”, opcional, editável pelo próprio MC em `#/mc`; aparece no perfil público, no ranking e na busca do organizador. A busca do chaveamento mostra nome e cidade e o vínculo é automático ao escolher a conta, sem pedido nem aprovação do MC. Nome já vinculado a outra conta na mesma batalha é bloqueado; a resolução manual fica para a futura aba de MCs.
+- Aba de MCs (14/12/2026): o admin só acompanha; responsável e co-organizador gerenciam (mesma regra dos vínculos). Desvincular mantém o nome na batalha e marca o pedido aprovado como cancelado, preservando o histórico. Unir nomes só é permitido quando os dois têm a mesma conta (ou um não tem conta) e não estão no mesmo lado de uma edição; o nome que fica recebe participações, apelidos, MVP e pedidos. Aviso de edições repetidas é informativo: o ranking continua contando só a melhor campanha.
 
 ## Próximo passo
 
-1. Decidir com Arthur a ordem do que vem agora: **aba completa de MCs do organizador** (com união de duplicados e ajustes manuais) ou **etapa 8 — histórico importado**.
-2. Publicar uma edição real (ou de teste) para o ranking público sair do estado vazio e ser conferido no site.
+1. Arthur rodar `sql/12_aba_mcs.sql` no Supabase e testar a aba de MCs no banco real (lista, busca, desvincular, unir duplicados e bloqueios).
+2. Com o teste e o “ok”, publicar a aba de MCs no GitHub Pages e conferir o run.
+3. Publicar uma edição real (ou de teste) para o ranking público sair do estado vazio e ser conferido no site.
+4. Depois, decidir com Arthur o que vem antes: ajustes manuais (bônus/punição) ou etapa 8 — histórico importado.
