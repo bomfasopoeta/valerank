@@ -567,14 +567,14 @@ Arthur apontou erros de contraste nos botões de `#/aguardando` e pediu auditori
 - **Validação:** fixture temporária fora do Git com 213 textos/placeholders, todos aprovados e hover real conferido; no app real, `#/`, `#/buscar`, `#/buscar?aba=mcs`, batalha pública (ranking, edição 1, campeões e histórico anual), perfil público do MC (geral e histórico), `#/entrar`, `#/cadastro`, `#/senha` e 404 passaram com 0 falhas, sem erros no console e sem requisições com erro. Em 360 px, home, busca, entrar, cadastro e redirecionamento de `#/aguardando` ficam sem rolagem horizontal (`scrollWidth = innerWidth = 360`). **349 testes passando** (`node --test`).
 - **Publicação (16/12/2026):** com o "ok" de Arthur, o commit `ac6b85c` foi enviado; o run `49831201159` concluiu com sucesso e o site passou a servir `?v=20261215k`. Conferido no site publicado: `index.html` e CSS com a versão nova e as regras corrigidas; home, busca, busca de MCs, batalha pública (ranking e edição 1), perfil público do MC, entrar, cadastro, senha e 404 com 0 falhas de contraste e sem erros no console; no cartão de conta publicado, botões e placeholders aprovados no normal e no hover (pior caso 5,30:1); em 360 px, home, entrar e cadastro sem rolagem horizontal (`scrollWidth = innerWidth = 360`).
 
-### Perfis públicos em cartaz de papel (16/12/2026, não publicado)
+### Perfis públicos em cartaz de papel (16/12/2026, publicado)
 
 Arthur pediu para aplicar nos perfis públicos de batalha e de MC a mesma estética dos cards da página principal e da conta: papel creme com meio-tom, borda de tinta, sombra dura azul e fita adesiva.
 
 - **`css/telas.css`:** no bloco final "Perfis públicos de batalha e MC: cartazes de papel", `.publico__ano`, `.publico__totais`, `.publico__campanhas`, `.publico__aviso`, `.mc-geral__batalha` e `.mc-geral__historico` passaram a usar papel `--papel` com meio-tom, borda de tinta, sombra dura e texto em tinta; a fita adesiva (`::after`) entrou em `.publico__ano`, `.mc-geral__batalha` e `.mc-geral__historico` (encurtada em `@media (max-width: 640px)`) e `.publico__aviso` ficou sem fita, com sombra azul de 8 px. `.publico__fase`, `.publico__duelo` e o bracket público (`.publico__edicao-detalhe .chave-conf`, `.chave-slot` e placar desabilitado legível) viraram cartazes de papel, com os selos ajustados ao fundo claro (`.selo--verde` em `--verde-escuro`, `.selo--neon` azul com texto em papel, `.selo--demo` ouro com tinta) e a final com sombra dourada. `.publico__numero` virou ficha `#FFFCF5` com borda superior azul, as tabelas de totais/campanhas/histórico e os blocos do perfil geral do MC (temporadas encerradas, histórico importado, títulos e links) foram ajustados, e `.publico .estado` (inclusive o de erro) virou cartaz de papel.
 - **`index.html`:** assets em `?v=20261216a`.
 - **Validação:** auditoria de contraste no navegador (WCAG AA) com 0 falhas na batalha pública (ranking 56 textos, edições 26, detalhe da edição 67, campeões 24, histórico anual 16), no perfil do MC (geral 30, histórico 14), no MC dentro da batalha (33), nos avisos/estados vazios (8 a 16) e nas fixtures fora do Git `publico-fixture.html` (230), `publico-historico-fixture.html` (histórico 35 e campeões 25), `preview-mc-geral.html` (geral 26 e histórico 37) e `ajuste-publico-fixture.html` (32). **349 testes passando** (`node --test`). Em 360 px, todas as rotas reais e fixtures ficam sem rolagem horizontal (nenhum elemento ultrapassa 360 px; `scrollWidth` = 345 com barra de rolagem ou 360 sem) e a fita não cobre os títulos.
-- **Pendência:** aguardando o "ok" de Arthur para enviar ao GitHub e conferir no site publicado.
+- **Publicação (16/12/2026):** o commit `32b7afa` foi enviado ao GitHub (`311053a..32b7afa`); conferido por HTTP que `https://bomfasopoeta.github.io/valerank/index.html` já serve `?v=20261216a`.
 
 ## Pendente
 
@@ -632,7 +632,7 @@ Arthur pediu para aplicar nos perfis públicos de batalha e de MC a mesma estét
 - [x] Aviso na home: commitado em `56ea5e9` e publicado no GitHub Pages em 15/12/2026 depois do "ok" de Arthur (run `49682455809`, `?v=20261215i`).
 - [x] Vírgula do destaque da home: commitada em `bddb5aa` e publicada no GitHub Pages em 15/12/2026 depois do "ok" de Arthur (run `49685770235`, `?v=20261215j`).
 - [x] Contraste dos botões e textos: commitado em `ac6b85c` e publicado no GitHub Pages em 16/12/2026 depois do "ok" de Arthur (run `49831201159`, `?v=20261215k`).
-- [ ] Perfis públicos em cartaz de papel: alteração local pronta e validada em 16/12/2026 (`?v=20261216a`), aguardando o "ok" de Arthur para publicar no GitHub Pages.
+- [x] Perfis públicos em cartaz de papel: publicados no GitHub Pages em 16/12/2026 (commit `32b7afa`, `?v=20261216a`).
 
 ## Decisões já tomadas (não perguntar de novo)
 
@@ -704,5 +704,7 @@ Arthur pediu para aplicar nos perfis públicos de batalha e de MC a mesma estét
 3. Aviso na home publicado em 15/12/2026 (run `49682455809`, `?v=20261215i`); acompanhar o uso e ajustar o que Arthur pedir.
 4. Vírgula do destaque da home publicada em 15/12/2026 (run `49685770235`, `?v=20261215j`); acompanhar o uso e ajustar o que Arthur pedir.
 5. Contraste dos botões e textos publicado em 16/12/2026 (run `49831201159`, `?v=20261215k`); acompanhar o uso e ajustar o que Arthur pedir.
-6. Calibrar o parser quando surgirem os textos reais do WhatsApp.
-7. Fazer a revisão final do prompt (seções 5, 7, 11 e 13) e fechar o `PROGRESSO.md`.
+6. Perfis públicos em cartaz de papel publicados em 16/12/2026 (commit `32b7afa`, `?v=20261216a`); acompanhar o uso e ajustar o que Arthur pedir.
+7. Login social (Google e Apple): implementar o possível localmente e entregar a Arthur os passos manuais que dependem dele.
+8. Calibrar o parser quando surgirem os textos reais do WhatsApp.
+9. Fazer a revisão final do prompt (seções 5, 7, 11 e 13) e fechar o `PROGRESSO.md`.
