@@ -48,7 +48,10 @@ export const telaInicio = {
                 >
                 <button class="botao botao--principal" type="submit">Buscar</button>
               </div>
-              <p class="hero__nota">Busca sem acentos. O ranking é público, sem cadastro.</p>
+              <p class="hero__nota">
+                Busca sem acentos. O ranking é público, sem cadastro. Também dá para
+                <a href="#/buscar?aba=mcs">procurar um MC</a>.
+              </p>
             </form>
 
             <div class="hero__acoes">
