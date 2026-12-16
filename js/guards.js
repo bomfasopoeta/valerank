@@ -12,8 +12,17 @@ export function destinoSeguro(valor, padrao = '/') {
   return texto;
 }
 
+export function perfilIncompleto(perfil) {
+  return Boolean(
+    perfil
+    && perfil.perfil_completo === false
+    && (perfil.papel === 'pendente' || perfil.papel === 'mc_pendente')
+  );
+}
+
 export function caminhoInicial(perfil, temErroPerfil = false) {
   if (temErroPerfil || !perfil) return '/perfil-indisponivel';
+  if (perfilIncompleto(perfil)) return '/completar-cadastro';
 
   switch (perfil.papel) {
     case 'pendente':
@@ -44,6 +53,7 @@ export function decidirAcesso({
   const logado = Boolean(sessao);
   const papel = perfil?.papel ?? null;
   const semPerfil = logado && (temErroPerfil || !perfil);
+  const incompleto = perfilIncompleto(perfil);
   const destino = destinoSeguro(caminho, '/');
   const paraEntrar = `/entrar?destino=${encodeURIComponent(destino)}`;
 
@@ -54,9 +64,19 @@ export function decidirAcesso({
 
   if (!logado) return paraEntrar;
 
-  if (acesso === 'sessao') return null;
+  if (acesso === 'completar') {
+    if (semPerfil) return '/perfil-indisponivel';
+    if (incompleto) return null;
+    return caminhoInicial(perfil, temErroPerfil);
+  }
+
+  if (acesso === 'sessao') {
+    if (incompleto) return '/completar-cadastro';
+    return null;
+  }
 
   if (semPerfil) return '/perfil-indisponivel';
+  if (incompleto) return '/completar-cadastro';
 
   if (acesso === 'pendente') {
     if (papel === 'pendente' || papel === 'mc_pendente') return null;

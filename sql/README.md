@@ -137,6 +137,32 @@ Depois do `17`, rode:
 > O `18` é seguro para rodar mais de uma vez. Ele não altera dados: só cria
 > (ou recria) a função e ajusta as permissões.
 
+## Login social — perfil completo (Google e Apple)
+
+Depois do `18`, rode:
+
+| Ordem | Arquivo | O que faz | Como conferir |
+|---|---|---|---|
+| 19 | `19_login_social_perfil.sql` | Adiciona `public.perfis.perfil_completo` (padrão `true`), atualiza o trigger de cadastro para ler nome social (`nome`, `name` ou `full_name`) e marcar `perfil_completo = false` quando não há `tipo_conta` válido e cria `public.completar_cadastro_social(text, text, text)`, que o próprio usuário autenticado usa uma vez para informar nome, tipo de conta e batalha enquanto a conta está pendente. | O select final mostra `coluna_perfil_completo`, `trigger_nome_social`, `trigger_cadastro`, `funcao_completar_cadastro` e `authenticated_pode_completar` como `true`, `anon_pode_completar = false`, e a contagem de perfis incompletos. |
+
+> O `19` é seguro para rodar mais de uma vez. Ele não apaga dados e não muda
+> o papel das contas: o cadastro social continua nascendo pendente e depende
+> da aprovação manual do administrador. Se você rodar o `02_perfis_papeis.sql`
+> ou o `09_contas_mc.sql` de novo depois dele, rode o `19` de novo em seguida:
+> esses scripts recriam o trigger de cadastro sem o nome social e sem
+> `perfil_completo`. O passo a passo manual de ativação do Google e da Apple
+> está em [`../docs/LOGIN-SOCIAL.md`](../docs/LOGIN-SOCIAL.md).
+
+Para reverter só o `19` (depois de tratar as contas sociais):
+
+```sql
+drop function if exists public.completar_cadastro_social(text, text, text);
+alter table public.perfis drop column if exists perfil_completo;
+```
+
+E rode `02_perfis_papeis.sql` e `09_contas_mc.sql` de novo para restaurar o
+trigger anterior.
+
 ## Antes de rodar
 
 1. Confirme no painel do Supabase que a confirmação de e-mail está **desativada**

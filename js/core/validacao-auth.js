@@ -109,6 +109,21 @@ export function validarTrocaSenha({ atual, nova, confirmacao } = {}) {
   return erros;
 }
 
+export function validarPerfilSocial({ nome, batalha, tipo_conta } = {}) {
+  const erros = {};
+  const erroNome = validarNome(nome);
+  if (erroNome) erros.nome = erroNome;
+
+  if (!['organizador', 'mc'].includes(tipo_conta)) {
+    erros.tipo_conta = 'Escolha se a conta é de organizador ou de MC.';
+  } else if (tipo_conta !== 'mc') {
+    const erroBatalha = validarBatalha(batalha);
+    if (erroBatalha) erros.batalha = erroBatalha;
+  }
+
+  return erros;
+}
+
 export function temErros(erros) {
   return Object.keys(erros ?? {}).length > 0;
 }
@@ -122,6 +137,8 @@ const MENSAGENS = {
   over_rate_limit: 'Muitas tentativas em pouco tempo. Aguarde alguns minutos.',
   sem_conexao: 'Sem conexão com o servidor. Confira a internet e tente de novo.',
   banco_nao_configurado: 'O banco do ValeRANK ainda não está configurado. Fale com o administrador.',
+  recurso_nao_ativado: 'Este recurso ainda não foi ativado no banco do ValeRANK. Fale com o administrador.',
+  provedor_nao_ativado: 'O login social ainda não foi ativado neste site. Fale com o administrador.',
   sessao_expirada: 'Sua sessão expirou. Entre de novo.'
 };
 
@@ -133,7 +150,11 @@ export function mensagemErroAuth(erro) {
 
   if (codigo === 'invalid_credentials') return MENSAGENS.invalid_credentials;
   if (codigo === 'email_not_confirmed') return MENSAGENS.email_not_confirmed;
-  if (codigo === 'user_already_exists' || codigo === 'email_exists') {
+  if (
+    codigo === 'user_already_exists'
+    || codigo === 'email_exists'
+    || codigo === 'identity_already_exists'
+  ) {
     return MENSAGENS.user_already_exists;
   }
   if (codigo === 'weak_password') return MENSAGENS.weak_password;
@@ -144,10 +165,17 @@ export function mensagemErroAuth(erro) {
   if (codigo === 'session_not_found' || codigo === 'refresh_token_not_found') {
     return MENSAGENS.sessao_expirada;
   }
+  if (codigo === 'provider_disabled' || codigo === 'provedor_nao_ativado') {
+    return MENSAGENS.provedor_nao_ativado;
+  }
 
   if (baixa.includes('invalid login credentials')) return MENSAGENS.invalid_credentials;
   if (baixa.includes('email not confirmed')) return MENSAGENS.email_not_confirmed;
-  if (baixa.includes('user already registered') || baixa.includes('already been registered')) {
+  if (
+    baixa.includes('user already registered')
+    || baixa.includes('already been registered')
+    || baixa.includes('already exists')
+  ) {
     return MENSAGENS.user_already_exists;
   }
   if (baixa.includes('password should be at least')) {
@@ -163,6 +191,9 @@ export function mensagemErroAuth(erro) {
   }
   if (baixa.includes('permission denied') || baixa.includes('row-level security') || codigo === '42501') {
     return 'Você não tem permissão para esta ação.';
+  }
+  if (baixa.includes('could not find the function') || codigo === 'PGRST202') {
+    return MENSAGENS.recurso_nao_ativado;
   }
   if (
     baixa.includes('relation "public.perfis" does not exist')

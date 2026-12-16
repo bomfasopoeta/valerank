@@ -29,43 +29,39 @@ async function buscarPerfil(id) {
   const base = 'id, nome, email, batalha_pretendida, papel, criado_em';
   const colunaAusente = (erro) => (
     erro?.code === '42703'
-    || /(tipo_conta|cidade)/.test(erro?.message ?? '')
+    || /(tipo_conta|cidade|perfil_completo)/.test(erro?.message ?? '')
   );
-
-  let resposta = await supabase
+  const consultar = (colunas) => supabase
     .from('perfis')
-    .select(`${base}, tipo_conta, cidade`)
+    .select(colunas)
     .eq('id', id)
     .maybeSingle();
 
+  let resposta = await consultar(`${base}, tipo_conta, cidade, perfil_completo`);
+  if (!resposta.error) return resposta.data ?? null;
+  if (!colunaAusente(resposta.error)) throw resposta.error;
+
   // Compatibilidade durante a atualização: o site novo pode abrir antes de os
-  // SQL 09 e 11 serem rodados, quando as colunas ainda não existem.
-  if (colunaAusente(resposta.error)) {
-    resposta = await supabase
-      .from('perfis')
-      .select(`${base}, tipo_conta`)
-      .eq('id', id)
-      .maybeSingle();
-
-    if (!resposta.error && resposta.data) {
-      return { ...resposta.data, cidade: null };
-    }
+  // SQL 09, 11 e 19 serem rodados, quando as colunas ainda não existem.
+  resposta = await consultar(`${base}, tipo_conta, cidade`);
+  if (!resposta.error) {
+    return resposta.data ? { ...resposta.data, perfil_completo: true } : null;
   }
+  if (!colunaAusente(resposta.error)) throw resposta.error;
 
-  if (colunaAusente(resposta.error)) {
-    resposta = await supabase
-      .from('perfis')
-      .select(base)
-      .eq('id', id)
-      .maybeSingle();
-
-    if (!resposta.error && resposta.data) {
-      return { ...resposta.data, tipo_conta: 'organizador', cidade: null };
-    }
+  resposta = await consultar(`${base}, tipo_conta`);
+  if (!resposta.error) {
+    return resposta.data
+      ? { ...resposta.data, cidade: null, perfil_completo: true }
+      : null;
   }
+  if (!colunaAusente(resposta.error)) throw resposta.error;
 
+  resposta = await consultar(base);
   if (resposta.error) throw resposta.error;
-  return resposta.data ?? null;
+  return resposta.data
+    ? { ...resposta.data, tipo_conta: 'organizador', cidade: null, perfil_completo: true }
+    : null;
 }
 
 async function aplicarSessao(sessao, minhaSequencia) {

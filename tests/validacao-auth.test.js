@@ -11,6 +11,7 @@ import {
   validarEmail,
   validarLogin,
   validarNome,
+  validarPerfilSocial,
   validarSenha,
   validarTrocaSenha
 } from '../js/core/validacao-auth.js';
@@ -161,11 +162,42 @@ test('troca de senha exige senha atual e nova diferente', () => {
   assert.deepEqual(valida, {});
 });
 
+test('perfil social exige nome, tipo e batalha só para organizador', () => {
+  assert.deepEqual(
+    validarPerfilSocial({ nome: 'Arthur', batalha: 'Batalha do Vale', tipo_conta: 'organizador' }),
+    {}
+  );
+  assert.deepEqual(
+    validarPerfilSocial({ nome: 'MC Alfa', batalha: '', tipo_conta: 'mc' }),
+    {}
+  );
+
+  const semTipo = validarPerfilSocial({ nome: '', batalha: '', tipo_conta: '' });
+  assert.match(semTipo.nome, /Informe seu nome/);
+  assert.match(semTipo.tipo_conta, /organizador ou de MC/);
+  assert.equal(semTipo.batalha, undefined);
+
+  const semBatalha = validarPerfilSocial({ nome: 'Arthur', batalha: '', tipo_conta: 'organizador' });
+  assert.match(semBatalha.batalha, /Informe o nome da batalha/);
+  assert.equal(semBatalha.tipo_conta, undefined);
+
+  const tipoInvalido = validarPerfilSocial({ nome: 'Arthur', batalha: 'X', tipo_conta: 'outro' });
+  assert.match(tipoInvalido.tipo_conta, /organizador ou de MC/);
+});
+
 test('traduz erros comuns do Supabase', () => {
   assert.match(mensagemErroAuth({ code: 'invalid_credentials' }), /E-mail ou senha incorretos/);
   assert.match(mensagemErroAuth({ message: 'Invalid login credentials' }), /E-mail ou senha incorretos/);
   assert.match(mensagemErroAuth({ code: 'user_already_exists' }), /Já existe uma conta/);
+  assert.match(mensagemErroAuth({ code: 'email_exists' }), /Já existe uma conta/);
+  assert.match(mensagemErroAuth({ code: 'identity_already_exists' }), /Já existe uma conta/);
   assert.match(mensagemErroAuth({ code: 'PGRST205' }), /banco do ValeRANK/);
+  assert.match(mensagemErroAuth({ code: 'PGRST202' }), /ainda não foi ativado no banco/);
+  assert.match(
+    mensagemErroAuth({ message: 'Could not find the function public.completar_cadastro_social' }),
+    /ainda não foi ativado no banco/
+  );
+  assert.match(mensagemErroAuth({ code: 'provider_disabled' }), /login social ainda não foi ativado/);
   assert.match(mensagemErroAuth({ message: 'Failed to fetch' }), /Sem conexão/);
   assert.match(mensagemErroAuth({ code: '42501' }), /permissão/);
   assert.match(mensagemErroAuth({ status: 429 }), /Muitas tentativas/);

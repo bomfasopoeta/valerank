@@ -1,6 +1,7 @@
 import { CONFIG } from './config.js';
 import { decidirAcesso } from './guards.js';
 import { assinarEstado, carregarEstado, iniciarEstado, obterEstado } from './estado.js';
+import { processarRetornoOAuth } from './oauth.js';
 import { iniciarRouter, registrarRota } from './router.js';
 import { supabase } from './supabase.js';
 import { atualizarTopo } from './ui/layout.js';
@@ -14,6 +15,7 @@ import { telaAguardando } from './telas/aguardando.js';
 import { telaSemAcesso } from './telas/sem-acesso.js';
 import { telaPerfilIndisponivel } from './telas/perfil-indisponivel.js';
 import { telaTrocarSenha } from './telas/trocar-senha.js';
+import { telaCompletarCadastro } from './telas/completar-cadastro.js';
 import { telaConta } from './telas/conta.js';
 import { telaPainel } from './telas/painel.js';
 import { telaBatalhaNova } from './telas/batalha-nova.js';
@@ -42,6 +44,7 @@ registrarRota('/aguardando', telaAguardando, { acesso: 'pendente' });
 registrarRota('/sem-acesso', telaSemAcesso, { acesso: 'publico-logado' });
 registrarRota('/perfil-indisponivel', telaPerfilIndisponivel, { acesso: 'sessao' });
 registrarRota('/trocar-senha', telaTrocarSenha, { acesso: 'sessao' });
+registrarRota('/completar-cadastro', telaCompletarCadastro, { acesso: 'completar' });
 registrarRota('/conta', telaConta, { acesso: 'sessao' });
 registrarRota('/mc', telaMc, { acesso: 'mc' });
 registrarRota('/painel', telaPainel, { acesso: 'organizador' });
@@ -67,25 +70,6 @@ registrarRota('/mc/:mcId', telaMcGeral);
 
 const container = document.querySelector('#conteudo');
 
-atualizarTopo(obterEstado());
-assinarEstado((estado) => atualizarTopo(estado));
-iniciarEstado();
-
-iniciarRouter({
-  container,
-  aoNaoEncontrar: telaNaoEncontrada,
-  verificarAcesso: async (acesso, { caminho }) => {
-    const estado = await carregarEstado();
-    return decidirAcesso({
-      acesso,
-      sessao: estado.sessao,
-      perfil: estado.perfil,
-      temErroPerfil: Boolean(estado.erroPerfil),
-      caminho
-    });
-  }
-});
-
 // Ajuda de diagnóstico usada nos testes. Não expõe chave secreta.
 window.valerankTestarConexao = async () => {
   const inicio = performance.now();
@@ -109,3 +93,33 @@ window.valerankEstado = () => {
     erroPerfil: estado.erroPerfil?.message ?? null
   };
 };
+
+async function iniciarApp() {
+  // Troca o código PKCE (ou guarda o erro) antes de iniciar estado e roteador.
+  try {
+    await processarRetornoOAuth();
+  } catch (erro) {
+    console.error('[ValeRANK] Falha ao processar o retorno do login social.', erro);
+  }
+
+  atualizarTopo(obterEstado());
+  assinarEstado((estado) => atualizarTopo(estado));
+  iniciarEstado();
+
+  iniciarRouter({
+    container,
+    aoNaoEncontrar: telaNaoEncontrada,
+    verificarAcesso: async (acesso, { caminho }) => {
+      const estado = await carregarEstado();
+      return decidirAcesso({
+        acesso,
+        sessao: estado.sessao,
+        perfil: estado.perfil,
+        temErroPerfil: Boolean(estado.erroPerfil),
+        caminho
+      });
+    }
+  });
+}
+
+iniciarApp();

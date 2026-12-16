@@ -2,7 +2,10 @@ import { entrar } from '../auth.js';
 import { carregarEstado } from '../estado.js';
 import { caminhoInicial, destinoSeguro } from '../guards.js';
 import { mensagemErroAuth, temErros, validarLogin } from '../core/validacao-auth.js';
+import { consumirMensagemOAuth } from '../oauth.js';
 import { navegar } from '../router.js';
+import { blocoSocial } from '../ui/auth-social.js';
+import { ligarOAuth, mostrarErroSocial } from '../ui/acoes-sociais.js';
 import { toast } from '../ui/componentes.js';
 import {
   aplicarErros,
@@ -23,8 +26,9 @@ export const telaEntrar = {
     return layoutAuth({
       selo: 'Conta',
       titulo: 'Entrar no ValeRANK',
-      texto: 'Use o e-mail e a senha da sua conta. Contas de organizador e de MC entram depois da aprovação do administrador.',
+      texto: 'Use o Google, o Apple ou o e-mail e a senha da sua conta. Contas de organizador e de MC entram depois da aprovação do administrador.',
       conteudo: `
+        ${blocoSocial({ modo: 'entrar' })}
         <form class="formulario" novalidate data-form="entrar">
           ${campo({
             id: 'entrar-email',
@@ -59,6 +63,10 @@ export const telaEntrar = {
     });
   },
   montar(container, { query }) {
+    ligarOAuth(container);
+    const mensagemOAuth = consumirMensagemOAuth();
+    if (mensagemOAuth) mostrarErroSocial(container, mensagemOAuth);
+
     const form = container.querySelector('[data-form="entrar"]');
     if (!form) return;
 

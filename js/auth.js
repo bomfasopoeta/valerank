@@ -1,5 +1,17 @@
 import { supabase } from './supabase.js';
+import { CONFIG } from './config.js';
+import {
+  mensagemProvedorIndisponivel,
+  provedorOAuthValido,
+  urlRetornoOAuth
+} from './core/oauth.js';
 import { normalizarEmail } from './core/validacao-auth.js';
+
+function erroComCodigo(mensagem, code) {
+  const erro = new Error(mensagem);
+  erro.code = code;
+  return erro;
+}
 
 export async function obterSessao() {
   const { data, error } = await supabase.auth.getSession();
@@ -34,6 +46,61 @@ export async function cadastrar({ nome, email, senha, batalha, tipoConta }) {
         tipo_conta: tipo
       }
     }
+  });
+  if (error) throw error;
+  return data;
+}
+
+async function provedorSocialAtivo(provider) {
+  const resposta = await fetch(`${CONFIG.supabaseUrl}/auth/v1/settings`, {
+    headers: { apikey: CONFIG.supabaseKey }
+  });
+
+  if (!resposta.ok) {
+    throw erroComCodigo(
+      'Não foi possível conferir o login social agora. Tente de novo em instantes.',
+      'settings_indisponivel'
+    );
+  }
+
+  const dados = await resposta.json();
+  return Boolean(dados?.external?.[provider]);
+}
+
+export async function entrarComProvedor(provider) {
+  if (!provedorOAuthValido(provider)) {
+    throw erroComCodigo('Provedor de login inválido.', 'provedor_invalido');
+  }
+
+  // Evita mandar a pessoa para uma página de erro em JSON quando o provedor
+  // ainda não foi ativado no painel do Supabase.
+  const ativo = await provedorSocialAtivo(provider);
+  if (!ativo) {
+    throw erroComCodigo(mensagemProvedorIndisponivel(provider), 'provedor_nao_ativado');
+  }
+
+  const redirectTo = urlRetornoOAuth(window.location.href);
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider,
+    ...(redirectTo ? { options: { redirectTo } } : {})
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function trocarCodigoOAuth(codigo) {
+  const { data, error } = await supabase.auth.exchangeCodeForSession(String(codigo ?? ''));
+  if (error) throw error;
+  return data;
+}
+
+export async function completarCadastroSocial({ nome, batalha, tipoConta }) {
+  const tipo = tipoConta === 'mc' ? 'mc' : 'organizador';
+
+  const { data, error } = await supabase.rpc('completar_cadastro_social', {
+    p_nome: String(nome ?? '').trim(),
+    p_batalha: tipo === 'mc' ? null : String(batalha ?? '').trim(),
+    p_tipo_conta: tipo
   });
   if (error) throw error;
   return data;

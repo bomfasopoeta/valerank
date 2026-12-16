@@ -1,4 +1,5 @@
 import { obterEstado } from '../estado.js';
+import { perfilIncompleto } from '../guards.js';
 import { ligarSair } from './acoes-conta.js';
 
 export function atualizarTopo(estado = obterEstado()) {
@@ -16,6 +17,8 @@ export function atualizarTopo(estado = obterEstado()) {
 
   if (erroPerfil || !perfil) {
     link = '<a class="botao botao--fantasma botao--pequeno" href="#/perfil-indisponivel">Perfil</a>';
+  } else if (perfilIncompleto(perfil)) {
+    link = '<a class="botao botao--fantasma botao--pequeno" href="#/completar-cadastro">Completar</a>';
   } else if (perfil.papel === 'pendente') {
     link = '<a class="botao botao--fantasma botao--pequeno" href="#/aguardando">Aguardando</a>';
   } else if (perfil.papel === 'mc_pendente') {

@@ -2,7 +2,14 @@ import { cadastrar } from '../auth.js';
 import { carregarEstado } from '../estado.js';
 import { mensagemErroAuth, temErros, validarCadastro } from '../core/validacao-auth.js';
 import { navegar } from '../router.js';
+import { blocoSocial } from '../ui/auth-social.js';
+import { ligarOAuth } from '../ui/acoes-sociais.js';
 import { toast } from '../ui/componentes.js';
+import {
+  escolhaTipoConta,
+  ligarEscolhaTipoConta,
+  tipoContaValido
+} from '../ui/escolha-conta.js';
 import {
   aplicarErros,
   caixaMostrarSenha,
@@ -16,59 +23,20 @@ import {
 } from '../ui/formulario.js';
 import { layoutAuth } from './auth-layout.js';
 
-const TIPOS_CONTA = [
-  {
-    valor: 'organizador',
-    titulo: 'Organizador',
-    texto: 'Para criar batalhas e registrar edições. Aguarda a aprovação do administrador.'
-  },
-  {
-    valor: 'mc',
-    titulo: 'MC',
-    texto: 'Para acompanhar seus títulos e reivindicar seu nome. Aguarda a aprovação.'
-  }
-];
-
-function escolhaTipo(tipoInicial) {
-  return `
-    <fieldset class="escolha-conta" data-escolha-conta>
-      <legend class="campo__rotulo">Tipo de conta</legend>
-      ${TIPOS_CONTA.map((tipo) => `
-        <label class="escolha-conta__opcao${tipo.valor === tipoInicial ? ' escolha-conta__opcao--ativa' : ''}">
-          <input
-            type="radio"
-            name="tipo_conta"
-            value="${tipo.valor}"
-            ${tipo.valor === tipoInicial ? 'checked' : ''}
-          >
-          <span class="escolha-conta__texto">
-            <strong>${tipo.titulo}</strong>
-            <small>${tipo.texto}</small>
-          </span>
-        </label>
-      `).join('')}
-    </fieldset>
-    <p class="campo__erro" data-erro="tipo_conta" hidden></p>
-  `;
-}
-
-function tipoValido(valor) {
-  return TIPOS_CONTA.some((tipo) => tipo.valor === valor) ? valor : 'organizador';
-}
-
 export const telaCadastro = {
   titulo: 'Criar conta — ValeRANK',
   render({ query } = {}) {
-    const tipoInicial = tipoValido(query?.get?.('tipo'));
+    const tipoInicial = tipoContaValido(query?.get?.('tipo'));
     const ehMc = tipoInicial === 'mc';
 
     return layoutAuth({
       selo: 'Conta',
       titulo: 'Criar conta',
-      texto: 'Escolha o tipo de conta. As duas opções aguardam a aprovação do administrador.',
+      texto: 'Crie com Google, Apple ou e-mail e senha. Escolha o tipo de conta; as duas opções aguardam a aprovação do administrador.',
       conteudo: `
+        ${blocoSocial({ modo: 'cadastro' })}
         <form class="formulario" novalidate data-form="cadastro">
-          ${escolhaTipo(tipoInicial)}
+          ${escolhaTipoConta(tipoInicial)}
           ${campo({
             id: 'cadastro-nome',
             nome: 'nome',
@@ -130,42 +98,14 @@ export const telaCadastro = {
     });
   },
   montar(container) {
+    ligarOAuth(container);
+
     const form = container.querySelector('[data-form="cadastro"]');
     if (!form) return;
 
     const botao = form.querySelector('[data-acao="enviar"]');
-    const campoBatalha = form.querySelector('[data-campo-batalha]');
-    const inputBatalha = form.elements.namedItem('batalha');
     const rotuloNome = form.querySelector('label[for="cadastro-nome"]');
-    const opcoes = [...form.querySelectorAll('[data-escolha-conta] .escolha-conta__opcao')];
-
-    function tipoAtual() {
-      return tipoValido(form.elements.namedItem('tipo_conta')?.value);
-    }
-
-    function atualizarTipo() {
-      const tipo = tipoAtual();
-      const ehOrganizador = tipo === 'organizador';
-
-      if (campoBatalha) campoBatalha.hidden = !ehOrganizador;
-
-      if (inputBatalha instanceof HTMLElement) {
-        inputBatalha.required = ehOrganizador;
-        if (!ehOrganizador) inputBatalha.value = '';
-      }
-
-      if (rotuloNome) rotuloNome.textContent = tipo === 'mc' ? 'Nome de MC' : 'Seu nome';
-
-      for (const opcao of opcoes) {
-        const radio = opcao.querySelector('input[type="radio"]');
-        opcao.classList.toggle('escolha-conta__opcao--ativa', Boolean(radio?.checked));
-      }
-    }
-
-    form.querySelectorAll('input[name="tipo_conta"]').forEach((radio) => {
-      radio.addEventListener('change', atualizarTipo);
-    });
-    atualizarTipo();
+    ligarEscolhaTipoConta(form, { rotuloNome });
     ligarMostrarSenha(form);
 
     form.addEventListener('submit', async (evento) => {
@@ -190,7 +130,7 @@ export const telaCadastro = {
           batalha: dados.batalha,
           tipoConta: dados.tipo_conta
         });
-        const tipo = tipoValido(dados.tipo_conta);
+        const tipo = tipoContaValido(dados.tipo_conta);
 
         if (!resultado.session) {
           toast(

@@ -2,7 +2,7 @@
 
 Ranking, chaveamento e histórico de batalhas de rima. O organizador registra as edições e o sistema calcula pontos, twolalas e títulos.
 
-**Status:** etapas 2 a 9 publicadas em `https://bomfasopoeta.github.io/valerank/` (`?v=20261215c`). A etapa 9 (backup, revisão final e documentação) foi testada no banco real em 15/12/2026: backup da batalha e backup geral, prévia, confirmação `RESTAURAR`, restauração de uma cópia, conferência das abas públicas e limpeza da cópia. Os scripts `sql/15_backup_exportacao.sql` e `sql/16_backup_restauracao.sql` estão aplicados no Supabase. O modo de pontuação é **somente colocação final**.
+**Status:** etapas 2 a 9 publicadas em `https://bomfasopoeta.github.io/valerank/` (`?v=20261216a`, com os cartazes de papel nos perfis públicos). A etapa 9 (backup, revisão final e documentação) foi testada no banco real em 15/12/2026: backup da batalha e backup geral, prévia, confirmação `RESTAURAR`, restauração de uma cópia, conferência das abas públicas e limpeza da cópia. Os scripts `sql/15_backup_exportacao.sql` e `sql/16_backup_restauracao.sql` estão aplicados no Supabase. O modo de pontuação é **somente colocação final**. O login social com Google e Apple está implementado localmente (`?v=20261216b`), aguardando o script `sql/19_login_social_perfil.sql` e a ativação dos provedores por Arthur; veja [`docs/LOGIN-SOCIAL.md`](docs/LOGIN-SOCIAL.md).
 
 ## Como rodar localmente
 
@@ -31,10 +31,11 @@ js/
   router.js         rotas por hash, com proteção por papel
   guards.js         regras de acesso por papel
   estado.js         sessão, perfil e papel em um só lugar
-  auth.js           login, cadastro, senha e sessão
-  core/             validação, formatação, erros, motor, backup
-  ui/               componentes, formulário, diálogo e layout
-  telas/            telas da aplicação
+  auth.js           login, cadastro, senha, sessão e login social
+  oauth.js          retorno do login social (código PKCE e erros)
+  core/             validação, formatação, erros, OAuth, motor, backup
+  ui/               componentes, formulário, diálogo, layout e blocos sociais
+  telas/            telas da aplicação, incluindo completar-cadastro
 sql/                scripts do banco (etapa 3 em diante)
 tests/              testes automatizados
 docs/               plano, guia do organizador, operação e dados fictícios
@@ -69,8 +70,9 @@ Rode os arquivos de `sql/` **um por vez**, nesta ordem, no SQL Editor do Supabas
 16. `16_backup_restauracao.sql` — prévia e restauração de backup (só admin).
 17. `17_perfil_publico_mc.sql` — perfil público geral do MC: batalhas da conta e temporada aberta.
 18. `18_busca_publica_mcs.sql` — busca pública de MCs por nome, apelido ou cidade, uma linha por conta.
-19. `99_admin_inicial.sql` — troca o e-mail de exemplo pelo seu e libera a primeira conta como administradora.
-20. `99_senha_provisoria.sql` — só quando alguém pedir senha provisória; troque o e-mail e a senha antes de rodar.
+19. `19_login_social_perfil.sql` — perfil completo para login social (Google e Apple), trigger de cadastro e função para completar o cadastro no primeiro acesso.
+20. `99_admin_inicial.sql` — troca o e-mail de exemplo pelo seu e libera a primeira conta como administradora.
+21. `99_senha_provisoria.sql` — só quando alguém pedir senha provisória; troque o e-mail e a senha antes de rodar.
 
 O passo a passo, as conferências e as observações de reaplicação estão em [`sql/README.md`](sql/README.md).
 
@@ -89,7 +91,7 @@ O papel fica em `public.perfis.papel`, nunca em `user_metadata`. Ninguém altera
 
 ### Primeiro administrador
 
-1. Rode os scripts `sql/01` a `sql/17` na ordem.
+1. Rode os scripts `sql/01` a `sql/19` na ordem.
 2. Crie sua conta pelo site em `#/cadastro`. O trigger do script 02 gera o perfil.
 3. Abra `sql/99_admin_inicial.sql`, troque o e-mail de exemplo pelo seu e rode no SQL Editor.
 4. Saia e entre de novo. O cabeçalho passa a mostrar **Admin**.
@@ -97,6 +99,14 @@ O papel fica em `public.perfis.papel`, nunca em `user_metadata`. Ninguém altera
 ### Senha provisória
 
 O ValeRANK não envia e-mail de recuperação. Quando alguém pedir, troque o e-mail e a senha em `sql/99_senha_provisoria.sql` e rode no SQL Editor. Entregue a senha por um canal privado e peça a troca em `#/trocar-senha`.
+
+### Login social (Google e Apple)
+
+- O site tem botões **Continuar/Cadastrar com Google** e **Continuar/Cadastrar com Apple** em `#/entrar` e `#/cadastro`, com retorno por PKCE tratado em `js/oauth.js`.
+- O primeiro acesso social cai em `#/completar-cadastro`, onde a pessoa confirma nome, tipo de conta (organizador ou MC) e batalha. A conta continua pendente até a aprovação manual do administrador.
+- Requer o `sql/19_login_social_perfil.sql` aplicado e os provedores ativados em **Supabase → Authentication → Providers**, com as credenciais cadastradas diretamente nos painéis do Google e da Apple (nunca no repositório).
+- O passo a passo completo, incluindo as Redirect URLs, o Google Cloud, a Apple Developer e a renovação do secret da Apple a cada 6 meses, está em [`docs/LOGIN-SOCIAL.md`](docs/LOGIN-SOCIAL.md).
+- Enquanto um provedor não estiver ativo, o botão mostra um aviso em português no próprio cartão.
 
 ### Backup e restauração
 
@@ -137,6 +147,7 @@ O envio ao GitHub só acontece com o “ok” de Arthur.
 - `docs/PLANO-ETAPA-1.md` — plano completo.
 - `docs/GUIA-ORGANIZADOR.md` — guia de uma página para o organizador.
 - `docs/OPERACAO.md` — backup, restauração, pausa do Supabase e o que fazer se o site cair.
+- `docs/LOGIN-SOCIAL.md` — ativação do login com Google e Apple no Supabase, Google Cloud e Apple Developer.
 - `docs/BATALHAS-FICTICIAS.md` — dados fictícios para demonstração e testes.
 
 ## Contato

@@ -1,8 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { caminhoInicial, decidirAcesso, destinoSeguro } from '../js/guards.js';
+import {
+  caminhoInicial,
+  decidirAcesso,
+  destinoSeguro,
+  perfilIncompleto
+} from '../js/guards.js';
 
 const pendente = { papel: 'pendente' };
+const pendenteIncompleto = { papel: 'pendente', perfil_completo: false };
+const mcPendenteIncompleto = {
+  papel: 'mc_pendente',
+  tipo_conta: 'mc',
+  perfil_completo: false
+};
 const publico = { papel: 'publico' };
 const organizador = { papel: 'organizador' };
 const admin = { papel: 'admin' };
@@ -158,4 +169,124 @@ test('perfil ausente ou com erro vai para a tela de configuração', () => {
 
 test('rota desconhecida falha fechada', () => {
   assert.equal(decidirAcesso({ acesso: 'inexistente', sessao, perfil: admin, caminho: '/x' }), '/');
+});
+
+test('perfil incompleto só vale enquanto a conta ainda está pendente', () => {
+  assert.equal(perfilIncompleto(pendenteIncompleto), true);
+  assert.equal(perfilIncompleto(mcPendenteIncompleto), true);
+  assert.equal(perfilIncompleto({ papel: 'pendente', perfil_completo: true }), false);
+  assert.equal(perfilIncompleto(pendente), false);
+  assert.equal(perfilIncompleto({ papel: 'organizador', perfil_completo: false }), false);
+  assert.equal(perfilIncompleto(null), false);
+});
+
+test('caminhoInicial manda perfil incompleto para completar cadastro', () => {
+  assert.equal(caminhoInicial(pendenteIncompleto), '/completar-cadastro');
+  assert.equal(caminhoInicial(mcPendenteIncompleto), '/completar-cadastro');
+  assert.equal(
+    caminhoInicial({ papel: 'pendente', perfil_completo: true }),
+    '/aguardando'
+  );
+});
+
+test('rota de completar cadastro aceita só perfil incompleto', () => {
+  assert.equal(
+    decidirAcesso({ acesso: 'completar', caminho: '/completar-cadastro' }),
+    '/entrar?destino=%2Fcompletar-cadastro'
+  );
+  assert.equal(
+    decidirAcesso({
+      acesso: 'completar',
+      sessao,
+      perfil: pendenteIncompleto,
+      caminho: '/completar-cadastro'
+    }),
+    null
+  );
+  assert.equal(
+    decidirAcesso({
+      acesso: 'completar',
+      sessao,
+      perfil: mcPendenteIncompleto,
+      caminho: '/completar-cadastro'
+    }),
+    null
+  );
+  assert.equal(
+    decidirAcesso({
+      acesso: 'completar',
+      sessao,
+      perfil: { papel: 'pendente', perfil_completo: true },
+      caminho: '/completar-cadastro'
+    }),
+    '/aguardando'
+  );
+  assert.equal(
+    decidirAcesso({ acesso: 'completar', sessao, perfil: admin, caminho: '/completar-cadastro' }),
+    '/admin'
+  );
+  assert.equal(
+    decidirAcesso({ acesso: 'completar', sessao, perfil: null, caminho: '/completar-cadastro' }),
+    '/perfil-indisponivel'
+  );
+  assert.equal(
+    decidirAcesso({
+      acesso: 'completar',
+      sessao,
+      perfil: pendenteIncompleto,
+      temErroPerfil: true,
+      caminho: '/completar-cadastro'
+    }),
+    '/perfil-indisponivel'
+  );
+});
+
+test('rotas protegidas e de convidado levam perfil incompleto para completar cadastro', () => {
+  assert.equal(
+    decidirAcesso({
+      acesso: 'convidado',
+      sessao,
+      perfil: pendenteIncompleto,
+      caminho: '/entrar'
+    }),
+    '/completar-cadastro'
+  );
+  assert.equal(
+    decidirAcesso({ acesso: 'sessao', sessao, perfil: pendenteIncompleto, caminho: '/conta' }),
+    '/completar-cadastro'
+  );
+  assert.equal(
+    decidirAcesso({ acesso: 'pendente', sessao, perfil: pendenteIncompleto, caminho: '/aguardando' }),
+    '/completar-cadastro'
+  );
+  assert.equal(
+    decidirAcesso({
+      acesso: 'organizador',
+      sessao,
+      perfil: pendenteIncompleto,
+      caminho: '/painel'
+    }),
+    '/completar-cadastro'
+  );
+  assert.equal(
+    decidirAcesso({ acesso: 'admin', sessao, perfil: pendenteIncompleto, caminho: '/admin' }),
+    '/completar-cadastro'
+  );
+  assert.equal(
+    decidirAcesso({
+      acesso: 'publico-logado',
+      sessao,
+      perfil: pendenteIncompleto,
+      caminho: '/sem-acesso'
+    }),
+    '/completar-cadastro'
+  );
+  assert.equal(
+    decidirAcesso({ acesso: 'mc', sessao, perfil: mcPendenteIncompleto, caminho: '/mc' }),
+    '/completar-cadastro'
+  );
+  assert.equal(
+    decidirAcesso({ acesso: 'sessao', sessao, perfil: null, caminho: '/perfil-indisponivel' }),
+    null
+  );
 });

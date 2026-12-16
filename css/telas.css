@@ -4608,6 +4608,87 @@
   outline-color: var(--azul);
 }
 
+/* Login social: botões de papel, sem logos. */
+
+.auth-social {
+  display: grid;
+  gap: 0.7rem;
+  margin-top: 1.4rem;
+}
+
+.auth-social__botoes {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.botao--social {
+  inline-size: 100%;
+  min-height: 48px;
+  border: 2px solid var(--tinta);
+  background: #FFFCF5;
+  box-shadow: 3px 3px 0 var(--azul);
+  color: var(--tinta);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.botao--social:hover {
+  border-color: var(--tinta);
+  background: var(--papel-2);
+}
+
+.botao--social:active {
+  box-shadow: 1px 1px 0 var(--azul);
+  transform: translate(2px, 2px);
+}
+
+.botao--social:disabled {
+  cursor: wait;
+  opacity: 0.85;
+}
+
+.auth-social__erro {
+  margin: 0;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid rgba(163, 36, 27, 0.35);
+  border-radius: 8px;
+  background: rgba(163, 36, 27, 0.07);
+  color: var(--erro-escuro);
+  font-size: 0.875rem;
+  line-height: 1.35;
+}
+
+.auth-social__erro[hidden] {
+  display: none;
+}
+
+.auth-social__divisor {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0.15rem 0 0;
+  color: var(--tinta-suave);
+  font-size: 0.8125rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.auth-social__divisor::before,
+.auth-social__divisor::after {
+  content: "";
+  flex: 1 1 auto;
+  block-size: 1px;
+  background: rgba(23, 16, 8, 0.22);
+}
+
+.auth-social + .formulario {
+  margin-top: 1rem;
+}
+
+.tela-auth__conta {
+  overflow-wrap: anywhere;
+}
+
 /* Telas simples: o mesmo cartaz, sem formulário. */
 
 .tela-simples__cartao {
