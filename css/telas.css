@@ -5181,3 +5181,461 @@
     flex-direction: column;
   }
 }
+
+/* ---------------------------------------------------------------
+   Perfis públicos de batalha e MC: cartazes de papel
+   Mesma linguagem dos cards da home e da conta: papel com
+   meio-tom, borda de tinta, sombra dura azul e fita no topo.
+   --------------------------------------------------------------- */
+
+.publico__ano,
+.publico__totais,
+.publico__campanhas,
+.publico__aviso,
+.mc-geral__batalha,
+.mc-geral__historico {
+  position: relative;
+  border: 2px solid var(--tinta);
+  border-radius: 10px;
+  background-color: var(--papel);
+  background-image: radial-gradient(circle at 1px 1px, rgba(23, 16, 8, 0.06) 0.7px, transparent 0);
+  background-size: 5px 5px;
+  box-shadow: var(--sombra-cartaz-pequena);
+  color: var(--tinta);
+}
+
+.publico__aviso {
+  box-shadow: 8px 8px 0 var(--azul);
+}
+
+.publico__ano::after,
+.mc-geral__batalha::after,
+.mc-geral__historico::after {
+  content: "";
+  position: absolute;
+  top: -10px;
+  left: 26px;
+  width: 86px;
+  height: 20px;
+  border: 1px solid rgba(23, 16, 8, 0.18);
+  background: rgba(242, 181, 60, 0.92);
+  box-shadow: 0 2px 4px rgba(10, 8, 5, 0.2);
+  transform: rotate(-2.5deg);
+  pointer-events: none;
+}
+
+:is(.publico__ano, .publico__totais, .publico__campanhas, .publico__aviso, .mc-geral__batalha, .mc-geral__historico)
+  :is(.publico__meta, .publico__nota, .publico__dica, .publico__descricao) {
+  color: var(--tinta-suave);
+}
+
+:is(.publico__ano, .publico__totais, .publico__campanhas, .mc-geral__batalha, .mc-geral__historico, .publico__fase, .publico__duelo, .publico__edicao-detalhe .chave-conf, .publico__aviso)
+  .selo {
+  border-color: rgba(23, 16, 8, 0.28);
+  color: var(--tinta-suave);
+}
+
+:is(.publico__ano, .publico__totais, .publico__campanhas, .mc-geral__batalha, .mc-geral__historico, .publico__fase, .publico__duelo, .publico__edicao-detalhe .chave-conf, .publico__aviso)
+  .selo--neon {
+  border-color: transparent;
+  background: var(--azul);
+  color: var(--papel);
+}
+
+:is(.publico__ano, .publico__totais, .publico__campanhas, .mc-geral__batalha, .mc-geral__historico, .publico__fase, .publico__duelo, .publico__edicao-detalhe .chave-conf, .publico__aviso)
+  .selo--verde {
+  border-color: rgba(27, 107, 69, 0.45);
+  color: var(--verde-escuro);
+}
+
+:is(.publico__ano, .publico__totais, .publico__campanhas, .mc-geral__batalha, .mc-geral__historico, .publico__fase, .publico__duelo, .publico__edicao-detalhe .chave-conf, .publico__aviso)
+  .selo--demo {
+  border-color: transparent;
+  background: var(--ouro);
+  color: var(--tinta);
+}
+
+/* Números do MC: fichas de papel dentro ou fora do cartaz. */
+
+.publico__numero {
+  border: 1px solid rgba(23, 16, 8, 0.24);
+  border-top: 3px solid var(--azul);
+  border-radius: 6px;
+  background: #FFFCF5;
+  box-shadow: 2px 2px 0 rgba(23, 16, 8, 0.12);
+  color: var(--tinta);
+}
+
+.publico__numero span {
+  color: var(--tinta-suave);
+}
+
+.publico__numero strong {
+  color: var(--tinta);
+}
+
+/* Chave pública: cartazes de papel no lugar dos blocos escuros. */
+
+.publico__fase {
+  border: 2px solid var(--tinta);
+  border-radius: 10px;
+  background-color: var(--papel);
+  background-image: radial-gradient(circle at 1px 1px, rgba(23, 16, 8, 0.06) 0.7px, transparent 0);
+  background-size: 5px 5px;
+  box-shadow: 4px 4px 0 var(--azul);
+  color: var(--tinta);
+}
+
+.publico__fase-topo {
+  color: var(--tinta);
+}
+
+.publico__fase-topo::marker {
+  color: var(--tinta-suave);
+}
+
+.publico__fase-contagem {
+  border-color: rgba(23, 16, 8, 0.25);
+  color: var(--tinta-suave);
+}
+
+.publico__duelo {
+  border: 1px solid rgba(23, 16, 8, 0.24);
+  border-radius: 8px;
+  background: #FFFCF5;
+  color: var(--tinta);
+}
+
+.publico__duelo-topo,
+.publico__duelo-nota {
+  color: var(--tinta-suave);
+}
+
+.publico__duelo-linha--vencedor {
+  background: rgba(47, 85, 212, 0.09);
+  color: var(--tinta);
+}
+
+.publico__duelo-placar {
+  color: var(--tinta);
+}
+
+.publico__edicao-detalhe .chave-conf {
+  border: 2px solid var(--tinta);
+  border-radius: 10px;
+  background-color: var(--papel);
+  background-image: radial-gradient(circle at 1px 1px, rgba(23, 16, 8, 0.06) 0.7px, transparent 0);
+  background-size: 5px 5px;
+  box-shadow: 4px 4px 0 var(--azul);
+  color: var(--tinta);
+}
+
+.publico__edicao-detalhe .chave-conf--decidido {
+  border-color: var(--tinta);
+}
+
+.publico__edicao-detalhe .chave-conf--final {
+  border-color: var(--tinta);
+  background-color: var(--papel-2);
+  box-shadow: 4px 4px 0 var(--ouro);
+}
+
+.publico__edicao-detalhe .chave-conf__topo,
+.publico__edicao-detalhe .chave-conf--final .chave-conf__topo {
+  border-bottom-color: rgba(23, 16, 8, 0.24);
+}
+
+.publico__edicao-detalhe .chave-conf__titulo,
+.publico__edicao-detalhe .chave-conf--final .chave-conf__titulo {
+  color: var(--tinta-suave);
+}
+
+.publico__edicao-detalhe .chave-conf__nota {
+  color: var(--tinta-suave);
+}
+
+.publico__edicao-detalhe .chave-conf__aviso {
+  color: var(--erro-escuro);
+}
+
+.publico__edicao-detalhe .chave-slot {
+  border: 1px solid rgba(23, 16, 8, 0.24);
+  border-radius: 6px;
+  background: #FFFCF5;
+  color: var(--tinta);
+}
+
+.publico__edicao-detalhe .chave-slot--vencedor {
+  border-color: var(--azul);
+  background: rgba(47, 85, 212, 0.08);
+}
+
+.publico__edicao-detalhe .chave-slot--repescagem {
+  border-color: rgba(23, 16, 8, 0.45);
+  border-style: dashed;
+}
+
+.publico__edicao-detalhe .chave-conf--final .chave-slot {
+  border-color: rgba(23, 16, 8, 0.24);
+}
+
+.publico__edicao-detalhe .chave-slot__rotulo,
+.publico__edicao-detalhe .chave-slot__cidade,
+.publico__edicao-detalhe .chave-slot__dica {
+  color: var(--tinta-suave);
+}
+
+.publico__edicao-detalhe .chave-slot__nome {
+  color: var(--tinta);
+}
+
+.publico__edicao-detalhe .chave-slot__placar {
+  border-color: rgba(23, 16, 8, 0.25);
+  background: var(--papel);
+  color: var(--tinta);
+  color-scheme: light;
+  -webkit-text-fill-color: var(--tinta);
+  font-weight: 600;
+  opacity: 1;
+}
+
+.publico__edicao-detalhe .chave-slot__placar:disabled {
+  background: var(--papel-2);
+  color: var(--tinta);
+  -webkit-text-fill-color: var(--tinta);
+  opacity: 1;
+}
+
+/* Anos, campeões e histórico anual. */
+
+.publico__ano .publico__ano-titulo {
+  color: var(--tinta);
+  font-family: var(--fonte-display);
+  font-size: 1.8rem;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  line-height: 0.95;
+  text-transform: uppercase;
+}
+
+.publico__ano .publico__ano-item {
+  border-top-color: rgba(23, 16, 8, 0.16);
+}
+
+.publico__ano .publico__ano-item a {
+  color: var(--tinta);
+}
+
+.publico__ano .publico__ano-item a:hover {
+  color: var(--azul-escuro);
+}
+
+.publico__ano .publico__ano-item strong {
+  color: var(--tinta);
+}
+
+.publico__ano .publico__historico-ranking {
+  border-top-color: rgba(23, 16, 8, 0.16);
+}
+
+.publico__ano .publico__historico-titulo {
+  color: var(--tinta);
+}
+
+/* Tabelas dentro dos cartazes de papel. */
+
+:is(.publico__totais, .publico__campanhas, .publico__historico-lista) .tabela-wrap {
+  border: 1px solid rgba(23, 16, 8, 0.24);
+  border-radius: 6px;
+  background: #FFFCF5;
+  color: var(--tinta);
+}
+
+:is(.publico__totais, .publico__campanhas, .publico__historico-lista) .tabela {
+  color: var(--tinta);
+}
+
+:is(.publico__totais, .publico__campanhas, .publico__historico-lista) .tabela thead th {
+  border-bottom: 2px solid var(--tinta);
+  color: var(--tinta-suave);
+}
+
+:is(.publico__totais, .publico__campanhas, .publico__historico-lista) .tabela tbody tr + tr td {
+  border-top: 1px solid rgba(23, 16, 8, 0.16);
+}
+
+:is(.publico__totais, .publico__campanhas, .publico__historico-lista) .tabela tbody tr:hover td {
+  background: rgba(47, 85, 212, 0.06);
+}
+
+:is(.publico__totais, .publico__campanhas, .publico__historico-lista) .tabela :is(td, .mc, .num, .destaque) {
+  color: var(--tinta);
+}
+
+:is(.publico__totais, .publico__campanhas, .publico__historico-lista) .tabela a {
+  color: var(--tinta);
+  text-decoration: underline;
+  text-decoration-color: rgba(23, 16, 8, 0.3);
+  text-underline-offset: 3px;
+}
+
+:is(.publico__totais, .publico__campanhas, .publico__historico-lista) .tabela a:hover {
+  color: var(--azul-escuro);
+  text-decoration-color: currentColor;
+}
+
+:is(.publico__totais, .publico__historico-lista) .tabela tbody tr:first-child td,
+:is(.publico__totais, .publico__historico-lista) .tabela tbody tr:first-child:hover td {
+  background: var(--ouro);
+  color: var(--tinta);
+}
+
+:is(.publico__totais, .publico__historico-lista) .tabela tbody tr:first-child :is(.mc, .num, .destaque) {
+  color: var(--tinta);
+}
+
+.publico__campanhas .publico__ajustes-bloco {
+  border-top-color: rgba(23, 16, 8, 0.16);
+}
+
+.publico__campanhas .publico__ajuste-negativo {
+  color: var(--erro-escuro);
+}
+
+.publico__aviso .botao--fantasma {
+  border-color: rgba(23, 16, 8, 0.35);
+  color: var(--tinta);
+}
+
+.publico__aviso .botao--fantasma:hover {
+  border-color: var(--tinta);
+  background: rgba(255, 255, 255, 0.4);
+  color: var(--tinta);
+}
+
+/* Perfil geral do MC: batalhas e histórico. */
+
+.mc-geral__batalha-titulo {
+  color: var(--tinta);
+}
+
+.mc-geral__batalha-titulo a {
+  color: var(--tinta);
+}
+
+.mc-geral__batalha-titulo a:hover {
+  color: var(--azul-escuro);
+}
+
+.mc-geral__batalha .mc-geral__nome {
+  border-top-color: rgba(23, 16, 8, 0.2);
+}
+
+.mc-geral__batalha .mc-geral__nome-topo strong {
+  color: var(--tinta);
+}
+
+.mc-geral__batalha .mc-vazio,
+.mc-geral__historico .mc-vazio {
+  color: var(--tinta-suave);
+}
+
+.mc-geral__batalha .mc-vazio--erro,
+.mc-geral__historico .mc-vazio--erro {
+  color: var(--erro-escuro);
+}
+
+:is(.mc-geral__batalha, .mc-geral__historico, .publico__campanhas) .mc-link {
+  color: var(--tinta);
+  text-decoration-color: rgba(23, 16, 8, 0.35);
+}
+
+:is(.mc-geral__batalha, .mc-geral__historico, .publico__campanhas) .mc-link:hover {
+  color: var(--azul-escuro);
+  text-decoration-color: currentColor;
+}
+
+.mc-geral__historico .mc-geral__temporada-linha {
+  border: 1px solid rgba(23, 16, 8, 0.2);
+  border-left: 3px solid var(--azul);
+  border-radius: 6px;
+  background: #FFFCF5;
+}
+
+.mc-geral__historico .mc-geral__temporada-topo strong {
+  color: var(--tinta);
+}
+
+.mc-geral__historico .mc-geral__temporada-numeros {
+  color: var(--tinta-suave);
+}
+
+.mc-geral__historico .mc-geral__ano {
+  border-top-color: rgba(23, 16, 8, 0.16);
+}
+
+.mc-geral__historico .mc-geral__ano-titulo {
+  color: var(--tinta);
+  font-size: 1.65rem;
+  letter-spacing: 0.02em;
+  line-height: 1;
+}
+
+.mc-geral__historico .mc-geral__ranking .publico__meta {
+  color: var(--tinta-suave);
+}
+
+.mc-geral__historico .mc-geral__metricas li {
+  color: var(--tinta-suave);
+}
+
+.mc-geral__historico .mc-geral__metricas strong {
+  color: var(--tinta);
+}
+
+.mc-geral__historico .mc-geral__titulos li {
+  color: var(--tinta);
+}
+
+/* Estados vazios dentro das páginas públicas também viram cartaz. */
+
+.publico .estado {
+  border: 2px solid var(--tinta);
+  border-radius: 10px;
+  background-color: var(--papel);
+  background-image: radial-gradient(circle at 1px 1px, rgba(23, 16, 8, 0.06) 0.7px, transparent 0);
+  background-size: 5px 5px;
+  box-shadow: var(--sombra-cartaz-pequena);
+  color: var(--tinta);
+}
+
+.publico .estado__texto {
+  color: var(--tinta-suave);
+}
+
+.publico .estado--erro {
+  border-color: var(--erro-escuro);
+  box-shadow: 5px 5px 0 var(--erro-escuro);
+}
+
+.publico .estado--erro .estado__titulo {
+  color: var(--erro-escuro);
+}
+
+/* Foco visível azul sobre o papel. */
+
+:is(.publico__ano, .publico__totais, .publico__campanhas, .publico__aviso, .publico__fase, .publico__duelo, .mc-geral__batalha, .mc-geral__historico, .publico .estado)
+  :focus-visible,
+.publico__edicao-detalhe .chave-conf :focus-visible {
+  outline-color: var(--azul);
+}
+
+@media (max-width: 640px) {
+  .publico__ano::after,
+  .mc-geral__batalha::after,
+  .mc-geral__historico::after {
+    left: 18px;
+    width: 72px;
+    height: 18px;
+  }
+}
