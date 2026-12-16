@@ -4109,7 +4109,7 @@
 
 .marca-texto {
   display: inline-block;
-  padding: 0 0.12em 0.04em;
+  padding: 0 0.12em 0.12em;
   background: var(--azul);
   color: var(--papel);
   -webkit-box-decoration-break: clone;
