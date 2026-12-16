@@ -534,7 +534,7 @@ Implementação:
 - **Revisão visual:** prévia fora do Git com 4 MCs fictícios em 1281 px e 360 px, sem rolagem horizontal. No localhost, a aba MCs mostra o aviso "Busca de MCs indisponível" até o SQL 18 ser aplicado (404 esperado da RPC).
 - **Teste real e publicação (15/12/2026):** Arthur rodou o SQL 18 no Supabase e o select final confirmou `funcao_busca_mcs = true` e `anon_busca_mcs = true`; o PostgREST precisou de alguns instantes para atualizar o cache e a RPC passou a responder (antes disso, `PGRST202`). No localhost: "bomfim" → 1 MC (Bomfim, Santa Branca, 1 batalha, link do perfil), "santa branca" → mesmo resultado pela cidade, "bomfim poeta" → mesmo resultado pelo apelido, "zzzz" → "Nenhum MC encontrado", "a" → "Digite pelo menos 2 letras", o formulário mantém `?aba=mcs&q=...` e o clique abre `#/mc/06850f95-...`. Em 360 px, sem rolagem horizontal. Com o "ok" de Arthur, os commits `7a489d0..d463a53` foram enviados; o run `49681013735` concluiu com sucesso e o site publicado passou a servir `?v=20261215h`. Conferido no site publicado: "bomfim" e "santa branca" retornam o Bomfim, o link abre o perfil e 360 px fica sem rolagem horizontal; sem erros no console.
 
-### Aviso de busca de MCs na home (15/12/2026, não publicado)
+### Aviso de busca de MCs na home (15/12/2026, publicado)
 
 Pedido de Arthur: "na barra de busca não tem nada falando que também é possível localizar MCs". A busca da home continua procurando só batalhas (misturar MC no mesmo campo geraria resultado vazio), então o aviso virou um link direto para a aba MCs.
 
@@ -543,7 +543,7 @@ Pedido de Arthur: "na barra de busca não tem nada falando que também é possí
 - **`index.html`:** assets em `?v=20261215i`.
 - **Testes:** `tests/inicio.test.js` novo, garantindo o aviso e o link; **349 testes passando** em 15/12/2026 (`node --test`).
 - **Revisão visual:** home no localhost em 1281 px (link inteiro em uma linha, sem rolagem horizontal) e 360 px (`scrollWidth = 345`, `innerWidth = 360`); o clique abre `#/buscar?aba=mcs` com a aba MCs selecionada. Sem erros no console além do `favicon.ico` 404 conhecido.
-- **Pendente:** commit e "ok" de Arthur para publicar.
+- **Publicação (15/12/2026):** com o "ok" de Arthur, o commit `56ea5e9` foi enviado; o run `49682455809` concluiu com sucesso e o site passou a servir `?v=20261215i`. Conferido no site publicado: a nota mostra "Também dá para procurar um MC", o link inteiro fica em uma linha em 1281 px e 360 px fica sem rolagem horizontal (`scrollWidth = 345`, `innerWidth = 360`), e o clique abre a aba MCs. Único erro no console: `favicon.ico` 404 na raiz do domínio, sem relação com a mudança.
 
 ## Pendente
 
@@ -598,7 +598,7 @@ Pedido de Arthur: "na barra de busca não tem nada falando que também é possí
 - [x] Busca de MC: Arthur rodou `sql/18_busca_publica_mcs.sql` no SQL Editor do Supabase em 15/12/2026 e o select final confirmou `funcao_busca_mcs = true` e `anon_busca_mcs = true`.
 - [x] Busca de MC: testada no localhost em 15/12/2026 com o Bomfim por nome, cidade ("santa branca") e apelido ("bomfim poeta"), estados de vazio e termo curto, envio do formulário e clique no perfil; 360 px sem rolagem horizontal.
 - [x] Busca de MC: publicada no GitHub Pages em 15/12/2026 depois do "ok" de Arthur (run `49681013735`, `?v=20261215h`).
-- [ ] Aviso na home: commitar o link "procurar um MC" e publicar depois do "ok" de Arthur.
+- [x] Aviso na home: commitado em `56ea5e9` e publicado no GitHub Pages em 15/12/2026 depois do "ok" de Arthur (run `49682455809`, `?v=20261215i`).
 
 ## Decisões já tomadas (não perguntar de novo)
 
@@ -667,6 +667,6 @@ Pedido de Arthur: "na barra de busca não tem nada falando que também é possí
 
 1. Redesign "Cartaz de rua" e perfil geral do MC publicados em 15/12/2026 (run `49677474967`, `?v=20261215g`); acompanhar o uso e ajustar o que Arthur pedir.
 2. Busca de MCs publicada em 15/12/2026 (run `49681013735`, `?v=20261215h`); acompanhar o uso e ajustar o que Arthur pedir.
-3. Aviso na home: commit local pronto, aguardando o "ok" de Arthur para publicar (`?v=20261215i`).
+3. Aviso na home publicado em 15/12/2026 (run `49682455809`, `?v=20261215i`); acompanhar o uso e ajustar o que Arthur pedir.
 4. Calibrar o parser quando surgirem os textos reais do WhatsApp.
 5. Fazer a revisão final do prompt (seções 5, 7, 11 e 13) e fechar o `PROGRESSO.md`.
