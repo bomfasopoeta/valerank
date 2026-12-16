@@ -68,8 +68,9 @@ Rode os arquivos de `sql/` **um por vez**, nesta ordem, no SQL Editor do Supabas
 15. `15_backup_exportacao.sql` — exportação JSON da batalha e backup geral.
 16. `16_backup_restauracao.sql` — prévia e restauração de backup (só admin).
 17. `17_perfil_publico_mc.sql` — perfil público geral do MC: batalhas da conta e temporada aberta.
-18. `99_admin_inicial.sql` — troca o e-mail de exemplo pelo seu e libera a primeira conta como administradora.
-19. `99_senha_provisoria.sql` — só quando alguém pedir senha provisória; troque o e-mail e a senha antes de rodar.
+18. `18_busca_publica_mcs.sql` — busca pública de MCs por nome, apelido ou cidade, uma linha por conta.
+19. `99_admin_inicial.sql` — troca o e-mail de exemplo pelo seu e libera a primeira conta como administradora.
+20. `99_senha_provisoria.sql` — só quando alguém pedir senha provisória; troque o e-mail e a senha antes de rodar.
 
 O passo a passo, as conferências e as observações de reaplicação estão em [`sql/README.md`](sql/README.md).
 

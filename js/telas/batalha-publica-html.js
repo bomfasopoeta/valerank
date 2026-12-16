@@ -1,7 +1,7 @@
 import { rotuloTipoAjuste, textoValorAjuste } from '../core/ajustes.js';
 import { rotuloDia, rotuloFrequencia } from '../core/batalhas.js';
 import { anotarEstrutura, rotuloFase, rotuloFormatoChave, rotuloFormatoLado } from '../core/edicao.js';
-import { formatarDataSimples } from '../core/formato.js';
+import { formatarDataSimples, normalizarBusca } from '../core/formato.js';
 import { filtrarBatalhasPublicas, vencedoresDaEdicao } from '../core/publico.js';
 import { escaparHtml, estadoVazio } from '../ui/componentes.js';
 import { renderizarChave } from './batalha-edicao-chave-html.js';
@@ -644,12 +644,118 @@ export function renderizarBatalhaPublica({
   `;
 }
 
-export function renderizarBuscaPublica({ termo = '', batalhas = [] } = {}) {
-  const encontradas = filtrarBatalhasPublicas(batalhas, termo);
-  const quantidade = encontradas.length;
-  const tituloResultado = termo
-    ? `${quantidade} batalha${quantidade === 1 ? '' : 's'} encontrada${quantidade === 1 ? '' : 's'}`
-    : 'Batalhas no ValeRANK';
+function hrefBuscaPublica(aba, termo) {
+  const params = new URLSearchParams();
+  if (aba === 'mcs') params.set('aba', 'mcs');
+  if (termo) params.set('q', termo);
+  const sufixo = params.toString();
+  return escaparHtml(`#/buscar${sufixo ? `?${sufixo}` : ''}`);
+}
+
+function abasDaBusca(abaAtual, termo) {
+  return `
+    <nav class="abas publico__abas" aria-label="Tipos de busca">
+      <a
+        class="aba"
+        href="${hrefBuscaPublica('batalhas', termo)}"
+        ${abaAtual === 'batalhas' ? 'aria-current="page"' : ''}
+      >Batalhas</a>
+      <a
+        class="aba"
+        href="${hrefBuscaPublica('mcs', termo)}"
+        ${abaAtual === 'mcs' ? 'aria-current="page"' : ''}
+      >MCs</a>
+    </nav>
+  `;
+}
+
+function cartaoMc(mc = {}) {
+  const nome = escaparHtml(mc.nome ?? 'MC');
+  const cidade = String(mc.cidade ?? '').trim();
+  const outros = (Array.isArray(mc.outros_nomes) ? mc.outros_nomes : [])
+    .map((valor) => String(valor ?? '').trim())
+    .filter(Boolean);
+  const batalhas = Number.isFinite(Number(mc.batalhas)) ? Math.max(0, Number(mc.batalhas)) : 0;
+
+  const meta = [
+    cidade,
+    batalhas > 0 ? `${batalhas} ${batalhas === 1 ? 'batalha' : 'batalhas'}` : ''
+  ].filter(Boolean).join(' · ');
+
+  const aliases = outros.length
+    ? `<p class="publico__batalha-texto">Também: ${escaparHtml(outros.slice(0, 4).join(', '))}${outros.length > 4 ? ` e mais ${outros.length - 4}` : ''}</p>`
+    : '';
+
+  if (mc.mc_id) {
+    return `
+      <a class="cartao publico__batalha" href="${hrefMcGeral(mc.mc_id)}">
+        <h3 class="publico__batalha-titulo">${nome}</h3>
+        ${meta ? `<p class="publico__meta">${escaparHtml(meta)}</p>` : ''}
+        ${aliases}
+        <span class="publico__batalha-seta">Ver perfil</span>
+      </a>
+    `;
+  }
+
+  return `
+    <article class="cartao publico__batalha publico__mc-sem-perfil">
+      <h3 class="publico__batalha-titulo">${nome}</h3>
+      ${meta ? `<p class="publico__meta">${escaparHtml(meta)}</p>` : ''}
+      ${aliases}
+      <span class="publico__batalha-seta">Ainda sem perfil público</span>
+    </article>
+  `;
+}
+
+function conteudoMcs({ termo, mcs, erroMc }) {
+  if (erroMc) {
+    return estadoVazio({
+      titulo: 'Busca de MCs indisponível',
+      texto: 'Não foi possível consultar os MCs agora. Tente de novo em instantes.'
+    });
+  }
+
+  if (normalizarBusca(termo).length < 2) {
+    return estadoVazio({
+      titulo: termo ? 'Digite pelo menos 2 letras' : 'Procure um MC',
+      texto: 'A busca de MCs procura por nome, apelido ou cidade. Digite pelo menos 2 letras.'
+    });
+  }
+
+  if (mcs.length === 0) {
+    return estadoVazio({
+      titulo: 'Nenhum MC encontrado',
+      texto: 'Tente outro nome, apelido ou cidade.'
+    });
+  }
+
+  return `
+    <div class="publico__lista">
+      ${mcs.map(cartaoMc).join('')}
+    </div>
+  `;
+}
+
+export function renderizarBuscaPublica({
+  termo = '',
+  batalhas = [],
+  aba = 'batalhas',
+  mcs = [],
+  erroMc = null
+} = {}) {
+  const naAbaDeMcs = aba === 'mcs';
+  const listaMcs = Array.isArray(mcs) ? mcs : [];
+  const encontradas = naAbaDeMcs ? [] : filtrarBatalhasPublicas(batalhas, termo);
+  const quantidade = naAbaDeMcs ? listaMcs.length : encontradas.length;
+  const termoCurto = normalizarBusca(termo).length < 2;
+
+  const tituloResultado = naAbaDeMcs
+    ? (erroMc || termoCurto
+      ? 'Busca de MCs'
+      : `${quantidade} MC${quantidade === 1 ? '' : 's'} encontrado${quantidade === 1 ? '' : 's'}`)
+    : (termo
+      ? `${quantidade} batalha${quantidade === 1 ? '' : 's'} encontrada${quantidade === 1 ? '' : 's'}`
+      : 'Batalhas no ValeRANK');
 
   return `
     <div class="secao publico publico--busca">
@@ -657,22 +763,27 @@ export function renderizarBuscaPublica({ termo = '', batalhas = [] } = {}) {
         <header class="publico__topo">
           <div class="publico__topo-texto">
             <span class="selo selo--neon">Busca</span>
-            <h1 class="publico__titulo">Encontre a sua batalha</h1>
+            <h1 class="publico__titulo">${naAbaDeMcs ? 'Encontre um MC' : 'Encontre a sua batalha'}</h1>
             <p class="publico__descricao">
-              Busque pelo nome da batalha ou pela cidade. A busca ignora acentos e maiúsculas.
+              ${naAbaDeMcs
+                ? 'Busque pelo nome do MC, apelido ou cidade. A busca ignora acentos e maiúsculas.'
+                : 'Busque pelo nome da batalha ou pela cidade. A busca ignora acentos e maiúsculas.'}
             </p>
           </div>
         </header>
 
+        ${abasDaBusca(naAbaDeMcs ? 'mcs' : 'batalhas', termo)}
+
         <form class="publico__busca" role="search" data-form="busca-publica">
-          <label class="sr-only" for="busca-publica">Buscar batalha por nome ou cidade</label>
+          <label class="sr-only" for="busca-publica">${naAbaDeMcs ? 'Buscar MC por nome, apelido ou cidade' : 'Buscar batalha por nome ou cidade'}</label>
+          ${naAbaDeMcs ? '<input type="hidden" name="aba" value="mcs">' : ''}
           <div class="busca">
             <input
               class="busca__campo"
               id="busca-publica"
               name="q"
               type="search"
-              placeholder="Nome da batalha ou cidade"
+              placeholder="${naAbaDeMcs ? 'Nome do MC, apelido ou cidade' : 'Nome da batalha ou cidade'}"
               autocomplete="off"
               enterkeyhint="search"
               maxlength="80"
@@ -684,27 +795,29 @@ export function renderizarBuscaPublica({ termo = '', batalhas = [] } = {}) {
 
         <h2 class="publico__subtitulo publico__resultado-titulo">${escaparHtml(tituloResultado)}</h2>
 
-        ${quantidade === 0
-          ? estadoVazio({
-            titulo: termo ? 'Nenhuma batalha encontrada' : 'Nenhuma batalha ativa ainda',
-            texto: termo
-              ? 'Tente outro nome ou cidade. Se a batalha acabou de ser criada, ela pode ainda não aparecer.'
-              : 'Quando a primeira batalha for cadastrada, ela aparece aqui.'
-          })
-          : `
-            <div class="publico__lista">
-              ${encontradas.map((batalha) => `
-                <a class="cartao publico__batalha" href="${hrefBatalha(batalha.slug)}">
-                  <h3 class="publico__batalha-titulo">${escaparHtml(batalha.nome)}</h3>
-                  <p class="publico__meta">${escaparHtml(batalha.cidade)}</p>
-                  ${batalha.descricao
-                    ? `<p class="publico__batalha-texto">${escaparHtml(batalha.descricao)}</p>`
-                    : ''}
-                  <span class="publico__batalha-seta" aria-hidden="true">Ver ranking</span>
-                </a>
-              `).join('')}
-            </div>
-          `}
+        ${naAbaDeMcs
+          ? conteudoMcs({ termo, mcs: listaMcs, erroMc })
+          : (quantidade === 0
+            ? estadoVazio({
+              titulo: termo ? 'Nenhuma batalha encontrada' : 'Nenhuma batalha ativa ainda',
+              texto: termo
+                ? 'Tente outro nome ou cidade. Se a batalha acabou de ser criada, ela pode ainda não aparecer.'
+                : 'Quando a primeira batalha for cadastrada, ela aparece aqui.'
+            })
+            : `
+              <div class="publico__lista">
+                ${encontradas.map((batalha) => `
+                  <a class="cartao publico__batalha" href="${hrefBatalha(batalha.slug)}">
+                    <h3 class="publico__batalha-titulo">${escaparHtml(batalha.nome)}</h3>
+                    <p class="publico__meta">${escaparHtml(batalha.cidade)}</p>
+                    ${batalha.descricao
+                      ? `<p class="publico__batalha-texto">${escaparHtml(batalha.descricao)}</p>`
+                      : ''}
+                    <span class="publico__batalha-seta" aria-hidden="true">Ver ranking</span>
+                  </a>
+                `).join('')}
+              </div>
+            `)}
       </div>
     </div>
   `;

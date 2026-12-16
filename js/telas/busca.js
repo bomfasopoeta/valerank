@@ -1,4 +1,6 @@
+import { normalizarBusca } from '../core/formato.js';
 import { mensagemErroAuth } from '../core/validacao-auth.js';
+import { buscarMcsPublicos } from '../dados/mc.js';
 import { buscarBatalhasPublicas } from '../dados/publico.js';
 import { navegar } from '../router.js';
 import { escaparHtml } from '../ui/componentes.js';
@@ -21,9 +23,25 @@ function telaErro(erro) {
 }
 
 export const telaBusca = {
-  titulo: 'Buscar batalha — ValeRANK',
+  titulo: 'Buscar — ValeRANK',
   async render({ query }) {
+    const aba = query.get('aba') === 'mcs' ? 'mcs' : 'batalhas';
     const termo = String(query.get('q') || '').trim();
+
+    if (aba === 'mcs') {
+      if (normalizarBusca(termo).length < 2) {
+        return renderizarBuscaPublica({ aba, termo, mcs: [] });
+      }
+
+      const { data, error } = await buscarMcsPublicos(termo);
+      return renderizarBuscaPublica({
+        aba,
+        termo,
+        mcs: Array.isArray(data) ? data : [],
+        erroMc: error ?? null
+      });
+    }
+
     const resultado = await buscarBatalhasPublicas();
     if (resultado.erro) return telaErro(resultado.erro);
 
@@ -43,7 +61,11 @@ export const telaBusca = {
       evento.preventDefault();
       const dados = new FormData(evento.currentTarget);
       const termo = String(dados.get('q') || '').trim();
-      navegar(termo ? `/buscar?q=${encodeURIComponent(termo)}` : '/buscar');
+      const aba = dados.get('aba') === 'mcs' ? 'mcs' : 'batalhas';
+      const params = new URLSearchParams();
+      if (aba === 'mcs') params.set('aba', 'mcs');
+      if (termo) params.set('q', termo);
+      navegar(`/buscar${params.toString() ? `?${params}` : ''}`);
     });
   }
 };

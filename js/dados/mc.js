@@ -10,6 +10,12 @@ export async function listarBatalhasDoMcPublico(mcId) {
   });
 }
 
+export async function buscarMcsPublicos(termo) {
+  return supabase.rpc('buscar_mcs_publicos', {
+    p_termo: String(termo ?? '')
+  });
+}
+
 export async function buscarMcsCadastrados(termo) {
   return supabase.rpc('buscar_mcs_cadastrados', { p_termo: String(termo ?? '') });
 }

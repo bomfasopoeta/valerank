@@ -126,6 +126,17 @@ Depois do `11` (as etapas 12 a 16 não são obrigatórias para este script), rod
 > O `17` é seguro para rodar mais de uma vez. Ele não altera dados: só cria
 > (ou recria) a função e ajusta as permissões.
 
+## Etapa 11 — busca pública de MCs
+
+Depois do `17`, rode:
+
+| Ordem | Arquivo | O que faz | Como conferir |
+|---|---|---|---|
+| 18 | `18_busca_publica_mcs.sql` | Cria `public.buscar_mcs_publicos(text)`. A aba **MCs** da busca pública (`#/buscar?aba=mcs`) usa a função para achar contas de MC por nome, apelido ou cidade, com cidade e número de batalhas, sem expor `usuario_id`. Conta aprovada sem nome vinculado aparece sem link; nome sem conta só aparece com edição publicada. | O select final mostra `funcao_busca_mcs = true` e `anon_busca_mcs = true`. |
+
+> O `18` é seguro para rodar mais de uma vez. Ele não altera dados: só cria
+> (ou recria) a função e ajusta as permissões.
+
 ## Antes de rodar
 
 1. Confirme no painel do Supabase que a confirmação de e-mail está **desativada**

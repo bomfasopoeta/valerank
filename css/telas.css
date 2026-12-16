@@ -4794,6 +4794,17 @@
   outline-color: var(--azul);
 }
 
+/* Cartão de MC sem perfil público ainda: não é link, não levanta no hover. */
+.publico__mc-sem-perfil {
+  cursor: default;
+}
+
+.publico__mc-sem-perfil:hover {
+  border-color: var(--tinta);
+  box-shadow: var(--sombra-cartaz-pequena);
+  transform: none;
+}
+
 /* Números do perfil público. */
 
 .publico__numero {

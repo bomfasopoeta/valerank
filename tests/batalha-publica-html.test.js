@@ -359,6 +359,118 @@ test('busca pública vazia sem batalhas explica o estado inicial', () => {
   assert.match(html, /Nenhuma batalha ativa ainda/);
 });
 
+test('busca pública tem abas de batalhas e mcs', () => {
+  const html = renderizarBuscaPublica({ termo: 'bomfim', batalhas: [] });
+
+  assert.match(html, /aria-label="Tipos de busca"/);
+  assert.match(html, /href="#\/buscar\?q=bomfim"\s+aria-current="page"\s+>Batalhas/);
+  assert.match(html, /href="#\/buscar\?aba=mcs&amp;q=bomfim"/);
+});
+
+test('aba de mcs lista o perfil com cidade, nomes e batalhas', () => {
+  const html = renderizarBuscaPublica({
+    aba: 'mcs',
+    termo: 'bomfim',
+    mcs: [{
+      mc_id: 'mc-1',
+      nome: 'Bomfim',
+      cidade: 'Santa Branca, SP',
+      outros_nomes: ['Bomfim Poeta'],
+      batalhas: 2
+    }]
+  });
+
+  assert.match(html, /1 MC encontrado/);
+  assert.match(html, /#\/mc\/mc-1/);
+  assert.match(html, /Bomfim/);
+  assert.match(html, /Santa Branca, SP · 2 batalhas/);
+  assert.match(html, /Também: Bomfim Poeta/);
+  assert.match(html, /data-form="busca-publica"/);
+  assert.match(html, /name="aba" value="mcs"/);
+});
+
+test('aba de mcs mostra conta sem nome vinculado sem link de perfil', () => {
+  const html = renderizarBuscaPublica({
+    aba: 'mcs',
+    termo: 'sem batalha',
+    mcs: [{
+      mc_id: null,
+      nome: 'MC Sem Batalha',
+      cidade: 'São José dos Campos, SP',
+      outros_nomes: [],
+      batalhas: 0
+    }]
+  });
+
+  assert.match(html, /publico__mc-sem-perfil/);
+  assert.match(html, /Ainda sem perfil público/);
+  assert.doesNotMatch(html, /#\/mc\//);
+  assert.doesNotMatch(html, /Ver perfil/);
+});
+
+test('aba de mcs pede pelo menos duas letras', () => {
+  const html = renderizarBuscaPublica({ aba: 'mcs', termo: 'a', mcs: [] });
+
+  assert.match(html, /Digite pelo menos 2 letras/);
+  assert.match(html, /nome, apelido ou cidade/);
+});
+
+test('aba de mcs sem resultado mostra estado vazio', () => {
+  const html = renderizarBuscaPublica({ aba: 'mcs', termo: 'zzz', mcs: [] });
+
+  assert.match(html, /0 MCs encontrados/);
+  assert.match(html, /Nenhum MC encontrado/);
+  assert.match(html, /Tente outro nome, apelido ou cidade/);
+});
+
+test('aba de mcs com erro avisa sem derrubar a busca', () => {
+  const html = renderizarBuscaPublica({
+    aba: 'mcs',
+    termo: 'bomfim',
+    mcs: [],
+    erroMc: { message: 'rpc ausente' }
+  });
+
+  assert.match(html, /Busca de MCs indisponível/);
+  assert.match(html, /Tente de novo em instantes/);
+  assert.match(html, /data-form="busca-publica"/);
+});
+
+test('aba de mcs escapa nome, cidade e apelidos', () => {
+  const html = renderizarBuscaPublica({
+    aba: 'mcs',
+    termo: 'teste',
+    mcs: [{
+      mc_id: 'mc-1',
+      nome: '<b>MC</b>',
+      cidade: '<i>Cidade</i>',
+      outros_nomes: ['<script>alert(1)</script>'],
+      batalhas: 1
+    }]
+  });
+
+  assert.doesNotMatch(html, /<script>alert\(1\)<\/script>/);
+  assert.doesNotMatch(html, /<b>MC<\/b>/);
+  assert.match(html, /&lt;b&gt;MC&lt;\/b&gt;/);
+  assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
+});
+
+test('aba de mcs limita apelidos e resume o restante', () => {
+  const html = renderizarBuscaPublica({
+    aba: 'mcs',
+    termo: 'teste',
+    mcs: [{
+      mc_id: 'mc-1',
+      nome: 'MC',
+      cidade: null,
+      outros_nomes: ['Um', 'Dois', 'Três', 'Quatro', 'Cinco', 'Seis'],
+      batalhas: 1
+    }]
+  });
+
+  assert.match(html, /Também: Um, Dois, Três, Quatro e mais 2/);
+});
+
 test('aviso público mostra título, texto e link de busca', () => {
   const html = renderizarAvisoPublico({
     titulo: 'Batalha não encontrada',
