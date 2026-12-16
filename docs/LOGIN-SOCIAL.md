@@ -138,6 +138,19 @@ External em produção.
 within its organization" (`org_internal`) significa **User type = Internal**
 em **Audience**; troque para **External** e salve.
 
+**Se a mensagem citar o domínio do Supabase** (por exemplo
+"Access blocked: yqsqllbhtyuasjnbealq.supabase.co can only be used within its
+organization"), o Branding/External ainda não foi salvo no projeto certo:
+confira no topo do Google Cloud qual projeto está selecionado, abra
+**Google Auth Platform → Clients** e localize o cliente cujo ID começa com o
+número do projeto que está colado como **Client ID** no Supabase (ex.:
+`524713851502-...`). É nesse projeto que **Audience → User type** precisa estar
+**External** e **Branding → App name** precisa ser `ValeRANK` (com o e-mail de
+suporte, home page, Política de Privacidade e domínio autorizado salvos).
+Depois clique em **Publish app**. Se o console não permitir trocar Internal
+por External, crie um projeto novo com conta pessoal, gere um Client ID/Secret
+novo e cole no Supabase.
+
 ## 4. Ativar o Google no Supabase
 
 1. Abra **Supabase Dashboard → Authentication → Providers → Google**.
