@@ -545,15 +545,15 @@ Pedido de Arthur: "na barra de busca não tem nada falando que também é possí
 - **Revisão visual:** home no localhost em 1281 px (link inteiro em uma linha, sem rolagem horizontal) e 360 px (`scrollWidth = 345`, `innerWidth = 360`); o clique abre `#/buscar?aba=mcs` com a aba MCs selecionada. Sem erros no console além do `favicon.ico` 404 conhecido.
 - **Publicação (15/12/2026):** com o "ok" de Arthur, o commit `56ea5e9` foi enviado; o run `49682455809` concluiu com sucesso e o site passou a servir `?v=20261215i`. Conferido no site publicado: a nota mostra "Também dá para procurar um MC", o link inteiro fica em uma linha em 1281 px e 360 px fica sem rolagem horizontal (`scrollWidth = 345`, `innerWidth = 360`), e o clique abre a aba MCs. Único erro no console: `favicon.ico` 404 na raiz do domínio, sem relação com a mudança.
 
-### Vírgula do destaque da home (15/12/2026, não publicado)
+### Vírgula do destaque da home (15/12/2026, publicado)
 
 Arthur apontou que a vírgula de "RANKING," saía para fora da faixa azul e encostava na linha de baixo. Medição no navegador: em Anton, a tinta da vírgula desce cerca de **0,09em** abaixo da caixa do destaque, mas o `padding-bottom` era só **0,04em**; por isso a parte de baixo da vírgula ficava creme sobre o fundo escuro, cortada pela borda do azul.
 
 - **`css/telas.css`:** `.marca-texto` passou de `padding: 0 0.12em 0.04em` para `padding: 0 0.12em 0.12em`, cobrindo a vírgula inteira. O destaque só é usado no título da home.
 - **Outros casos conferidos em 360 px:** busca ("ENCONTRE A SUA BATALHA"), batalha pública ("BATALHA TESTE ETAPA 4"), perfil do MC ("BOMFIM"), entrar ("ENTRAR NO VALERANK"), cadastro ("CRIAR CONTA") e 404 ("ESSA PÁGINA NÃO EXISTE"). Nenhum tem faixa de destaque com descendente; os ícones `recurso__icone` só mostram números. Também simulei um nome longo com vírgula e "Q" no título do perfil público ("ZÉ QUEIXO, O POETA DA RIMA") e não há sobreposição de tinta, só o espaçamento apertado do cartaz, que é intencional.
 - **`index.html`:** assets em `?v=20261215j`.
-- **Revisão visual:** home no localhost em 1281 px e 360 px com a vírgula dentro do azul e sem rolagem horizontal; o título continua em 3 linhas.
-- **Pendente:** commit e "ok" de Arthur para publicar.
+- **Revisão visual:** home no localhost em 1281 px, 768 px e 360 px com a vírgula dentro do azul (folga de 1 a 2 px) e sem rolagem horizontal; o título continua em 3 linhas. **349 testes passando**.
+- **Publicação (15/12/2026):** com o "ok" de Arthur, o commit `bddb5aa` foi enviado; o run `49685770235` concluiu com sucesso e o site passou a servir `?v=20261215j`. Conferido no site publicado em 1281 px e 360 px: a vírgula fica inteira dentro da faixa azul, o título segue em 3 linhas e não há rolagem horizontal. Único erro no console: `favicon.ico` 404 na raiz do domínio, sem relação com a correção.
 
 ## Pendente
 
@@ -609,7 +609,7 @@ Arthur apontou que a vírgula de "RANKING," saía para fora da faixa azul e enco
 - [x] Busca de MC: testada no localhost em 15/12/2026 com o Bomfim por nome, cidade ("santa branca") e apelido ("bomfim poeta"), estados de vazio e termo curto, envio do formulário e clique no perfil; 360 px sem rolagem horizontal.
 - [x] Busca de MC: publicada no GitHub Pages em 15/12/2026 depois do "ok" de Arthur (run `49681013735`, `?v=20261215h`).
 - [x] Aviso na home: commitado em `56ea5e9` e publicado no GitHub Pages em 15/12/2026 depois do "ok" de Arthur (run `49682455809`, `?v=20261215i`).
-- [ ] Vírgula do destaque da home: commit e publicação com `?v=20261215j` depois do "ok" de Arthur.
+- [x] Vírgula do destaque da home: commitada em `bddb5aa` e publicada no GitHub Pages em 15/12/2026 depois do "ok" de Arthur (run `49685770235`, `?v=20261215j`).
 
 ## Decisões já tomadas (não perguntar de novo)
 
@@ -679,6 +679,6 @@ Arthur apontou que a vírgula de "RANKING," saía para fora da faixa azul e enco
 1. Redesign "Cartaz de rua" e perfil geral do MC publicados em 15/12/2026 (run `49677474967`, `?v=20261215g`); acompanhar o uso e ajustar o que Arthur pedir.
 2. Busca de MCs publicada em 15/12/2026 (run `49681013735`, `?v=20261215h`); acompanhar o uso e ajustar o que Arthur pedir.
 3. Aviso na home publicado em 15/12/2026 (run `49682455809`, `?v=20261215i`); acompanhar o uso e ajustar o que Arthur pedir.
-4. Vírgula do destaque da home: correção pronta no local (`?v=20261215j`), aguardando o "ok" de Arthur para publicar.
+4. Vírgula do destaque da home publicada em 15/12/2026 (run `49685770235`, `?v=20261215j`); acompanhar o uso e ajustar o que Arthur pedir.
 5. Calibrar o parser quando surgirem os textos reais do WhatsApp.
 6. Fazer a revisão final do prompt (seções 5, 7, 11 e 13) e fechar o `PROGRESSO.md`.
