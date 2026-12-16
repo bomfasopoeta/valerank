@@ -74,9 +74,20 @@ O script é seguro para rodar mais de uma vez e não apaga dados. Ele adiciona
    - e-mail de suporte e e-mail do desenvolvedor: os seus;
    - escopos: `openid`, `email` e `profile` (o `openid` costuma precisar ser
      adicionado manualmente; os outros dois já vêm por padrão);
-   - se o app ficar em **Testing**, só entram as contas de teste cadastradas;
-     para qualquer pessoa entrar, publique o app em **Produção**.
-3. Abra **Google Auth Platform → Clients → Create client**:
+   - se o app ficar em **Testing**, adicione sua conta em **Test users** para
+     testar; para qualquer pessoa entrar, clique em **Publish app** (**In
+     production**) — com os escopos `openid`, `email` e `profile` não é
+     exigida verificação.
+3. **Se aparecer "Access blocked: ValeRANK can only be used within its
+   organization"** (erro `org_internal`), o app está com **User type =
+   Internal**. Volte em **Google Auth Platform → Audience**, mude o User type
+   para **External** (o botão pode aparecer como **Make external**) e salve;
+   depois adicione sua conta em **Test users** ou clique em **Publish app**.
+   Se o console não permitir trocar Internal por External, crie um projeto
+   novo no Google Cloud com uma conta pessoal (sem organização) e refaça os
+   passos 2 a 5 com um Client ID/Secret novo no Supabase. Nunca mande o
+   Client Secret para o repositório.
+4. Abra **Google Auth Platform → Clients → Create client**:
    - tipo: **Web application**;
    - nome: `ValeRANK Web`;
    - **Authorized JavaScript origins**:
@@ -84,7 +95,7 @@ O script é seguro para rodar mais de uma vez e não apaga dados. Ele adiciona
      - `http://localhost:8080`
    - **Authorized redirect URIs**:
      - `https://yqsqllbhtyuasjnbealq.supabase.co/auth/v1/callback`
-4. Clique em **Create** e guarde o **Client ID** e o **Client Secret** apenas
+5. Clique em **Create** e guarde o **Client ID** e o **Client Secret** apenas
    para colar no Supabase no passo 4.
 
 ## 4. Ativar o Google no Supabase
