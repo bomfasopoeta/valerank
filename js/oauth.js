@@ -1,4 +1,4 @@
-// Tratamento do retorno do provedor social (Google/Apple) antes do roteador.
+// Tratamento do retorno do provedor social (Google) antes do roteador.
 // O cliente Supabase fica com detectSessionInUrl desligado e o código PKCE é
 // trocado aqui, manualmente.
 
@@ -34,7 +34,7 @@ export async function processarRetornoOAuth() {
 
   if (retorno.tipo === 'erro') {
     limparUrlOAuth();
-    mensagemPendente = mensagemErroRetornoOAuth(retorno.erro);
+    mensagemPendente = mensagemErroRetornoOAuth(retorno.erro, 'google');
     return { tipo: 'erro', mensagem: mensagemPendente };
   }
 
@@ -47,7 +47,7 @@ export async function processarRetornoOAuth() {
   } catch (erro) {
     console.error('[ValeRANK] Falha ao trocar o código do login social.', erro);
     limparUrlOAuth();
-    mensagemPendente = mensagemErroTrocaOAuth(erro);
+    mensagemPendente = mensagemErroTrocaOAuth(erro, 'google');
     return { tipo: 'erro', mensagem: mensagemPendente };
   }
 }

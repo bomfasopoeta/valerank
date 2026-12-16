@@ -1,12 +1,12 @@
 -- 19_login_social_perfil.sql
--- Login social (Google e Apple): perfil completo, trigger e conclusão de cadastro.
+-- Login social (Google): perfil completo, trigger e conclusão de cadastro.
 --
 -- O que este script faz:
 --   1. Adiciona `public.perfis.perfil_completo` (padrão `true`): contas que já
 --      existiam e cadastros por e-mail/senha nascem completos.
 --   2. Recria o trigger de cadastro para ler o nome de `nome`, `name` ou
 --      `full_name` e marcar `perfil_completo = false` quando os metadados não
---      tiverem `tipo_conta` válido (caso do primeiro acesso com Google/Apple).
+--      tiverem `tipo_conta` válido (caso do primeiro acesso com Google).
 --      O papel continua pendente até a aprovação manual do administrador.
 --   3. Cria `public.completar_cadastro_social(p_nome, p_batalha, p_tipo_conta)`:
 --      o próprio usuário autenticado completa nome, tipo de conta e batalha

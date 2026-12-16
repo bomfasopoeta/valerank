@@ -32,7 +32,7 @@ export const telaCadastro = {
     return layoutAuth({
       selo: 'Conta',
       titulo: 'Criar conta',
-      texto: 'Crie com Google, Apple ou e-mail e senha. Escolha o tipo de conta; as duas opções aguardam a aprovação do administrador.',
+      texto: 'Crie com Google ou e-mail e senha. Escolha o tipo de conta; as duas opções aguardam a aprovação do administrador.',
       conteudo: `
         ${blocoSocial({ modo: 'cadastro' })}
         <form class="formulario" novalidate data-form="cadastro">

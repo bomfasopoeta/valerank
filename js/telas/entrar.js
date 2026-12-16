@@ -26,7 +26,7 @@ export const telaEntrar = {
     return layoutAuth({
       selo: 'Conta',
       titulo: 'Entrar no ValeRANK',
-      texto: 'Use o Google, o Apple ou o e-mail e a senha da sua conta. Contas de organizador e de MC entram depois da aprovação do administrador.',
+      texto: 'Use o Google ou o e-mail e a senha da sua conta. Contas de organizador e de MC entram depois da aprovação do administrador.',
       conteudo: `
         ${blocoSocial({ modo: 'entrar' })}
         <form class="formulario" novalidate data-form="entrar">

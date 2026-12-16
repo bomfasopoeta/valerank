@@ -12,10 +12,9 @@ import {
   urlRetornoOAuth
 } from '../js/core/oauth.js';
 
-test('lista Google e Apple como provedores válidos', () => {
-  assert.deepEqual(PROVEDORES_OAUTH.map((item) => item.id), ['google', 'apple']);
+test('lista só Google como provedor válido', () => {
+  assert.deepEqual(PROVEDORES_OAUTH.map((item) => item.id), ['google']);
   assert.equal(provedorOAuthValido('google'), true);
-  assert.equal(provedorOAuthValido('apple'), true);
   assert.equal(provedorOAuthValido('github'), false);
   assert.equal(provedorOAuthValido(''), false);
 });
@@ -117,9 +116,10 @@ test('urlAposRetornoOAuth limpa parâmetros e força a rota de entrar', () => {
   );
 });
 
-test('mensagem de provedor indisponível cita o provedor', () => {
+test('mensagem de provedor indisponível cita o provedor Google e ignora os demais', () => {
   assert.match(mensagemProvedorIndisponivel('google'), /Google ainda não foi ativado/);
-  assert.match(mensagemProvedorIndisponivel('apple'), /Apple ainda não foi ativado/);
+  assert.match(mensagemProvedorIndisponivel('github'), /login social ainda não foi ativado/);
+  assert.doesNotMatch(mensagemProvedorIndisponivel('github'), /Google/);
   assert.match(mensagemProvedorIndisponivel('outro'), /login social ainda não foi ativado/);
 });
 
@@ -133,8 +133,8 @@ test('traduz erros de retorno do provedor', () => {
     /login social foi cancelado/
   );
   assert.match(
-    mensagemErroRetornoOAuth({ error_code: 'provider_disabled' }, 'apple'),
-    /login com Apple ainda não foi ativado/
+    mensagemErroRetornoOAuth({ error_code: 'provider_disabled' }, 'google'),
+    /login com Google ainda não foi ativado/
   );
   assert.match(
     mensagemErroRetornoOAuth({ error_code: 'email_exists' }),
@@ -159,8 +159,9 @@ test('traduz erros de PKCE e de estado do fluxo', () => {
   assert.match(mensagemErroTrocaOAuth({ code: 'bad_code_verifier' }), /mesmo navegador/);
   assert.match(mensagemErroTrocaOAuth({ code: 'flow_state_expired' }), /expirou ou já foi usado/);
   assert.match(mensagemErroTrocaOAuth({ message: 'invalid flow state' }), /expirou ou já foi usado/);
-  assert.match(mensagemErroTrocaOAuth({ code: 'provider_disabled' }), /ainda não foi ativado/);
-  assert.match(mensagemErroTrocaOAuth({ code: 'access_denied' }), /cancelado/);
+  assert.match(mensagemErroTrocaOAuth({ code: 'provider_disabled' }, 'google'), /Google ainda não foi ativado/);
+  assert.match(mensagemErroTrocaOAuth({ code: 'access_denied' }, 'google'), /login com Google foi cancelado/);
+  assert.match(mensagemErroTrocaOAuth({ code: 'access_denied' }), /login social foi cancelado/);
   assert.match(mensagemErroTrocaOAuth({ code: 'PGRST202' }), /ainda não foi ativado no banco/);
   assert.match(mensagemErroTrocaOAuth({ message: 'Failed to fetch' }), /Sem conexão/);
 });

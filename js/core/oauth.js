@@ -1,11 +1,10 @@
-// Login social (Google e Apple): provedores, URL de retorno, retorno OAuth e
+// Login social (Google): provedores, URL de retorno, retorno OAuth e
 // tradução dos erros. Módulo puro: não usa navegador nem rede, para testar no Node.
 
 import { mensagemErroAuth } from './validacao-auth.js';
 
 export const PROVEDORES_OAUTH = Object.freeze([
-  Object.freeze({ id: 'google', nome: 'Google' }),
-  Object.freeze({ id: 'apple', nome: 'Apple' })
+  Object.freeze({ id: 'google', nome: 'Google' })
 ]);
 
 const CHAVES_OAUTH = Object.freeze([
@@ -192,7 +191,7 @@ export function mensagemErroRetornoOAuth(erro = {}, provider = '') {
   return 'Não foi possível concluir o login social. Tente de novo em instantes.';
 }
 
-export function mensagemErroTrocaOAuth(erro) {
+export function mensagemErroTrocaOAuth(erro, provider = '') {
   const codigo = String(erro?.code ?? erro?.error_code ?? '').trim().toLowerCase();
   const baixa = String(erro?.message ?? '').toLowerCase();
 
@@ -224,10 +223,10 @@ export function mensagemErroTrocaOAuth(erro) {
   }
 
   if (codigo === 'provider_disabled' || codigo === 'provedor_nao_ativado') {
-    return mensagemProvedorIndisponivel('');
+    return mensagemProvedorIndisponivel(provider);
   }
 
-  if (codigo === 'access_denied') return mensagemCancelado('');
+  if (codigo === 'access_denied') return mensagemCancelado(provider);
 
   return mensagemErroAuth(erro);
 }

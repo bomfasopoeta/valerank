@@ -3,34 +3,36 @@ import assert from 'node:assert/strict';
 import { blocoSocial } from '../js/ui/auth-social.js';
 import { escolhaTipoConta, tipoContaValido } from '../js/ui/escolha-conta.js';
 
-test('bloco social de entrar mostra os dois provedores e a região de erro', () => {
+test('bloco social de entrar mostra só Google e a região de erro', () => {
   const html = blocoSocial({ modo: 'entrar' });
 
   assert.match(html, /data-auth-social/);
+  assert.equal((html.match(/data-acao="oauth"/g) ?? []).length, 1);
   assert.match(html, /data-provedor="google"/);
   assert.match(html, /Continuar com Google/);
-  assert.match(html, /data-provedor="apple"/);
-  assert.match(html, /Continuar com Apple/);
   assert.match(html, /data-erro-social role="alert" hidden/);
   assert.match(html, /ou entre com e-mail/);
   assert.doesNotMatch(html, /<img|<svg/);
 });
 
-test('bloco social de cadastro usa os verbos de cadastro', () => {
+test('bloco social de cadastro usa o verbo de cadastro e só Google', () => {
   const html = blocoSocial({ modo: 'cadastro' });
 
+  assert.equal((html.match(/data-acao="oauth"/g) ?? []).length, 1);
   assert.match(html, /Cadastrar com Google/);
-  assert.match(html, /Cadastrar com Apple/);
   assert.match(html, /ou preencha com e-mail/);
 });
 
 test('bloco social exibe e escapa a mensagem de erro', () => {
   const html = blocoSocial({
     modo: 'entrar',
-    mensagem: 'O login com <Apple> ainda não foi ativado.'
+    mensagem: 'O login com <Google> & cia não foi ativado.'
   });
 
-  assert.match(html, /data-erro-social role="alert">O login com &lt;Apple&gt; ainda não foi ativado\./);
+  assert.match(
+    html,
+    /data-erro-social role="alert">O login com &lt;Google&gt; &amp; cia não foi ativado\./
+  );
   assert.doesNotMatch(html, /data-erro-social role="alert" hidden/);
 });
 
