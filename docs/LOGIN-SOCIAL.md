@@ -98,6 +98,46 @@ O script é seguro para rodar mais de uma vez e não apaga dados. Ele adiciona
 5. Clique em **Create** e guarde o **Client ID** e o **Client Secret** apenas
    para colar no Supabase no passo 4.
 
+### Branding, URLs e publicação
+
+Para publicar um app **External** (**In production**), o Google exige os
+dados da aba **Branding** do Google Auth Platform:
+
+1. Abra **Google Auth Platform → Branding**.
+2. Preencha:
+   - **App name**: `ValeRANK`;
+   - **User support email**: escolha o seu e-mail de conta Google (ele fica
+     no painel do Google, não no site);
+   - **Developer contact information**: o seu e-mail;
+   - **Application home page**: `https://bomfasopoeta.github.io/valerank/`;
+   - **Application privacy policy link**:
+     `https://bomfasopoeta.github.io/valerank/privacidade.html`;
+   - **Authorized domains**: `bomfasopoeta.github.io`.
+3. Clique em **Save**. O Google exige que a Política de Privacidade fique no
+   mesmo domínio da página inicial e que a home tenha um link para ela. O
+   arquivo `privacidade.html` já traz a política e o rodapé estático de
+   `index.html` já linka `./privacidade.html`.
+4. A URL da Política de Privacidade só responde depois de o arquivo ser
+   publicado no GitHub Pages (`main`, pasta `/valerank/`). Se ele ainda não
+   estiver publicado, publique primeiro (com o "ok" de Arthur) e só depois
+   salve o link no Google.
+5. Volte em **Audience** e clique em **Publish app** (**In production**).
+   Com os escopos básicos `email` e `profile`, não é exigida verificação
+   para o login funcionar. Se o app ainda estiver em **Testing**, só as
+   contas listadas em **Test users** conseguem entrar (até 100 contas);
+   adicionar a conta de teste é uma alternativa para testar o login antes
+   de publicar o app, se o painel permitir salvar sem os URLs de produção.
+
+**Mensagem comum:** "Para mudar o aplicativo para o modo de produção
+externa, é necessário fornecer um nome de aplicativo válido, e-mail de
+suporte e os URLs da página inicial e da Política de Privacidade." Ela não é
+um erro do ValeRANK: são os campos do **Branding** que faltam para o app
+External em produção.
+
+**Mensagem de organização:** "Access blocked: ValeRANK can only be used
+within its organization" (`org_internal`) significa **User type = Internal**
+em **Audience**; troque para **External** e salve.
+
 ## 4. Ativar o Google no Supabase
 
 1. Abra **Supabase Dashboard → Authentication → Providers → Google**.

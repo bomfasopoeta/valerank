@@ -2,7 +2,7 @@
 
 Ranking, chaveamento e histórico de batalhas de rima. O organizador registra as edições e o sistema calcula pontos, twolalas e títulos.
 
-**Status:** etapas 2 a 9 publicadas em `https://bomfasopoeta.github.io/valerank/` (`?v=20261216a`, com os cartazes de papel nos perfis públicos). A etapa 9 (backup, revisão final e documentação) foi testada no banco real em 15/12/2026: backup da batalha e backup geral, prévia, confirmação `RESTAURAR`, restauração de uma cópia, conferência das abas públicas e limpeza da cópia. Os scripts `sql/15_backup_exportacao.sql` e `sql/16_backup_restauracao.sql` estão aplicados no Supabase. O modo de pontuação é **somente colocação final**. O login social está implementado localmente **somente com Google** (`?v=20261216b`), com o provedor Google ativado no Supabase; veja [`docs/LOGIN-SOCIAL.md`](docs/LOGIN-SOCIAL.md).
+**Status:** etapas 2 a 9 publicadas em `https://bomfasopoeta.github.io/valerank/` (`?v=20261216a`, com os cartazes de papel nos perfis públicos). A etapa 9 (backup, revisão final e documentação) foi testada no banco real em 15/12/2026: backup da batalha e backup geral, prévia, confirmação `RESTAURAR`, restauração de uma cópia, conferência das abas públicas e limpeza da cópia. Os scripts `sql/15_backup_exportacao.sql` e `sql/16_backup_restauracao.sql` estão aplicados no Supabase. O modo de pontuação é **somente colocação final**. O login social **somente com Google** e a **Política de Privacidade** (`privacidade.html`) estão prontos localmente (`?v=20261216c`, 370 testes), com o provedor Google ativado no Supabase; falta publicar a política, preencher o Branding do Google e testar o login real. Veja [`docs/LOGIN-SOCIAL.md`](docs/LOGIN-SOCIAL.md).
 
 ## Como rodar localmente
 
@@ -24,6 +24,7 @@ O servidor de desenvolvimento é só para testes locais; ele não faz parte do s
 
 ```
 index.html          página base
+privacidade.html    Política de Privacidade estática (sem JS)
 css/                tokens, base, componentes e telas
 js/
   config.js         URL e chave publicável do Supabase
@@ -105,7 +106,8 @@ O ValeRANK não envia e-mail de recuperação. Quando alguém pedir, troque o e-
 - O site tem **Continuar com Google** em `#/entrar` e **Cadastrar com Google** em `#/cadastro`, com retorno por PKCE tratado em `js/oauth.js`.
 - O primeiro acesso com Google cai em `#/completar-cadastro`, onde a pessoa confirma nome, tipo de conta (organizador ou MC) e batalha. A conta continua pendente até a aprovação manual do administrador.
 - Requer o `sql/19_login_social_perfil.sql` aplicado e o provedor Google ativado em **Supabase → Authentication → Providers**, com Client ID e Client Secret cadastrados diretamente nos painéis do Google Cloud e do Supabase (nunca no repositório).
-- O passo a passo completo, incluindo as Redirect URLs, o Google Cloud, a conferência das opções avançadas e o teste, está em [`docs/LOGIN-SOCIAL.md`](docs/LOGIN-SOCIAL.md).
+- O passo a passo completo, incluindo as Redirect URLs, o Google Cloud, a conferência das opções avançadas, o Branding (URLs da página inicial e da Política de Privacidade e domínio autorizado) e o teste, está em [`docs/LOGIN-SOCIAL.md`](docs/LOGIN-SOCIAL.md).
+- A Política de Privacidade fica em `privacidade.html`, linkada no rodapé da home (`./privacidade.html`). O Google exige que ela esteja publicada e no mesmo domínio da página inicial para o app External em produção.
 - Enquanto o provedor não estiver ativo, o botão mostra um aviso em português no próprio cartão.
 
 ### Backup e restauração

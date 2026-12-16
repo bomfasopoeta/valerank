@@ -228,10 +228,16 @@ ol {
 .rodape__interno {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: var(--esp-2) var(--esp-5);
   padding-block: var(--esp-5);
+}
+
+.rodape__identidade {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
 }
 
 .rodape__marca {
@@ -243,6 +249,35 @@ ol {
 .rodape__texto {
   color: var(--texto-fraco);
   font-size: 0.875rem;
+}
+
+.rodape__links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+}
+
+.rodape__links a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  color: var(--texto-suave);
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: rgba(246, 239, 227, 0.35);
+  text-underline-offset: 3px;
+}
+
+.rodape__links a:hover {
+  color: var(--ouro);
+  text-decoration-color: currentColor;
+}
+
+.rodape__links a[aria-current="page"] {
+  color: var(--texto);
+  text-decoration-color: var(--azul-claro);
 }
 
 .carregando-inicial {
@@ -304,6 +339,15 @@ ol {
 
   :root {
     --topo-altura: 56px;
+  }
+
+  .rodape__interno {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .rodape__links {
+    width: 100%;
   }
 }
 
