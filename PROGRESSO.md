@@ -555,6 +555,18 @@ Arthur apontou que a vírgula de "RANKING," saía para fora da faixa azul e enco
 - **Revisão visual:** home no localhost em 1281 px, 768 px e 360 px com a vírgula dentro do azul (folga de 1 a 2 px) e sem rolagem horizontal; o título continua em 3 linhas. **349 testes passando**.
 - **Publicação (15/12/2026):** com o "ok" de Arthur, o commit `bddb5aa` foi enviado; o run `49685770235` concluiu com sucesso e o site passou a servir `?v=20261215j`. Conferido no site publicado em 1281 px e 360 px: a vírgula fica inteira dentro da faixa azul, o título segue em 3 linhas e não há rolagem horizontal. Único erro no console: `favicon.ico` 404 na raiz do domínio, sem relação com a correção.
 
+### Contraste dos botões e textos (15/12/2026, não publicado)
+
+Arthur apontou erros de contraste nos botões de `#/aguardando` e pediu auditoria no projeto inteiro. Foram conferidas as regras de cor, fundo e hover de `css/tokens.css`, `css/base.css`, `css/componentes.css` e `css/telas.css` e as telas JS; o contraste efetivo foi medido no navegador (texto composto sobre o fundo e sobre o hover), usando WCAG AA: 4,5:1 para texto normal e 3:1 para texto grande/UI.
+
+- **Falhas corrigidas:** no cartão de papel das telas de conta, `.botao--fantasma` estava em 1,07:1 (texto claro sobre papel), `.botao--texto` em 1,53:1, `.perfil__rotulo` em 2,55:1 e a borda inferior das linhas do perfil ficava quase invisível; `.busca__campo::placeholder` estava em 3,36:1 e o placeholder do cartão de conta em 3,52:1; `.botao--perigo` sobre `--superficie-3` ficava em 4,03:1 no normal e 3,63:1 no hover.
+- **`css/tokens.css`:** novo token `--erro-claro: #FF9A8F` para texto de perigo sobre superfícies escuras.
+- **`css/componentes.css`:** `.busca__campo::placeholder` passou de alpha 0,5 para 0,62 (4,91:1 sobre papel).
+- **`css/telas.css`:** placeholder do cartão de conta para alpha 0,62 (5,24:1 sobre `#FFFCF5`); overrides no `.tela-auth__cartao` para `.perfil__linha`, `.perfil__rotulo`, `.botao--fantasma`, `.botao--texto` e seus hovers (resultados medidos: fantasma 15,39:1 e hover 16,76:1; texto 8,44:1 e hover 15,39:1; rótulo 8,44:1); `.botao--perigo` passou a usar `--erro-claro` (sobre `--superficie-3`: 5,88:1 normal e 5,30:1 no hover; nas demais superfícies fica entre 6,58:1 e 7,45:1 no normal e entre 5,90:1 e 6,74:1 no hover).
+- **`index.html`:** assets em `?v=20261215k`.
+- **Validação:** fixture temporária fora do Git com 213 textos/placeholders, todos aprovados e hover real conferido; no app real, `#/`, `#/buscar`, `#/buscar?aba=mcs`, batalha pública (ranking, edição 1, campeões e histórico anual), perfil público do MC (geral e histórico), `#/entrar`, `#/cadastro`, `#/senha` e 404 passaram com 0 falhas, sem erros no console e sem requisições com erro. Em 360 px, home, busca, entrar, cadastro e redirecionamento de `#/aguardando` ficam sem rolagem horizontal (`scrollWidth = innerWidth = 360`). **349 testes passando** (`node --test`).
+- **Pendente:** commit e "ok" de Arthur para publicar.
+
 ## Pendente
 
 - [x] Arthur testar **Revogar** e **Liberar** na conta “Teste Diagnostico”.
@@ -610,6 +622,7 @@ Arthur apontou que a vírgula de "RANKING," saía para fora da faixa azul e enco
 - [x] Busca de MC: publicada no GitHub Pages em 15/12/2026 depois do "ok" de Arthur (run `49681013735`, `?v=20261215h`).
 - [x] Aviso na home: commitado em `56ea5e9` e publicado no GitHub Pages em 15/12/2026 depois do "ok" de Arthur (run `49682455809`, `?v=20261215i`).
 - [x] Vírgula do destaque da home: commitada em `bddb5aa` e publicada no GitHub Pages em 15/12/2026 depois do "ok" de Arthur (run `49685770235`, `?v=20261215j`).
+- [ ] Contraste dos botões e textos: commit e publicação com `?v=20261215k` depois do "ok" de Arthur.
 
 ## Decisões já tomadas (não perguntar de novo)
 
@@ -680,5 +693,6 @@ Arthur apontou que a vírgula de "RANKING," saía para fora da faixa azul e enco
 2. Busca de MCs publicada em 15/12/2026 (run `49681013735`, `?v=20261215h`); acompanhar o uso e ajustar o que Arthur pedir.
 3. Aviso na home publicado em 15/12/2026 (run `49682455809`, `?v=20261215i`); acompanhar o uso e ajustar o que Arthur pedir.
 4. Vírgula do destaque da home publicada em 15/12/2026 (run `49685770235`, `?v=20261215j`); acompanhar o uso e ajustar o que Arthur pedir.
-5. Calibrar o parser quando surgirem os textos reais do WhatsApp.
-6. Fazer a revisão final do prompt (seções 5, 7, 11 e 13) e fechar o `PROGRESSO.md`.
+5. Contraste dos botões e textos: correção pronta no local (`?v=20261215k`), aguardando o "ok" de Arthur para publicar.
+6. Calibrar o parser quando surgirem os textos reais do WhatsApp.
+7. Fazer a revisão final do prompt (seções 5, 7, 11 e 13) e fechar o `PROGRESSO.md`.

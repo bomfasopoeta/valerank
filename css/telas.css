@@ -4506,7 +4506,7 @@
 }
 
 .tela-auth__cartao .campo__controle::placeholder {
-  color: rgba(23, 16, 8, 0.45);
+  color: rgba(23, 16, 8, 0.62);
 }
 
 .tela-auth__cartao .campo__controle:hover {
@@ -4535,6 +4535,32 @@
 .tela-auth__cartao .formulario__erro,
 .tela-auth__cartao .campo__erro {
   color: var(--erro-escuro);
+}
+
+.tela-auth__cartao .perfil__linha {
+  border-bottom-color: rgba(23, 16, 8, 0.16);
+}
+
+.tela-auth__cartao .perfil__rotulo {
+  color: var(--tinta-suave);
+}
+
+.tela-auth__cartao .botao--fantasma {
+  border-color: rgba(23, 16, 8, 0.35);
+  color: var(--tinta);
+}
+
+.tela-auth__cartao .botao--fantasma:hover {
+  border-color: var(--tinta);
+  background: rgba(255, 255, 255, 0.4);
+}
+
+.tela-auth__cartao .botao--texto {
+  color: var(--tinta-suave);
+}
+
+.tela-auth__cartao .botao--texto:hover {
+  color: var(--tinta);
 }
 
 .tela-auth__cartao .escolha-conta__opcao {
@@ -4869,7 +4895,7 @@
 .botao--perigo {
   border-color: rgba(242, 107, 94, 0.5);
   background: var(--erro-fraco);
-  color: var(--erro);
+  color: var(--erro-claro);
 }
 
 .botao--perigo:hover {

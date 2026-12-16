@@ -164,7 +164,7 @@
 }
 
 .busca__campo::placeholder {
-  color: rgba(23, 16, 8, 0.5);
+  color: rgba(23, 16, 8, 0.62);
 }
 
 .busca__campo:focus {
