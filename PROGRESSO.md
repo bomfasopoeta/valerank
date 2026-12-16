@@ -16,7 +16,7 @@
 - **Ajustes manuais (bônus e punição) por temporada e MC:** implementados no cliente e no `sql/13_ajustes_mc.sql` em 15/12/2026; **262 testes passando**. Entram no ranking e no detalhe do MC, o público vê temporada, tipo e valor sem motivo nem autor, e só responsável/co-organizador gerencia com a temporada aberta (admin só acompanha). O SQL 13 e um fixture temporário foram aplicados no Supabase e os testes reais de criar/editar/excluir, união movendo ajuste, admin só lendo, ranking/detalhe público, cópia do ranking e 360 px passaram em 15/12/2026. Fixture apagado e conferido, e ajustes publicados no GitHub Pages em 15/12/2026 depois do "ok" de Arthur (`?v=20261215a`, run `49579814403`).
 - **Redesign visual (direção "Cartaz de rua"):** aplicado em 15/12/2026 ao projeto inteiro e **publicado no GitHub Pages em 15/12/2026** (run `49677474967`, `?v=20261215g`) depois do "ok" de Arthur. Parte da limpeza do "unslop" e assume estética hip-hop: asfalto escuro (`#0E0B08`) com papel creme (`#F2E7D3`), azul bic como cor de ação, ouro só para troféu/1º lugar e verde/vermelho só semânticos. Títulos em **Anton** self-hosted (`fonts/anton-latin-400.woff2`, OFL), corpo e números em IBM Plex Sans/Mono. Cartazes de papel com meio-tom, sombra dura de impressão e fita adesiva; tabelas de ranking em papel; selos com "CAMPEÃO" azul. A skill **Astryx** foi instalada em `~/.config/opencode/skills/astryx/` e usada como referência de tokens semânticos e de tema (é React 19 + StyleX, então não entra como dependência no projeto vanilla sem build). Referências pesquisadas: capas de rap dos anos 90 (De La Soul, EPMD, Dr. Dre, Pen & Pixel) e lambe-lambe/cartaz popular brasileiro. Conferido em 1281 px e 360 px: home, busca, entrar, cadastro, ranking, edições, campeões, histórico, MC público, painel e importar; sem rolagem horizontal (`scrollWidth = innerWidth`); **309 testes passando** e nenhum teste afrouxado. Admin/backup não reverificados porque a sessão de admin expirou (telas usar os mesmos componentes já conferidos).
 - **Perfil público geral do MC e cidade do DDD 12:** implementado e **publicado no GitHub Pages em 15/12/2026** (run `49677474967`, `?v=20261215g`) depois do "ok" de Arthur. A rota pública `#/mc/:mcId` abre no modo **Geral**, lista as batalhas com temporada aberta (vínculo aprovado) e leva ao detalhe por batalha; a aba **Histórico** mostra as temporadas encerradas e o histórico importado. A cidade do MC virou um select obrigatório com as **38 cidades do DDD 12**, salvas como "Cidade, SP". **340 testes passando**. O SQL 17 foi aplicado no Supabase por Arthur em 15/12/2026 (`funcao_perfil_publico = true`, `anon_le_perfil_publico = true`) e o perfil real do Bomfim foi conferido no localhost e no site publicado em 1281 px e 360 px, nas duas abas, sem erros no console e sem rolagem horizontal.
-- **Busca pública de MCs:** implementada em 15/12/2026, **não publicada** (aguardando o SQL 18 e o "ok" de Arthur). A página `#/buscar` ganhou as abas **Batalhas** e **MCs**; a aba MCs procura por nome, apelido ou cidade, mostra uma linha por conta com cidade e número de batalhas e abre o perfil geral em `#/mc/:mcId`. Conta aprovada sem nome vinculado aparece sem link; nome sem conta só aparece com edição publicada; a função nunca devolve `usuario_id`. **348 testes passando** e SQL 18 testado no PGlite.
+- **Busca pública de MCs:** implementada e **publicada no GitHub Pages em 15/12/2026** (run `49681013735`, `?v=20261215h`) depois do SQL 18 e do "ok" de Arthur. A página `#/buscar` ganhou as abas **Batalhas** e **MCs**; a aba MCs procura por nome, apelido ou cidade, mostra uma linha por conta com cidade e número de batalhas e abre o perfil geral em `#/mc/:mcId`. Conta aprovada sem nome vinculado aparece sem link; nome sem conta só aparece com edição publicada; a função nunca devolve `usuario_id`. **348 testes passando** e SQL 18 testado no PGlite e no Supabase.
 
 ## Feito
 
@@ -512,7 +512,7 @@ Implementação:
 - **Teste real (15/12/2026):** com o SQL 17 aplicado no Supabase, o perfil do Bomfim (`#/mc/06850f95-8cd8-4492-92b6-f06c7c762682`) abriu em 1281 px com título "Bomfim — ValeRANK", "Perfil geral · 1 batalha", a batalha "BATALHA TESTE ETAPA 4" (Temporada 1, 1º lugar, 10 pts, 3 twolalas, 1 título, 0 vices, 1 participação) e o link "Ver detalhes desta batalha"; a aba Histórico mostrou o estado vazio "Nenhum histórico ainda" (o Bomfim ainda não tem temporada encerrada nem histórico importado). Em 360 px as duas abas ficaram sem rolagem horizontal (`scrollWidth = 345`, `innerWidth = 360`) e sem erros no console. O select de cidade da área do MC (`#/mc`) foi conferido com o renderer real e o perfil do Bomfim em 1281 px e 360 px: 39 opções ("Sem cidade" + 38 cidades do DDD 12), "Santa Branca, SP" selecionada e sem rolagem horizontal.
 - **Publicação (15/12/2026):** Arthur deu o "ok" e os commits foram enviados ao GitHub (`25fb57d..42dac32`); o run `49677474967` ("pages build and deployment") concluiu com sucesso e o site passou a servir `?v=20261215g`. Conferido no site publicado: perfil do Bomfim nas abas Geral e Histórico em 1281 px e 360 px (sem rolagem horizontal), links do ranking e da página por batalha para `#/mc/...`, home com o redesign e a fonte Anton carregada. Único erro no console: `favicon.ico` 404 na raiz do domínio (o projeto não tem ícone por decisão), sem relação com a feature.
 
-### Busca pública de MCs (15/12/2026, não publicado)
+### Busca pública de MCs (15/12/2026, publicado)
 
 Pedido de Arthur: "não tem como pesquisar um MC". Até aqui a busca pública `#/buscar` procurava só batalhas e a busca por nome de MC existia apenas dentro da área logada `#/mc`.
 
@@ -532,7 +532,7 @@ Implementação:
 - **`index.html`:** assets em `?v=20261215h`.
 - **Testes:** 8 testes novos no renderer (`tests/batalha-publica-html.test.js`); **348 testes passando** em 15/12/2026 (`node --test`). Nenhum teste afrouxado.
 - **Revisão visual:** prévia fora do Git com 4 MCs fictícios em 1281 px e 360 px, sem rolagem horizontal. No localhost, a aba MCs mostra o aviso "Busca de MCs indisponível" até o SQL 18 ser aplicado (404 esperado da RPC).
-- **Pendente:** Arthur rodar o SQL 18 no Supabase, testar a busca no localhost e dar o "ok" para publicar.
+- **Teste real e publicação (15/12/2026):** Arthur rodou o SQL 18 no Supabase e o select final confirmou `funcao_busca_mcs = true` e `anon_busca_mcs = true`; o PostgREST precisou de alguns instantes para atualizar o cache e a RPC passou a responder (antes disso, `PGRST202`). No localhost: "bomfim" → 1 MC (Bomfim, Santa Branca, 1 batalha, link do perfil), "santa branca" → mesmo resultado pela cidade, "bomfim poeta" → mesmo resultado pelo apelido, "zzzz" → "Nenhum MC encontrado", "a" → "Digite pelo menos 2 letras", o formulário mantém `?aba=mcs&q=...` e o clique abre `#/mc/06850f95-...`. Em 360 px, sem rolagem horizontal. Com o "ok" de Arthur, os commits `7a489d0..d463a53` foram enviados; o run `49681013735` concluiu com sucesso e o site publicado passou a servir `?v=20261215h`. Conferido no site publicado: "bomfim" e "santa branca" retornam o Bomfim, o link abre o perfil e 360 px fica sem rolagem horizontal; sem erros no console.
 
 ## Pendente
 
@@ -584,9 +584,9 @@ Implementação:
 - [x] Perfil geral do MC: Arthur rodou `sql/17_perfil_publico_mc.sql` no SQL Editor do Supabase em 15/12/2026 e o select final confirmou `funcao_perfil_publico = true` e `anon_le_perfil_publico = true`.
 - [x] Perfil geral do MC: perfil real do Bomfim testado no localhost em 15/12/2026 nas abas Geral e Histórico, em 1281 px e 360 px, sem erros no console e sem rolagem horizontal; o select da cidade do DDD 12 foi conferido com o renderer real em 1281 px e 360 px (39 opções, "Santa Branca, SP" selecionada, sem rolagem horizontal). A sessão de MC no navegador estava expirada, então o select foi conferido em prévia fora do Git, não dentro de `#/mc` logado.
 - [x] Perfil geral do MC: publicado no GitHub Pages em 15/12/2026 depois do "ok" de Arthur, junto com o redesign (run `49677474967`, `?v=20261215g`).
-- [ ] Busca de MC: Arthur rodar `sql/18_busca_publica_mcs.sql` no SQL Editor do Supabase e conferir `funcao_busca_mcs = true` e `anon_busca_mcs = true`.
-- [ ] Busca de MC: testar a aba MCs no localhost (Bomfim, cidade e apelido) e dar o "ok" para publicar.
-- [ ] Busca de MC: publicar no GitHub Pages depois do "ok" de Arthur.
+- [x] Busca de MC: Arthur rodou `sql/18_busca_publica_mcs.sql` no SQL Editor do Supabase em 15/12/2026 e o select final confirmou `funcao_busca_mcs = true` e `anon_busca_mcs = true`.
+- [x] Busca de MC: testada no localhost em 15/12/2026 com o Bomfim por nome, cidade ("santa branca") e apelido ("bomfim poeta"), estados de vazio e termo curto, envio do formulário e clique no perfil; 360 px sem rolagem horizontal.
+- [x] Busca de MC: publicada no GitHub Pages em 15/12/2026 depois do "ok" de Arthur (run `49681013735`, `?v=20261215h`).
 
 ## Decisões já tomadas (não perguntar de novo)
 
@@ -654,6 +654,6 @@ Implementação:
 ## Próximo passo
 
 1. Redesign "Cartaz de rua" e perfil geral do MC publicados em 15/12/2026 (run `49677474967`, `?v=20261215g`); acompanhar o uso e ajustar o que Arthur pedir.
-2. Busca de MCs: aguardando o SQL 18 no Supabase, o teste do Arthur e o "ok" para publicar.
+2. Busca de MCs publicada em 15/12/2026 (run `49681013735`, `?v=20261215h`); acompanhar o uso e ajustar o que Arthur pedir.
 3. Calibrar o parser quando surgirem os textos reais do WhatsApp.
 4. Fazer a revisão final do prompt (seções 5, 7, 11 e 13) e fechar o `PROGRESSO.md`.
