@@ -154,4 +154,6 @@ O envio ao GitHub só acontece com o “ok” de Arthur.
 
 ## Contato
 
+E-mail: arthurnbomfim07@gmail.com
+
 Instagram: [@bomfasopoeta](https://www.instagram.com/bomfasopoeta/)

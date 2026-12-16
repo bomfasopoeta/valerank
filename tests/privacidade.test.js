@@ -25,6 +25,8 @@ test('Política de Privacidade é uma página estática em pt-BR com o conteúdo
   assert.match(html, /Política de Dados do Usuário dos Serviços de API do Google/);
   assert.match(html, /Uso Limitado/);
   assert.match(html, /myaccount\.google\.com\/permissions/);
+  assert.match(html, /href="mailto:arthurnbomfim07@gmail\.com"/);
+  assert.match(html, /arthurnbomfim07@gmail\.com/);
   assert.match(html, /https:\/\/www\.instagram\.com\/bomfasopoeta\//);
   assert.match(html, /<a href="\.\/privacidade\.html" aria-current="page">Política de Privacidade<\/a>/);
   assert.doesNotMatch(html, /<script\b/i);
