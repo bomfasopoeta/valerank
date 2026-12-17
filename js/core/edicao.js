@@ -498,6 +498,14 @@ export function resumoPublicacao({
     pendencias.push('A final precisa ter um campeão definido.');
   }
 
+  if (edicao.sorteio_fases) {
+    const erroSorteio = validarSorteioDasFases({
+      confrontos: lista,
+      tamanhoChave: edicao.tamanho_chave
+    });
+    if (erroSorteio) pendencias.push(erroSorteio);
+  }
+
   const temWo = lista.some((confronto) => confronto.wo);
   if (temWo && typeof edicao.wo_ausente_pontua !== 'boolean') {
     pendencias.push('Diga se o ausente em WO recebe os pontos da fase.');
@@ -664,6 +672,7 @@ export function montarEstruturaChave({
   formatoChave,
   quantidadePreFase = 0,
   quantidadeLados = null,
+  sorteioFases = false,
   rounds = 3,
   criarId
 } = {}) {
@@ -753,8 +762,16 @@ export function montarEstruturaChave({
         links.push(null);
       } else if (vaga?.tipo === 'vencedor') {
         const daPreFase = gerada.preFase.some((pre) => pre.id === vaga.ref);
-        origem.push(daPreFase ? 'livre' : 'vencedor');
-        links.push(daPreFase ? null : (ids.get(vaga.ref) ?? null));
+        if (daPreFase) {
+          origem.push('livre');
+          links.push(null);
+        } else if (sorteioFases) {
+          origem.push('sorteio');
+          links.push(null);
+        } else {
+          origem.push('vencedor');
+          links.push(ids.get(vaga.ref) ?? null);
+        }
       } else {
         origem.push('livre');
         links.push(null);
@@ -775,7 +792,7 @@ export function montarEstruturaChave({
  * Mantém as fases seguintes como somente leitura e trata a repescagem pelo
  * que dá para inferir dos lados já salvos.
  */
-function anotarSemEstrutura(lista) {
+function anotarSemEstrutura(lista, sorteioFases = false) {
   const ladosNormais = new Set();
   for (const confronto of lista) {
     if (confronto.fase !== 'primeira' || confronto.repescagem) continue;
@@ -804,7 +821,11 @@ function anotarSemEstrutura(lista) {
       return { ...confronto, origem: ['livre', 'livre'], links: [null, null] };
     }
 
-    return { ...confronto, origem: ['vencedor', 'vencedor'], links: [null, null] };
+    return {
+      ...confronto,
+      origem: sorteioFases ? ['sorteio', 'sorteio'] : ['vencedor', 'vencedor'],
+      links: [null, null]
+    };
   });
 }
 
@@ -814,7 +835,7 @@ function anotarSemEstrutura(lista) {
  */
 export function anotarEstrutura(
   confrontos = [],
-  { tamanhoChave, formatoChave, quantidadeLados = null } = {}
+  { tamanhoChave, formatoChave, quantidadeLados = null, sorteioFases = false } = {}
 ) {
   const lista = Array.isArray(confrontos) ? confrontos : [];
   const chave = Number(tamanhoChave);
@@ -842,6 +863,7 @@ export function anotarEstrutura(
       formatoChave,
       quantidadePreFase,
       quantidadeLados: quantidadeLadosRepescagem,
+      sorteioFases,
       rounds: lista[0]?.rounds ?? 3,
       criarId: (() => {
         let contador = 0;
@@ -849,7 +871,7 @@ export function anotarEstrutura(
       })()
     });
   } catch {
-    return anotarSemEstrutura(lista);
+    return anotarSemEstrutura(lista, sorteioFases);
   }
 
   const meta = new Map(estrutura.map((confronto) => [
@@ -1060,6 +1082,78 @@ export function validarLadosRepetidos(confrontos = []) {
   return null;
 }
 
+/**
+ * Confere o sorteio em todas as fases: a fase seguinte só recebe vencedores
+ * da anterior, cada um uma vez só, todos precisam ser usados e nada pode ser
+ * escolhido enquanto a fase anterior não estiver completa.
+ *
+ * A pré-fase fica de fora: o vencedor dela já é colocado à mão na primeira
+ * fase e é conferido por `validarVencedoresDaPreFase`.
+ */
+export function validarSorteioDasFases({ confrontos = [], tamanhoChave = 8 } = {}) {
+  const lista = Array.isArray(confrontos) ? confrontos : [];
+  const chave = Number(tamanhoChave) === 16 ? 16 : 8;
+  const transicoes = chave === 16
+    ? [['primeira', 'segunda'], ['segunda', 'semifinal'], ['semifinal', 'final']]
+    : [['primeira', 'semifinal'], ['semifinal', 'final']];
+
+  for (const [anterior, seguinte] of transicoes) {
+    const daAnterior = lista
+      .filter((confronto) => confronto?.fase === anterior)
+      .sort((a, b) => Number(a.ordem) - Number(b.ordem));
+    const daSeguinte = lista
+      .filter((confronto) => confronto?.fase === seguinte)
+      .sort((a, b) => Number(a.ordem) - Number(b.ordem));
+
+    if (daSeguinte.length === 0) continue;
+
+    const preenchidos = daSeguinte.flatMap((confronto) => (
+      (confronto.lados ?? []).filter(Boolean)
+    ));
+    const anteriorCompleta = daAnterior.length > 0 && daAnterior.every((confronto) => (
+      Boolean(confronto.lados?.[0] && confronto.lados?.[1]) && Boolean(confronto.vencedor)
+    ));
+
+    if (preenchidos.length > 0 && !anteriorCompleta) {
+      return `Feche os resultados da ${rotuloFase(anterior)} antes de preencher a ${rotuloFase(seguinte)}.`;
+    }
+
+    const vencedores = new Map();
+    for (const confronto of daAnterior) {
+      if (!confronto.vencedor) continue;
+      const ladoId = idDoLado(confronto.vencedor);
+      if (ladoId && !vencedores.has(ladoId)) vencedores.set(ladoId, confronto);
+    }
+
+    const usados = new Set();
+    for (const confronto of daSeguinte) {
+      for (let indice = 0; indice < 2; indice += 1) {
+        const bruto = confronto.lados?.[indice];
+        if (!bruto) continue;
+        const ladoId = idDoLado(bruto);
+
+        if (!vencedores.has(ladoId)) {
+          return `A ${rotuloFase(seguinte)} só aceita vencedores da ${rotuloFase(anterior)}.`;
+        }
+
+        if (usados.has(ladoId)) {
+          const origem = vencedores.get(ladoId);
+          return `O vencedor do confronto ${origem?.ordem ?? ''} da ${rotuloFase(anterior)} já foi usado na ${rotuloFase(seguinte)}.`;
+        }
+
+        usados.add(ladoId);
+      }
+    }
+
+    if (preenchidos.length > 0 && usados.size !== vencedores.size) {
+      const faltam = vencedores.size - usados.size;
+      return `Coloque todos os vencedores da ${rotuloFase(anterior)} na ${rotuloFase(seguinte)} (falta${faltam === 1 ? '' : 'm'} ${faltam}).`;
+    }
+  }
+
+  return null;
+}
+
 function faseSeguinte(fase, tamanhoChave) {
   if (fase === 'primeira') return Number(tamanhoChave) === 16 ? 'segunda' : 'semifinal';
   if (fase === 'segunda') return 'semifinal';
@@ -1108,12 +1202,17 @@ export function sincronizarVencedores({ edicao = {}, confrontos = [] } = {}) {
   const pre = porFase('pre');
   for (const confronto of pre) limparConfronto(confronto);
 
+  // No sorteio em todas as fases, quem escolhe os vencedores da fase seguinte
+  // é o organizador; o sistema não propaga por posição.
+  const sorteio = Boolean(edicao?.sorteio_fases);
+
   for (const fase of ['primeira', 'segunda', 'semifinal', 'final']) {
     const atual = porFase(fase);
     if (atual.length === 0) continue;
 
     for (const confronto of atual) limparConfronto(confronto);
     if (fase === 'final') break;
+    if (sorteio) continue;
 
     const seguinte = porFase(faseSeguinte(fase, edicao.tamanho_chave));
     for (const confronto of atual) {

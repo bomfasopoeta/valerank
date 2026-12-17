@@ -8,7 +8,7 @@ const CAMPOS_EDICAO_BASE = [
   'especial_bonus', 'especial_afeta_twolala', 'wo_ausente_pontua',
   'wo_como_twolala', 'regras_snapshot', 'publicada_em', 'mvp_mc_id'
 ];
-const CAMPOS_EDICAO = [...CAMPOS_EDICAO_BASE, 'avulsa', 'rotulo'].join(', ');
+const CAMPOS_EDICAO = [...CAMPOS_EDICAO_BASE, 'avulsa', 'rotulo', 'sorteio_fases'].join(', ');
 const CAMPOS_EDICAO_LEGADO = CAMPOS_EDICAO_BASE.join(', ');
 
 /**
@@ -83,10 +83,10 @@ export async function carregarDadosPublicos(batalhaId) {
   ]);
 
   // Compatibilidade durante a atualização: antes do SQL 20 as colunas
-  // avulsa/rotulo ainda não existem.
+  // avulsa/rotulo/sorteio_fases ainda não existem.
   if (
     edicoesResp.error?.code === '42703'
-    || /avulsa|rotulo/.test(edicoesResp.error?.message ?? '')
+    || /avulsa|rotulo|sorteio_fases/.test(edicoesResp.error?.message ?? '')
   ) {
     edicoesResp = await supabase
       .from('edicoes')
@@ -102,7 +102,8 @@ export async function carregarDadosPublicos(batalhaId) {
   const edicoes = (edicoesResp.data ?? []).map((edicao) => ({
     ...edicao,
     avulsa: Boolean(edicao.avulsa),
-    rotulo: edicao.rotulo ?? null
+    rotulo: edicao.rotulo ?? null,
+    sorteio_fases: Boolean(edicao.sorteio_fases)
   }));
   const temporadas = temporadasResp.data ?? [];
   const ajustes = ajustesResp.error ? [] : (ajustesResp.data ?? []);

@@ -577,7 +577,7 @@ begin
       especial_efeito, especial_multiplicador, especial_bonus, especial_afeta_twolala,
       wo_ausente_pontua, wo_como_twolala, mvp_mc_id, status, regras_snapshot,
       versao, publicada_em, publicada_por, criado_por, atualizado_por,
-      avulsa, rotulo
+      avulsa, rotulo, sorteio_fases
     ) values (
       v_batalha_id,
       v_temporada_id,
@@ -613,7 +613,8 @@ begin
         when coalesce(v_edicao->>'avulsa', 'false') = 'true' then
           btrim(regexp_replace(coalesce(v_edicao->>'rotulo', ''), '\s+', ' ', 'g'))
         else null
-      end
+      end,
+      coalesce((v_edicao->>'sorteio_fases')::boolean, false)
     )
     returning id into v_edicao_id;
 

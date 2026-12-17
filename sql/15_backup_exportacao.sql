@@ -115,6 +115,7 @@ as $$
           'numero', e.numero,
           'avulsa', e.avulsa,
           'rotulo', e.rotulo,
+          'sorteio_fases', e.sorteio_fases,
           'data', e.data,
           'temporada', (
             select t.nome

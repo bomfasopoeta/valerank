@@ -2397,6 +2397,24 @@
   font-size: 0.875rem;
 }
 
+.chave-slot .chave-slot__sorteio {
+  inline-size: 100%;
+  min-inline-size: 0;
+  padding: 0 0.4rem;
+  font-size: 0.75rem;
+  text-overflow: ellipsis;
+}
+
+.chave-slot .chave-slot__sorteio--invalida {
+  border-color: var(--erro);
+  color: var(--erro);
+}
+
+.chave__bracket--16 .chave-slot .chave-slot__sorteio {
+  padding: 0 0.25rem;
+  font-size: 0.6875rem;
+}
+
 .chave-slot__placar {
   inline-size: 3rem;
   min-width: 3rem;

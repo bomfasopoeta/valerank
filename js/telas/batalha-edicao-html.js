@@ -247,6 +247,7 @@ export function textoLimites(tamanhoChave, formato) {
 function passo2({ batalha, edicao }) {
   const tamanhoChave = Number(edicao?.tamanho_chave ?? 8);
   const formato = edicao?.formato_chave ?? 'direta';
+  const sorteioFases = Boolean(edicao?.sorteio_fases);
 
   return `
     <form class="formulario cartao edicao__cartao" novalidate data-form-passo="2">
@@ -269,11 +270,20 @@ function passo2({ batalha, edicao }) {
           </select>
         </div>
         <div class="campo">
-          <label class="campo__rotulo" for="lados_por_confronto">Lados por confronto</label>
-          <select class="campo__controle" id="lados_por_confronto" name="lados_por_confronto" disabled>
-            <option value="2" selected>2 lados</option>
-          </select>
-          <p class="campo__dica">3 lados fica para o modo livre, numa próxima etapa.</p>
+          <span class="campo__rotulo">Chaveamento</span>
+          <label class="campo__check" for="sorteio_fases">
+            <input
+              type="checkbox"
+              id="sorteio_fases"
+              name="sorteio_fases"
+              ${sorteioFases ? 'checked' : ''}
+            >
+            <span>Sorteio em todas as fases</span>
+          </label>
+          <p class="campo__dica">
+            Desmarcado, o vencedor avança sozinho pela posição da chave. Marcado, você
+            escolhe os vencedores da fase anterior em cada vaga da fase seguinte.
+          </p>
         </div>
       </div>
 
@@ -301,7 +311,8 @@ function passo2({ batalha, edicao }) {
           Mudar o tamanho da chave ou o formato apaga os confrontos já gerados, para você montar a
           chave de novo. Mudar o formato do lado apaga também os lados, porque cada lado passa a ter
           outra quantidade de MCs. Mudar os rounds atualiza todos os confrontos já montados; confira
-          os placares depois. Os MCs cadastrados continuam.
+          os placares depois. Marcar ou desmarcar o sorteio em todas as fases não apaga os
+          confrontos. Os MCs cadastrados continuam.
         </div>
       ` : ''}
 
@@ -499,7 +510,8 @@ function passo4({
       : anotarEstrutura(confrontos, {
         tamanhoChave,
         formatoChave: formato,
-        quantidadeLados: ladosAtual || null
+        quantidadeLados: ladosAtual || null,
+        sorteioFases: Boolean(edicao.sorteio_fases)
       }))
     : [];
   const montada = anotados.length > 0;
@@ -781,7 +793,8 @@ function passo5({
       : anotarEstrutura(confrontos, {
         tamanhoChave,
         formatoChave: formato,
-        quantidadeLados: ladosAtual || null
+        quantidadeLados: ladosAtual || null,
+        sorteioFases: Boolean(edicao.sorteio_fases)
       }))
     : [];
   const semVencedor = anotados.filter((confronto) => !confronto.vencedor);
@@ -881,6 +894,9 @@ function passo6({ batalha, edicao, lados, mcs, resumo, pontos, erroPontos = null
             : `<div><dt>Temporada</dt><dd>${escaparHtml(temporada?.nome ?? 'Temporada removida')}</dd></div>`}
           <div><dt>Lado</dt><dd>${escaparHtml(rotuloFormatoLado(edicao.tamanho_lado))}</dd></div>
           <div><dt>Chave</dt><dd>${escaparHtml(edicao.tamanho_chave)} · ${escaparHtml(rotuloFormatoChave(edicao.formato_chave))}</dd></div>
+          <div><dt>Sorteio</dt><dd>${edicao.sorteio_fases
+            ? 'Em todas as fases'
+            : 'Não · vencedor pela posição'}</dd></div>
           <div><dt>Rounds</dt><dd>${escaparHtml(edicao.rounds)}</dd></div>
           <div><dt>Conta pontos</dt><dd>${edicao.conta_pontos === false
             ? (avulsa ? 'Não · fora do ranking' : 'Não')

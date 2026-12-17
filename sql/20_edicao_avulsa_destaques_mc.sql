@@ -2,11 +2,13 @@
 -- ValeRANK — Etapa 11: edição avulsa, ranking anual e títulos em destaque do MC
 -- ===============================================================
 -- O que faz:
---   1. `public.edicoes` ganha `avulsa` e `rotulo`; na avulsa, temporada e
---      número ficam nulos. Edição normal continua exigindo temporada aberta
---      e número único.
+--   1. `public.edicoes` ganha `avulsa`, `rotulo` e `sorteio_fases`; na avulsa,
+--      temporada e número ficam nulos. Edição normal continua exigindo
+--      temporada aberta e número único.
 --   2. Recria `public.salvar_edicao` (aceita avulsa sem temporada, guarda
---      `rotulo`) e `public.publicar_edicao` (avulsa não exige temporada aberta).
+--      `rotulo` e `sorteio_fases`) e `public.publicar_edicao` (avulsa não exige
+--      temporada aberta; no sorteio em todas as fases, todo vencedor precisa
+--      aparecer na fase seguinte).
 --   3. Cria `public.destaques_mc` (títulos escolhidos pelo próprio MC) e as RPCs
 --      `listar_titulos_do_mc`, `salvar_destaques_mc` e
 --      `listar_destaques_do_mc_publico`.
@@ -18,6 +20,9 @@
 --     mantém estatísticas e histórico.
 --   - Destaques valem para edições campeãs publicadas (inclusive avulsas) e para
 --     títulos do histórico importado ativos; o MC só destaca títulos dele.
+--   - `sorteio_fases` marca o sorteio em todas as fases: cada vaga das fases
+--     seguintes recebe um vencedor da fase anterior, sem repetir, e todos os
+--     vencedores precisam ser usados; `publicar_edicao` confere isso no banco.
 --
 -- Pré-requisito: SQL 01 a 19 aplicados.
 -- Como rodar: SQL Editor > apague tudo > cole este arquivo inteiro >
@@ -35,7 +40,8 @@ alter table public.edicoes
 
 alter table public.edicoes
   add column if not exists avulsa boolean not null default false,
-  add column if not exists rotulo text;
+  add column if not exists rotulo text,
+  add column if not exists sorteio_fases boolean not null default false;
 
 alter table public.edicoes
   drop constraint if exists edicoes_numero_positivo;
@@ -85,6 +91,7 @@ declare
   v_temporada public.temporadas%rowtype;
   v_avulsa boolean;
   v_rotulo text;
+  v_sorteio_fases boolean;
   v_antes public.edicoes%rowtype;
   v_edicao_id uuid;
   v_nova_versao integer;
@@ -291,6 +298,13 @@ begin
 
   v_conta_pontos := private.json_booleano(p_payload, 'conta_pontos', 'se a edição conta pontos');
 
+  v_sorteio_fases := case
+    when p_payload ? 'sorteio_fases' then private.json_booleano(
+      p_payload, 'sorteio_fases', 'se o sorteio vale em todas as fases'
+    )
+    else false
+  end;
+
   v_especial := private.json_booleano(p_payload, 'especial', 'se a edição é especial');
 
   if v_especial then
@@ -474,14 +488,14 @@ begin
       conta_pontos, especial, especial_nome, especial_efeito,
       especial_multiplicador, especial_bonus, especial_afeta_twolala,
       wo_ausente_pontua, wo_como_twolala, mvp_mc_id, status,
-      regras_snapshot, versao, criado_por, atualizado_por, avulsa, rotulo
+      regras_snapshot, versao, criado_por, atualizado_por, avulsa, rotulo, sorteio_fases
     ) values (
       v_edicao_id, p_batalha_id, v_temporada_id, v_numero, v_data, v_tamanho_lado,
       v_lados_por_confronto, v_rounds, v_tamanho_chave, v_formato,
       v_conta_pontos, v_especial, v_especial_nome, v_especial_efeito,
       v_especial_multiplicador, v_especial_bonus, v_especial_afeta_twolala,
       v_wo_ausente_pontua, v_wo_como_twolala, v_mvp, 'rascunho',
-      v_snapshot, 1, (select auth.uid()), (select auth.uid()), v_avulsa, v_rotulo
+      v_snapshot, 1, (select auth.uid()), (select auth.uid()), v_avulsa, v_rotulo, v_sorteio_fases
     );
   else
     update public.edicoes set
@@ -489,6 +503,7 @@ begin
       numero = v_numero,
       avulsa = v_avulsa,
       rotulo = v_rotulo,
+      sorteio_fases = v_sorteio_fases,
       data = v_data,
       tamanho_lado = v_tamanho_lado,
       lados_por_confronto = v_lados_por_confronto,
@@ -932,6 +947,7 @@ begin
       'numero', v_numero,
       'avulsa', v_avulsa,
       'rotulo', v_rotulo,
+      'sorteio_fases', v_sorteio_fases,
       'data', v_data,
       'temporada_id', v_temporada_id,
       'tamanho_chave', v_tamanho_chave,
@@ -1246,6 +1262,32 @@ begin
       )
   ) then
     raise exception 'Há lado em uma fase seguinte sem ter vencido a fase anterior.'
+      using errcode = '22023';
+  end if;
+
+  if v_edicao.sorteio_fases and exists (
+    select 1
+    from public.confrontos a
+    where a.edicao_id = p_edicao_id
+      and a.fase in ('primeira', 'segunda', 'semifinal')
+      and a.vencedor_id is not null
+      and not exists (
+        select 1
+        from public.confrontos n
+        cross join lateral (
+          values (n.lado_1_id), (n.lado_2_id), (n.lado_3_id)
+        ) as s(lado_id)
+        where n.edicao_id = p_edicao_id
+          and n.fase = case
+            when a.fase = 'primeira' and v_edicao.tamanho_chave = 16 then 'segunda'
+            when a.fase = 'primeira' then 'semifinal'
+            when a.fase = 'segunda' then 'semifinal'
+            when a.fase = 'semifinal' then 'final'
+          end
+          and s.lado_id = a.vencedor_id
+      )
+  ) then
+    raise exception 'No sorteio em todas as fases, todo vencedor precisa aparecer na fase seguinte.'
       using errcode = '22023';
   end if;
 
@@ -1789,6 +1831,13 @@ select
       and table_name = 'edicoes'
       and column_name = 'rotulo'
   ) as coluna_rotulo,
+  exists (
+    select 1
+    from information_schema.columns
+    where table_schema = 'public'
+      and table_name = 'edicoes'
+      and column_name = 'sorteio_fases'
+  ) as coluna_sorteio_fases,
   to_regprocedure('public.salvar_edicao(uuid,uuid,integer,jsonb)') is not null as salvar_edicao,
   to_regprocedure('public.publicar_edicao(uuid,integer)') is not null as publicar_edicao,
   to_regclass('public.destaques_mc') is not null as tabela_destaques,

@@ -16,6 +16,7 @@ import {
   validarLadosRepetidos,
   validarParticipantes,
   validarRepescagem,
+  validarSorteioDasFases,
   validarTotalDeMcs,
   validarVencedoresDaPreFase
 } from '../core/edicao.js';
@@ -48,6 +49,7 @@ import {
   mostrarErroGeral
 } from '../ui/formulario.js';
 import { renderizarEdicao, textoLimites } from './batalha-edicao-html.js';
+import { ligarSorteioFases } from './batalha-edicao-chave-html.js';
 
 const CHAVE_NOVA = 'valerank:edicao-nova';
 
@@ -167,6 +169,7 @@ function montarPayload({ edicao, lados = [], confrontos = [] }) {
     temporada_id: avulsa ? null : edicao.temporada_id,
     tamanho_lado: Number(edicao.tamanho_lado),
     lados_por_confronto: 2,
+    sorteio_fases: Boolean(edicao.sorteio_fases),
     rounds: Number(edicao.rounds),
     tamanho_chave: Number(edicao.tamanho_chave),
     formato_chave: edicao.formato_chave,
@@ -327,7 +330,8 @@ export const telaBatalhaEdicao = {
         : anotarEstrutura(confrontos, {
           tamanhoChave: edicao.tamanho_chave,
           formatoChave: edicao.formato_chave,
-          quantidadeLados: Number(configChave?.quantidadeLados) || lados.length || null
+          quantidadeLados: Number(configChave?.quantidadeLados) || lados.length || null,
+          sorteioFases: Boolean(edicao.sorteio_fases)
         });
     }
 
@@ -426,6 +430,7 @@ function montarNovo(container, params) {
       const rounds = lerInteiro(form.elements.namedItem('rounds')?.value);
       const tamanhoChave = lerInteiro(form.elements.namedItem('tamanho_chave')?.value);
       const formatoChave = form.elements.namedItem('formato_chave')?.value;
+      const sorteioFases = Boolean(form.elements.namedItem('sorteio_fases')?.checked);
 
       if (![1, 2, 3, 4, 5].includes(tamanhoLado)) {
         erroNoFormulario(form, 'Escolha o formato do lado.');
@@ -491,6 +496,7 @@ function montarNovo(container, params) {
           temporada_id: cabecalho.avulsa ? null : cabecalho.temporada_id,
           tamanho_lado: tamanhoLado,
           lados_por_confronto: 2,
+          sorteio_fases: sorteioFases,
           rounds,
           tamanho_chave: tamanhoChave,
           formato_chave: formatoChave,
@@ -611,6 +617,7 @@ function montarPasso2(container, params) {
     const rounds = lerInteiro(form.elements.namedItem('rounds')?.value);
     const tamanhoChave = lerInteiro(form.elements.namedItem('tamanho_chave')?.value);
     const formatoChave = form.elements.namedItem('formato_chave')?.value;
+    const sorteioFases = Boolean(form.elements.namedItem('sorteio_fases')?.checked);
 
     if (![1, 2, 3, 4, 5].includes(tamanhoLado)) {
       erroNoFormulario(form, 'Escolha o formato do lado.');
@@ -660,6 +667,7 @@ function montarPasso2(container, params) {
         ...atual.edicao,
         tamanho_lado: tamanhoLado,
         lados_por_confronto: 2,
+        sorteio_fases: sorteioFases,
         rounds,
         tamanho_chave: tamanhoChave,
         formato_chave: formatoChave,
@@ -957,20 +965,37 @@ async function resolverMcs(slots) {
   return ids;
 }
 
-function origensDoConfronto(confronto) {
-  return Array.isArray(confronto.origem)
-    ? confronto.origem
-    : (confronto.fase === 'pre' || confronto.fase === 'primeira'
-      ? (confronto.repescagem ? ['repescagem', 'repescagem'] : ['livre', 'livre'])
-      : ['vencedor', 'vencedor']);
+function origensDoConfronto(confronto, edicao = null) {
+  if (Array.isArray(confronto.origem)) return confronto.origem;
+  if (confronto.fase === 'pre' || confronto.fase === 'primeira') {
+    return confronto.repescagem ? ['repescagem', 'repescagem'] : ['livre', 'livre'];
+  }
+  return edicao?.sorteio_fases ? ['sorteio', 'sorteio'] : ['vencedor', 'vencedor'];
 }
 
 async function preencherSlots(form, confrontos, edicao) {
   const tamanhoLado = Number(edicao.tamanho_lado) || 1;
   const entradas = [];
 
+  // No sorteio em todas as fases, as vagas das fases seguintes vêm de um select
+  // com vencedores da fase anterior, em vez do combobox de MCs.
   for (const confronto of confrontos) {
-    const origens = origensDoConfronto(confronto);
+    const origens = origensDoConfronto(confronto, edicao);
+    for (let indice = 0; indice < 2; indice += 1) {
+      if (origens[indice] !== 'sorteio') continue;
+      const select = form.querySelector(
+        `[data-sorteio-slot="${confronto.id}:${indice}"]`
+      );
+      if (!select) continue;
+      const valor = select.value || null;
+      confronto.lados[indice] = valor && atual.lados.some((lado) => lado.id === valor)
+        ? valor
+        : null;
+    }
+  }
+
+  for (const confronto of confrontos) {
+    const origens = origensDoConfronto(confronto, edicao);
     for (let indice = 0; indice < 2; indice += 1) {
       const origem = origens[indice] ?? 'livre';
       if (origem !== 'livre' && origem !== 'repescagem') continue;
@@ -1626,6 +1651,7 @@ function montarPasso4(container, params) {
         formatoChave: formato,
         quantidadePreFase,
         quantidadeLados,
+        sorteioFases: Boolean(edicao.sorteio_fases),
         rounds: edicao.rounds
       });
     } catch (erro) {
@@ -1714,6 +1740,7 @@ function montarPasso4(container, params) {
 
   ligarControlesChave(form);
   ligarRotulosAusente(form);
+  ligarSorteioFases(form);
   ligarBuscaMcs(form, atual.confrontos, edicao);
 
   form.addEventListener('submit', async (evento) => {
@@ -1763,6 +1790,17 @@ function montarPasso4(container, params) {
         `Preencha os dois lados do confronto ${incompleto.ordem} da ${rotuloFase(incompleto.fase)}.`
       );
       return;
+    }
+
+    if (edicao.sorteio_fases) {
+      const erroSorteio = validarSorteioDasFases({
+        confrontos: sincronizados,
+        tamanhoChave: edicao.tamanho_chave
+      });
+      if (erroSorteio) {
+        erroChave(container, erroSorteio);
+        return;
+      }
     }
 
     let lados;

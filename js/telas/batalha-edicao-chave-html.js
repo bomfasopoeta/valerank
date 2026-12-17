@@ -14,6 +14,77 @@ export function rotuloDoLadoChave(lado, mcsPorId) {
   return lado?.nome || nomes || 'Sem MC';
 }
 
+function origemPadrao(confronto, edicao = null) {
+  if (Array.isArray(confronto?.origem) && confronto.origem.length) {
+    return confronto.origem;
+  }
+  if (confronto?.fase === 'pre' || confronto?.fase === 'primeira') {
+    return confronto?.repescagem ? ['repescagem', 'repescagem'] : ['livre', 'livre'];
+  }
+  return edicao?.sorteio_fases ? ['sorteio', 'sorteio'] : ['vencedor', 'vencedor'];
+}
+
+function selectSorteio({ confronto, indice, ladoId, nomeAtual, sorteio }) {
+  const vencedores = sorteio?.vencedores ?? [];
+  const ids = new Set(vencedores.map((vencedor) => vencedor.ladoId));
+  const valorAtual = ladoId ?? '';
+  const invalida = Boolean(valorAtual) && !ids.has(valorAtual);
+  const completa = Boolean(sorteio?.completa);
+  const desabilitado = !completa && !valorAtual;
+  const chaveVaga = `${confronto.id}:${indice}`;
+  const usadoEmOutra = (valor) => {
+    const vagas = sorteio?.usados?.get(valor);
+    if (!vagas) return false;
+    for (const chave of vagas) {
+      if (chave !== chaveVaga) return true;
+    }
+    return false;
+  };
+
+  const opcoes = [];
+  opcoes.push(`<option value="">${escaparHtml(
+    completa ? 'Escolha o vencedor' : 'Aguardando a fase anterior'
+  )}</option>`);
+
+  if (invalida) {
+    const nomeInvalido = nomeAtual || 'Escolha anterior';
+    opcoes.push(`
+      <option
+        value="${escaparHtml(valorAtual)}"
+        selected
+        data-opcao-invalida="1"
+        data-nome="${escaparHtml(nomeInvalido)}"
+      >${escaparHtml(`Escolha anterior inválida — ${nomeInvalido}`)}</option>
+    `);
+  }
+
+  for (const vencedor of vencedores) {
+    const selecionado = valorAtual === vencedor.ladoId;
+    const bloqueado = !selecionado && usadoEmOutra(vencedor.ladoId);
+    opcoes.push(`
+      <option
+        value="${escaparHtml(vencedor.ladoId)}"
+        data-nome="${escaparHtml(vencedor.nome)}"
+        ${selecionado ? 'selected' : ''}
+        ${bloqueado ? 'disabled' : ''}
+      >${escaparHtml(vencedor.rotulo)}</option>
+    `);
+  }
+
+  return `
+    <select
+      class="campo__controle chave-slot__sorteio${invalida ? ' chave-slot__sorteio--invalida' : ''}"
+      data-sorteio-slot="${escaparHtml(chaveVaga)}"
+      data-fase="${escaparHtml(confronto.fase)}"
+      aria-label="Vencedor do espaço ${indice + 1} do confronto ${escaparHtml(confronto.ordem)}"
+      ${invalida ? 'aria-invalid="true"' : ''}
+      ${desabilitado ? 'disabled' : ''}
+    >
+      ${opcoes.join('')}
+    </select>
+  `;
+}
+
 function valorPlacar(confronto, ladoId) {
   const valor = confronto?.placar?.[ladoId];
   return valor == null ? '' : valor;
@@ -105,7 +176,8 @@ function slot({
   mcsPorId,
   somenteLeitura,
   tamanhoLado,
-  maxPlacar
+  maxPlacar,
+  sorteio
 }) {
   const ladoId = lado?.id ?? null;
   const vencedor = Boolean(ladoId && confronto.vencedor === ladoId);
@@ -127,6 +199,25 @@ function slot({
           ${placar}
         </div>
         <p class="chave-slot__nome">${escaparHtml(nome || 'Aguardando…')}</p>
+      </div>
+    `;
+  }
+
+  if (origem === 'sorteio') {
+    return `
+      <div class="chave-slot ${vencedor ? 'chave-slot--vencedor' : ''}">
+        <div class="chave-slot__linha chave-slot__linha--so-placar">
+          ${placar}
+        </div>
+        ${somenteLeitura
+          ? `<p class="chave-slot__nome">${escaparHtml(nome || 'Vaga aberta')}</p>`
+          : selectSorteio({
+            confronto,
+            indice,
+            ladoId,
+            nomeAtual: nome,
+            sorteio
+          })}
       </div>
     `;
   }
@@ -168,18 +259,13 @@ function cartaoConfronto({
   ladosPorId,
   confrontosPorId,
   somenteLeitura,
-  tamanhoLado
+  tamanhoLado,
+  sorteio
 }) {
   const lados = (confronto.lados ?? []).map(
     (id) => ladosPorId.get(id) ?? (id ? { id } : null)
   );
-  const origens = Array.isArray(confronto.origem) && confronto.origem.length
-    ? confronto.origem
-    : (confronto.fase === 'pre' || confronto.fase === 'primeira'
-      ? (confronto.repescagem
-        ? ['repescagem', 'repescagem']
-        : ['livre', 'livre'])
-      : ['vencedor', 'vencedor']);
+  const origens = origemPadrao(confronto, edicao);
   const completo = Boolean(confronto.lados?.[0] && confronto.lados?.[1]);
   const wo = Boolean(confronto.wo);
   const decidido = Boolean(confronto.vencedor);
@@ -233,7 +319,8 @@ function cartaoConfronto({
         mcsPorId,
         somenteLeitura,
         tamanhoLado,
-        maxPlacar
+        maxPlacar,
+        sorteio
       })).join('')}
 
       ${somenteLeitura ? `
@@ -355,7 +442,8 @@ function cartaoDaColuna({
   somenteLeitura,
   tamanhoLado,
   rotulo,
-  final
+  final,
+  sorteio
 }) {
   const classes = ['chave__jogo', `chave__jogo--${coluna.lado}`];
   if (posicao.alvo) classes.push(`chave__jogo--alvo-${coluna.lado}`);
@@ -384,7 +472,8 @@ function cartaoDaColuna({
         ladosPorId,
         confrontosPorId,
         somenteLeitura,
-        tamanhoLado
+        tamanhoLado,
+        sorteio
       })}
     </div>
   `;
@@ -417,6 +506,60 @@ export function renderizarChave({
     ? (tamanhoChave + preFase.length) * tamanhoLado
     : null;
   const rotuloPre = preFase.length === 1 ? 'confronto' : 'confrontos';
+
+  const faseAnteriorDe = (fase) => {
+    if (fase === 'segunda') return 'primeira';
+    if (fase === 'semifinal') return tamanhoChave === 16 ? 'segunda' : 'primeira';
+    if (fase === 'final') return 'semifinal';
+    return null;
+  };
+  const sorteioPorFase = new Map();
+  for (const fase of ['segunda', 'semifinal', 'final']) {
+    const anterior = faseAnteriorDe(fase);
+    if (!anterior) continue;
+    const daAnterior = confrontosDaFase(confrontos, anterior);
+    const completa = daAnterior.length > 0 && daAnterior.every((confronto) => (
+      Boolean(confronto.lados?.[0] && confronto.lados?.[1]) && Boolean(confronto.vencedor)
+    ));
+    const vencedores = daAnterior
+      .filter((confronto) => confronto.vencedor)
+      .map((confronto) => {
+        const lado = ladosPorId.get(confronto.vencedor);
+        const nome = rotuloDoLadoChave(lado, mcsPorId);
+        return {
+          ladoId: confronto.vencedor,
+          confronto,
+          nome,
+          rotulo: `Vencedor do confronto ${confronto.ordem} — ${nome}`
+        };
+      });
+    const usados = new Map();
+    for (const confronto of confrontosDaFase(confrontos, fase)) {
+      const origens = origemPadrao(confronto, edicao);
+      for (let indice = 0; indice < 2; indice += 1) {
+        if (origens[indice] !== 'sorteio') continue;
+        const valor = confronto.lados?.[indice];
+        if (!valor) continue;
+        const chave = `${confronto.id}:${indice}`;
+        if (!usados.has(valor)) usados.set(valor, new Set());
+        usados.get(valor).add(chave);
+      }
+    }
+    sorteioPorFase.set(fase, { anterior, completa, vencedores, usados });
+  }
+
+  const dica = edicao?.sorteio_fases
+    ? `Preencha a primeira fase com MCs cadastrados ou digite um nome novo. Quem vence a
+      pré-fase entra na lista de nomes para você colocar no confronto que quiser.
+      ${totalMcsPreFase ? `A chave de ${tamanhoChave} com ${preFase.length} ${rotuloPre} de pré-fase tem ${totalMcsPreFase} MCs ao todo.` : ''}
+      No sorteio em todas as fases, cada vaga das fases seguintes recebe um vencedor da
+      fase anterior, sem repetir e sem deixar vencedor de fora; a fase seguinte só libera
+      quando a anterior estiver completa. O twolala aparece no 2x0.`
+    : `Preencha os espaços com MCs cadastrados ou digite um nome novo. Quem vence a
+      pré-fase entra na lista de nomes para você colocar no confronto que quiser.
+      ${totalMcsPreFase ? `A chave de ${tamanhoChave} com ${preFase.length} ${rotuloPre} de pré-fase tem ${totalMcsPreFase} MCs ao todo.` : ''}
+      Nas fases seguintes, o vencedor avança sozinho quando o placar é salvo. Na
+      repescagem, o espaço aceita quem perdeu a primeira fase. O twolala aparece no 2x0.`;
 
   return `
     ${somenteLeitura ? '' : `
@@ -472,7 +615,8 @@ export function renderizarChave({
               somenteLeitura,
               tamanhoLado,
               rotulo: indicePosicao === 0 ? rotuloFase(coluna.fase) : '',
-              final: coluna.fase === 'final'
+              final: coluna.fase === 'final',
+              sorteio: sorteioPorFase.get(coluna.fase)
             })).join('')}
           `).join('')}
         </div>
@@ -484,12 +628,87 @@ export function renderizarChave({
 
     ${somenteLeitura ? '' : `
       <p class="chave__dica">
-        Preencha os espaços com MCs cadastrados ou digite um nome novo. Quem vence a
-        pré-fase entra na lista de nomes para você colocar no confronto que quiser.
-        ${totalMcsPreFase ? `A chave de ${tamanhoChave} com ${preFase.length} ${rotuloPre} de pré-fase tem ${totalMcsPreFase} MCs ao todo.` : ''}
-        Nas fases seguintes, o vencedor avança sozinho quando o placar é salvo. Na
-        repescagem, o espaço aceita quem perdeu a primeira fase. O twolala aparece no 2x0.
+        ${dica}
       </p>
     `}
   `;
+}
+
+/**
+ * Liga os selects do sorteio em todas as fases:
+ * - habilita, desabilita e limpa o placar do espaço escolhido;
+ * - atualiza os rótulos de quem faltou no W.O.;
+ * - desabilita, nas outras vagas da mesma fase, um vencedor já usado.
+ */
+export function ligarSorteioFases(form) {
+  if (!form) return;
+  const selects = [...form.querySelectorAll('[data-sorteio-slot]')];
+  if (selects.length === 0) return;
+
+  const atualizarPlacar = (confrontoId, indice, temLado) => {
+    const placar = form.querySelector(`[data-placar="${confrontoId}:${indice}"]`);
+    if (!placar) return;
+    const wo = Boolean(form.querySelector(`[data-wo="${confrontoId}"]`)?.checked);
+    placar.dataset.temLado = temLado ? '1' : '0';
+    if (!temLado) placar.value = '';
+    placar.disabled = !temLado || wo;
+  };
+
+  const atualizarAusente = (confrontoId) => {
+    const selectAusente = form.querySelector(`[data-ausente="${confrontoId}"]`);
+    if (!selectAusente) return;
+    for (let indice = 0; indice < 2; indice += 1) {
+      const opcao = selectAusente.querySelector(`option[value="${indice}"]`);
+      if (!opcao) continue;
+      const select = form.querySelector(
+        `[data-sorteio-slot="${confrontoId}:${indice}"]`
+      );
+      const escolhida = select?.options?.[select.selectedIndex] ?? null;
+      const nome = escolhida?.value ? (escolhida.dataset.nome || '') : '';
+      opcao.textContent = nome || `Espaço ${indice + 1}`;
+    }
+  };
+
+  const atualizarUsados = (fase) => {
+    const daFase = selects.filter((select) => select.dataset.fase === fase);
+    const contagem = new Map();
+    for (const select of daFase) {
+      if (!select.value) continue;
+      contagem.set(select.value, (contagem.get(select.value) ?? 0) + 1);
+    }
+    for (const select of daFase) {
+      for (const opcao of select.querySelectorAll('option')) {
+        if (!opcao.value) continue;
+        let usadosEmOutros = contagem.get(opcao.value) ?? 0;
+        if (select.value === opcao.value) usadosEmOutros -= 1;
+        opcao.disabled = !opcao.selected && usadosEmOutros > 0;
+      }
+    }
+  };
+
+  const removerInvalidas = (select) => {
+    for (const opcao of select.querySelectorAll('option[data-opcao-invalida]')) {
+      if (opcao.value !== select.value) opcao.remove();
+    }
+  };
+
+  for (const select of selects) {
+    const [confrontoId, indiceBruto] = select.dataset.sorteioSlot.split(':');
+    const indice = Number(indiceBruto);
+    const temLado = Boolean(select.value);
+
+    atualizarPlacar(confrontoId, indice, temLado);
+    atualizarAusente(confrontoId);
+
+    select.addEventListener('change', () => {
+      removerInvalidas(select);
+      atualizarPlacar(confrontoId, indice, Boolean(select.value));
+      atualizarAusente(confrontoId);
+      atualizarUsados(select.dataset.fase);
+    });
+  }
+
+  for (const fase of new Set(selects.map((select) => select.dataset.fase))) {
+    atualizarUsados(fase);
+  }
 }

@@ -344,7 +344,8 @@ function detalheEdicao({ item, mcs, slug }) {
   const anotados = anotarEstrutura(confrontos, {
     tamanhoChave: edicao.tamanho_chave,
     formatoChave: edicao.formato_chave,
-    quantidadeLados: lados.length
+    quantidadeLados: lados.length,
+    sorteioFases: Boolean(edicao.sorteio_fases)
   });
 
   return `
@@ -363,6 +364,9 @@ function detalheEdicao({ item, mcs, slug }) {
             Chave ${escaparHtml(edicao.tamanho_chave)}
             <span aria-hidden="true">·</span>
             ${escaparHtml(rotuloFormatoChave(edicao.formato_chave))}
+            ${edicao.sorteio_fases
+              ? '<span aria-hidden="true">·</span> Sorteio em todas as fases'
+              : ''}
           </p>
         </div>
         <a class="botao botao--fantasma botao--pequeno" href="${hrefBatalha(slug, 'aba=edicoes')}">

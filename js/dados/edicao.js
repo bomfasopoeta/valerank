@@ -11,12 +11,12 @@ export function ordenarConfrontos(confrontos = []) {
   });
 }
 
-const CAMPOS_EDICAO = 'id, numero, data, status, tamanho_chave, formato_chave, tamanho_lado, temporada_id, versao, especial, especial_nome, publicada_em, avulsa, rotulo';
+const CAMPOS_EDICAO = 'id, numero, data, status, tamanho_chave, formato_chave, tamanho_lado, temporada_id, versao, especial, especial_nome, publicada_em, avulsa, rotulo, sorteio_fases';
 const CAMPOS_EDICAO_LEGADO = 'id, numero, data, status, tamanho_chave, formato_chave, tamanho_lado, temporada_id, versao, especial, especial_nome, publicada_em';
 
 function colunaNovaAusente(error) {
   return error?.code === '42703'
-    || /avulsa|rotulo/.test(error?.message ?? '');
+    || /avulsa|rotulo|sorteio_fases/.test(error?.message ?? '');
 }
 
 export async function carregarEdicoes(batalhaId) {
@@ -37,7 +37,7 @@ export async function carregarEdicoes(batalhaId) {
   let erroEdicoes = edicoesResp.error;
 
   // Compatibilidade durante a atualização: o site novo pode abrir antes de o
-  // SQL 20 ser rodado, quando avulsa/rotulo ainda não existem.
+  // SQL 20 ser rodado, quando avulsa/rotulo/sorteio_fases ainda não existem.
   if (colunaNovaAusente(erroEdicoes)) {
     const legado = await supabase
       .from('edicoes')
@@ -55,7 +55,8 @@ export async function carregarEdicoes(batalhaId) {
     edicoes: edicoes.map((edicao) => ({
       ...edicao,
       avulsa: Boolean(edicao.avulsa),
-      rotulo: edicao.rotulo ?? null
+      rotulo: edicao.rotulo ?? null,
+      sorteio_fases: Boolean(edicao.sorteio_fases)
     })),
     temporadas: temporadasResp.data ?? []
   };

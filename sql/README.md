@@ -105,8 +105,9 @@ Regras do backup:
   lados, confrontos, ajustes, importações, rankings, listas, itens e títulos.
 - O backup geral guarda todas as batalhas **não excluídas** e um registro dos
   perfis (nome, e-mail, papel, tipo de conta, cidade e data de criação).
-- Edições avulsas entram no JSON com `avulsa: true` e `rotulo` (sem número nem
-  temporada). A restauração valida o rótulo (1 a 80 caracteres) e recusa
+- Edições avulsas entram no JSON com `avulsa: true`, `rotulo` e
+  `sorteio_fases` (sem número nem temporada). A restauração valida o rótulo
+  (1 a 80 caracteres), restaura `sorteio_fases` (padrão `false`) e recusa
   backup com avulsa que tenha número ou temporada.
 - Contas de login, equipe, vínculos de MC, foto e auditoria **não** entram.
 - A restauração cria cópias novas com slug `-restaurado`, `-restaurado-2` etc.;
@@ -116,11 +117,12 @@ Regras do backup:
 - Os dois scripts são seguros para rodar mais de uma vez.
 
 > **Ordem especial (16/12/2026):** os scripts 15 e 16 agora exportam e
-> restauram os campos `avulsa` e `rotulo` das edições, criados pelo 20. Em
-> instalação nova, rode `01` a `14`, depois **`20`**, depois **`15` e `16`**,
-> e só então `17`, `18` e `19`. Quem já tinha o `15`/`16` antigos aplicados no
-> Supabase deve rodar o `20` primeiro e **reexecutar o `15` e o `16`** em
-> seguida. O `15` e o `16` são seguros para rodar mais de uma vez.
+> restauram os campos `avulsa`, `rotulo` e `sorteio_fases` das edições,
+> criados pelo 20. Em instalação nova, rode `01` a `14`, depois **`20`**,
+> depois **`15` e `16`**, e só então `17`, `18` e `19`. Quem já tinha o
+> `15`/`16` antigos aplicados no Supabase deve rodar o `20` primeiro e
+> **reexecutar o `15` e o `16`** em seguida. O `15` e o `16` são seguros para
+> rodar mais de uma vez.
 
 > O `16` depende do `15`: se rodar só o 16, ele avisa que falta a função
 > `public.exportar_batalha`. O `15` depende do `14` (tabelas de importação).
@@ -173,22 +175,24 @@ alter table public.perfis drop column if exists perfil_completo;
 E rode `02_perfis_papeis.sql` e `09_contas_mc.sql` de novo para restaurar o
 trigger anterior.
 
-## Edição avulsa, ranking anual e títulos em destaque do MC
+## Edição avulsa, ranking anual, títulos em destaque do MC e sorteio em todas as fases
 
 Depois do `14` — e **antes de rodar/reexecutar o `15` e o `16`** — rode:
 
 | Ordem | Arquivo | O que faz | Como conferir |
 |---|---|---|---|
-| 20 | `20_edicao_avulsa_destaques_mc.sql` | Adiciona `public.edicoes.avulsa` e `public.edicoes.rotulo` e a trava `edicoes_tipo_coerente` (normal exige temporada aberta, número inteiro ≥ 1 e `temporada_id`; avulsa exige `temporada_id` e `numero` nulos e rótulo de 1 a 80 caracteres, sem espaços nas pontas). Recria `public.salvar_edicao(uuid, uuid, integer, jsonb)` e `public.publicar_edicao(uuid, integer)` aceitando o tipo avulsa e mantendo `conta_pontos` como escolha da edição. Cria `public.destaques_mc` (RLS, só o próprio MC lê e grava; público não acessa a tabela), `public.listar_titulos_do_mc()`, `public.salvar_destaques_mc(uuid[], uuid[])` e `public.listar_destaques_do_mc_publico(uuid)` (somente leitura pública via função). | O select final mostra `coluna_avulsa = true`, `coluna_rotulo = true`, `salvar_edicao = true`, `publicar_edicao = true`, `tabela_destaques = true`, `listar_titulos_mc = true`, `salvar_destaques_mc = true`, `destaques_publicos = true`, `anon_le_destaques = true` e `anon_lista_titulos = false`. |
+| 20 | `20_edicao_avulsa_destaques_mc.sql` | Adiciona `public.edicoes.avulsa`, `public.edicoes.rotulo` e `public.edicoes.sorteio_fases` (booleano, padrão falso) e a trava `edicoes_tipo_coerente` (normal exige temporada aberta, número inteiro ≥ 1 e `temporada_id`; avulsa exige `temporada_id` e `numero` nulos e rótulo de 1 a 80 caracteres, sem espaços nas pontas). Recria `public.salvar_edicao(uuid, uuid, integer, jsonb)` (aceita o tipo avulsa, guarda `sorteio_fases` e mantém `conta_pontos` como escolha da edição) e `public.publicar_edicao(uuid, integer)` (avulsa não exige temporada aberta; no sorteio em todas as fases, todo vencedor de fase não final precisa aparecer na fase seguinte). Cria `public.destaques_mc` (RLS, só o próprio MC lê e grava; público não acessa a tabela), `public.listar_titulos_do_mc()`, `public.salvar_destaques_mc(uuid[], uuid[])` e `public.listar_destaques_do_mc_publico(uuid)` (somente leitura pública via função). | O select final mostra `coluna_avulsa = true`, `coluna_rotulo = true`, `coluna_sorteio_fases = true`, `salvar_edicao = true`, `publicar_edicao = true`, `tabela_destaques = true`, `listar_titulos_mc = true`, `salvar_destaques_mc = true`, `destaques_publicos = true`, `anon_le_destaques = true` e `anon_lista_titulos = false`. |
 
 > **Ordem no Supabase:** rode o `20` primeiro. Depois **reexecute o
 > `15_backup_exportacao.sql` e o `16_backup_restauracao.sql`**, porque os
-> scripts anteriores à avulsa não exportavam nem restauravam `avulsa` e
-> `rotulo`. Em instalação nova: `01` a `14` → `20` → `15` e `16` → `17` a `19`.
-> O `20` é seguro para rodar mais de uma vez. Se rodar o `07` de novo depois
-> dele, rode o `20` em seguida (o `07` recria `salvar_edicao` e
-> `publicar_edicao` sem o ramo avulsa). Se rodar o `20` de novo, reexecute o
-> `15` e o `16` depois.
+> scripts anteriores à avulsa não exportavam nem restauravam `avulsa`,
+> `rotulo` e `sorteio_fases`. Em instalação nova: `01` a `14` → `20` → `15` e
+> `16` → `17` a `19`. O `20` é seguro para rodar mais de uma vez: se Arthur já
+> tiver rodado uma versão anterior do `20` (sem `sorteio_fases`), basta rodar o
+> arquivo final de novo e reexecutar `15` e `16` em seguida. Se rodar o `07` de
+> novo depois dele, rode o `20` em seguida (o `07` recria `salvar_edicao` e
+> `publicar_edicao` sem o ramo avulsa nem `sorteio_fases`). Se rodar o `20` de
+> novo, reexecute o `15` e o `16` depois.
 
 Regras da edição avulsa:
 
@@ -202,6 +206,27 @@ Regras da edição avulsa:
   MC** (`#/mc`) e aparecem na aba **Geral** do perfil público; valem títulos do
   sistema (inclusive avulsos) e títulos do histórico importado. Títulos
   cancelados ou sem resultado e batalhas excluídas/desativadas não aparecem.
+
+Regras do sorteio em todas as fases:
+
+- `public.edicoes.sorteio_fases` é um booleano (padrão `false`) marcado no
+  passo 2 do assistente no lugar de “Lados por confronto”; `lados_por_confronto`
+  continua 2. Marcar ou desmarcar não apaga os confrontos já montados.
+- A primeira fase (e a pré-fase, quando houver) continua preenchida à mão como
+  hoje, com os nomes digitados direto nos confrontos. Com o sorteio marcado, as
+  fases seguintes da chave principal (`segunda`, `semifinal` e `final`) não
+  recebem o vencedor pela posição: cada vaga mostra um select com os vencedores
+  da fase anterior, no formato “Vencedor do confronto N — Nome”.
+- Cada vencedor da fase anterior só pode ser usado uma vez na fase seguinte e
+  todos precisam ser usados; a fase seguinte só libera quando a anterior
+  estiver completa. Enquanto a anterior não termina, a seguinte fica
+  desabilitada (“Aguardando a fase anterior”); escolhas salvas que ficaram
+  inválidas aparecem marcadas em vermelho para o organizador trocar.
+- O cliente valida antes de salvar (`validarSorteioDasFases`) e o banco recusa
+  a publicação (`publicar_edicao`) quando algum vencedor de `primeira`,
+  `segunda` ou `semifinal` não aparece na fase seguinte. A pré-fase continua
+  conferida à parte (`validarVencedoresDaPreFase`).
+- O sorteio em todas as fases é exportado e restaurado pelo backup (`15`/`16`).
 
 ## Antes de rodar
 
