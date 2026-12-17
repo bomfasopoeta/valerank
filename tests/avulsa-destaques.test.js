@@ -13,11 +13,7 @@ import {
   compararEdicoesPublicas,
   montarCampeoes
 } from '../js/core/publico.js';
-import {
-  avulsasDoMc,
-  montarHistoricoDoMc,
-  titulosSistemaDoMc
-} from '../js/core/mc-publico.js';
+import { montarHistoricoDoMc } from '../js/core/mc-publico.js';
 import { renderizarEdicao } from '../js/telas/batalha-edicao-html.js';
 import { renderizarEdicoes } from '../js/telas/batalha-edicoes-html.js';
 import {
@@ -261,7 +257,7 @@ test('campeões incluem avulsas com rótulo próprio e contam títulos', () => {
   assert.equal(campeoes.totais.find((linha) => linha.mcId === 'A').titulos, 2);
 });
 
-test('histórico do MC ganha títulos do sistema e avulsas com estatísticas', () => {
+test('histórico do MC não cria seções automáticas de títulos nem de avulsas', () => {
   const grupo = {
     batalhaId: 'b1',
     batalhaNome: 'Batalha A',
@@ -294,27 +290,8 @@ test('histórico do MC ganha títulos do sistema e avulsas com estatísticas', (
     historico: { rankings: [], titulos: [] }
   };
 
-  const titulos = titulosSistemaDoMc(grupo, dados);
-  assert.equal(titulos.length, 3);
-  assert.deepEqual(titulos.map((titulo) => titulo.rotulo), ['Racha de Dezembro', 'Copa de Verão', 'Edição 2']);
-
-  const avulsas = avulsasDoMc(grupo, dados);
-  assert.equal(avulsas.length, 2);
-  const fora = avulsas.find((linha) => linha.edicaoId === 'av-2');
-  assert.equal(fora.foraDoRanking, true);
-  assert.equal(fora.contaPontos, false);
-  assert.equal(fora.pontos, 0);
-  assert.equal(fora.titulos, 1);
-  assert.ok(fora.twolalas > 0);
-  assert.equal(fora.participacoes, 1);
-  const dentro = avulsas.find((linha) => linha.edicaoId === 'av-1');
-  assert.equal(dentro.foraDoRanking, false);
-  assert.ok(dentro.pontos > 0);
-
   const historico = montarHistoricoDoMc([grupo], new Map([['b1', dados]]));
-  assert.equal(historico.length, 1);
-  assert.equal(historico[0].titulosSistema.length, 3);
-  assert.equal(historico[0].avulsas.length, 2);
+  assert.deepEqual(historico, []);
 });
 
 test('assistente de edição mostra avulsa no passo 1 e no resumo', () => {
@@ -521,7 +498,7 @@ test('página pública lista, detalha e aponta avulsas pelo id', () => {
   assert.match(perfilBatalha, /edicao=av-2/);
 });
 
-test('perfil público do MC mostra destaques, títulos do sistema e avulsas', () => {
+test('perfil público do MC mostra só os destaques escolhidos e não lista avulsas separadas', () => {
   const destaques = [{
     tipo: 'edicao',
     edicao_id: 'av-1',
@@ -546,6 +523,7 @@ test('perfil público do MC mostra destaques, títulos do sistema e avulsas', ()
   assert.match(geral, /#\/batalha\/batalha-a/);
   assert.match(geral, /Nenhuma batalha com temporada aberta no momento\./);
   assert.doesNotMatch(geral, /Nenhuma batalha em disputa/);
+  assert.doesNotMatch(geral, /Edições avulsas/);
 
   const historico = [{
     batalhaId: 'b1',
@@ -608,14 +586,16 @@ test('perfil público do MC mostra destaques, títulos do sistema e avulsas', ()
     aba: 'historico',
     historico
   });
-  assert.match(abaHistorico, /Títulos do sistema/);
-  assert.match(abaHistorico, /Campeão/);
-  assert.match(abaHistorico, /Edições avulsas/);
-  assert.match(abaHistorico, /Fora do ranking/);
-  assert.match(abaHistorico, /Pontua no anual/);
-  assert.match(abaHistorico, /1 título/);
-  assert.match(abaHistorico, /2 twolalas/);
-  assert.match(abaHistorico, /1 participação/);
+  assert.doesNotMatch(abaHistorico, /Títulos do sistema/);
+  assert.doesNotMatch(abaHistorico, /Edições avulsas/);
+  assert.doesNotMatch(abaHistorico, /Fora do ranking/);
+  assert.doesNotMatch(abaHistorico, /Pontua no anual/);
+  assert.doesNotMatch(abaHistorico, /Copa de Verão/);
+  assert.doesNotMatch(abaHistorico, /Racha/);
+
+  const vazio = renderizarMcGeral({ mcId: 'mc-1', nome: 'MC Um', aba: 'historico', historico: [] });
+  assert.match(vazio, /Nenhum histórico ainda/);
+  assert.match(vazio, /ficam em destaque na aba Geral/);
 });
 
 test('painel do MC lista títulos para destaque e estados de erro/vazio', () => {
@@ -648,6 +628,7 @@ test('painel do MC lista títulos para destaque e estados de erro/vazio', () => 
   ];
   const html = renderizarAreaMc({ perfil, titulosDestaques: titulos });
   assert.match(html, /Títulos em destaque/);
+  assert.match(html, /Você decide o que aparece em destaque/);
   assert.match(html, /data-form="destaques-mc"/);
   assert.match(html, /data-edicao-id="e1"[\s\S]*checked/);
   assert.match(html, /data-titulo-id="t1"[\s\S]*>/);

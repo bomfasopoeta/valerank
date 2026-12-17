@@ -381,8 +381,8 @@ function secaoDestaquesMc({ pendente = false, titulos = [], erro = null } = {}) 
     <section class="cartao mc__bloco" aria-labelledby="titulo-destaques-mc">
       <h2 class="mc__subtitulo" id="titulo-destaques-mc">Títulos em destaque</h2>
       <p class="mc__ajuda">
-        Marque os títulos que aparecem em destaque na aba Geral do seu perfil público.
-        Vale para títulos de edições do sistema (inclusive avulsas) e do histórico importado.
+        Você decide o que aparece em destaque na aba Geral do seu perfil público.
+        Marque os títulos de edições do sistema (inclusive avulsas) e do histórico importado que quer exibir.
       </p>
       ${conteudo}
     </section>

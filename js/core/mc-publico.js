@@ -2,16 +2,7 @@
 // mesma conta (resolvida no banco), separa o que está em disputa do histórico
 // e casa o histórico importado pelo id ou pelo nome/apelido. Sem DOM e sem
 // rede, para poder testar no Node.
-import {
-  ehEdicaoAvulsa,
-  montarEntradaPontuacao,
-  rotuloEdicao
-} from './edicao.js';
-import {
-  anoDaEdicao,
-  calcularRankingPublico,
-  vencedoresDaEdicao
-} from './publico.js';
+import { calcularRankingPublico } from './publico.js';
 
 function chaveNome(valor) {
   return String(valor ?? '')
@@ -340,129 +331,9 @@ export function historicoImportadoDoMc(grupo, historico = {}) {
 }
 
 /**
- * Títulos do sistema (edições publicadas em que algum nome da conta foi
- * campeão), inclusive de temporada aberta e avulsas.
- */
-export function titulosSistemaDoMc(grupo, dados) {
-  if (!dados || dados.erro) return [];
-
-  const ids = new Set((grupo?.nomes ?? []).map((nome) => nome.mcId));
-  const edicoes = Array.isArray(dados.edicoes) ? dados.edicoes : [];
-  const porEdicao = dados.porEdicao instanceof Map ? dados.porEdicao : new Map();
-  const titulos = [];
-
-  for (const edicao of edicoes) {
-    if (edicao?.status && edicao.status !== 'publicada') continue;
-    const item = porEdicao.get(edicao.id);
-    if (!item) continue;
-
-    const { mcIds } = vencedoresDaEdicao({
-      confrontos: item.confrontos,
-      lados: item.lados
-    });
-    const mcId = mcIds.find((id) => ids.has(id));
-    if (!mcId) continue;
-
-    titulos.push({
-      edicaoId: edicao.id,
-      rotulo: rotuloEdicao(edicao),
-      avulsa: ehEdicaoAvulsa(edicao),
-      data: edicao.data ?? null,
-      ano: anoDaEdicao(edicao),
-      temporadaId: edicao.temporada_id ?? null,
-      mcId,
-      mcNome: nomeDoMcNoGrupo(grupo, mcId)
-    });
-  }
-
-  return titulos.sort((a, b) => (
-    String(b.data ?? '').localeCompare(String(a.data ?? ''))
-    || String(a.rotulo).localeCompare(String(b.rotulo), 'pt-BR')
-  ));
-}
-
-const PESO_FASE_MC = Object.freeze({
-  campeao: 6,
-  vice: 5,
-  semifinal: 4,
-  segunda: 3,
-  primeira: 2,
-  pre: 1
-});
-
-function compararCampanhasDoMc(a, b) {
-  const forca = (campanha) => [
-    Number(campanha?.titulos ?? 0),
-    Number(campanha?.vices ?? 0),
-    PESO_FASE_MC[campanha?.faseParou] ?? 0,
-    Number(campanha?.pontos ?? 0),
-    Number(campanha?.twolalas ?? 0)
-  ];
-  const fa = forca(a);
-  const fb = forca(b);
-  for (let i = 0; i < fa.length; i += 1) {
-    if (fa[i] !== fb[i]) return fb[i] - fa[i];
-  }
-  return 0;
-}
-
-/**
- * Edições avulsas publicadas das quais algum nome da conta participou, com a
- * melhor campanha entre os nomes (nunca somando nomes diferentes). A avulsa
- * desmarcada ("fora do ranking") aparece com as estatísticas e a marca.
- */
-export function avulsasDoMc(grupo, dados) {
-  if (!dados || dados.erro) return [];
-
-  const ids = new Set((grupo?.nomes ?? []).map((nome) => nome.mcId));
-  const edicoes = Array.isArray(dados.edicoes) ? dados.edicoes : [];
-  const porEdicao = dados.porEdicao instanceof Map ? dados.porEdicao : new Map();
-  const avulsas = [];
-
-  for (const edicao of edicoes) {
-    if (!ehEdicaoAvulsa(edicao)) continue;
-    if (edicao?.status && edicao.status !== 'publicada') continue;
-    const item = porEdicao.get(edicao.id);
-    if (!item) continue;
-
-    const resultado = montarEntradaPontuacao({
-      edicao,
-      lados: item.lados,
-      confrontos: item.confrontos
-    });
-    const campanhas = (resultado?.mcs ?? [])
-      .filter((campanha) => ids.has(campanha.mcId))
-      .sort(compararCampanhasDoMc);
-    const melhor = campanhas[0];
-    if (!melhor) continue;
-
-    avulsas.push({
-      edicaoId: edicao.id,
-      rotulo: rotuloEdicao(edicao),
-      data: edicao.data ?? null,
-      ano: anoDaEdicao(edicao),
-      mcId: melhor.mcId,
-      nome: nomeDoMcNoGrupo(grupo, melhor.mcId),
-      pontos: Number(melhor.pontos ?? 0),
-      twolalas: Number(melhor.twolalas ?? 0),
-      titulos: Number(melhor.titulos ?? 0),
-      vices: Number(melhor.vices ?? 0),
-      participacoes: Number(melhor.participacoes ?? 0),
-      faseParou: melhor.faseParou ?? null,
-      contaPontos: edicao.conta_pontos !== false,
-      foraDoRanking: edicao.conta_pontos === false
-    });
-  }
-
-  return avulsas.sort((a, b) => (
-    String(b.data ?? '').localeCompare(String(a.data ?? ''))
-    || String(a.rotulo).localeCompare(String(b.rotulo), 'pt-BR')
-  ));
-}
-
-/**
- * Junta, por batalha, as temporadas encerradas, o histórico importado, os
- * títulos do sistema e as edições avulsas. Batalhas sem nada no histórico
+ * Junta, por batalha, as temporadas encerradas e o histórico importado.
+ * Títulos e edições avulsas não entram aqui: o MC escolhe o que exibir em
+ * “Títulos em destaque” no próprio perfil. Batalhas sem nada no histórico
  * ficam de fora; batalhas com erro continuam na lista para a tela avisar.
  */
 export function montarHistoricoDoMc(grupos = [], dadosPorBatalha = new Map()) {
@@ -474,16 +345,12 @@ export function montarHistoricoDoMc(grupos = [], dadosPorBatalha = new Map()) {
       ? historicoDasTemporadas(grupo, dados)
       : { erro: null, temporadas: [] };
     const importado = historicoImportadoDoMc(grupo, dados?.historico ?? {});
-    const titulosSistema = titulosSistemaDoMc(grupo, dados);
-    const avulsas = avulsasDoMc(grupo, dados);
     const erro = Boolean(dados?.erro) || Boolean(temporadas.erro);
 
     if (
       !erro
       && temporadas.temporadas.length === 0
       && importado.anos.length === 0
-      && titulosSistema.length === 0
-      && avulsas.length === 0
     ) {
       continue;
     }
@@ -496,9 +363,7 @@ export function montarHistoricoDoMc(grupos = [], dadosPorBatalha = new Map()) {
       nomes: grupo.nomes,
       erro,
       temporadas: temporadas.temporadas,
-      importado,
-      titulosSistema,
-      avulsas
+      importado
     });
   }
 

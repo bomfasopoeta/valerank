@@ -1,4 +1,8 @@
 import { obterSessao, observarSessao } from './auth.js';
+import {
+  carregarPerfilComTentativas,
+  deveReutilizarEstado
+} from './core/sessao.js';
 import { supabase } from './supabase.js';
 
 let estado = { sessao: null, perfil: null, erroPerfil: null, carregado: false };
@@ -70,7 +74,7 @@ async function aplicarSessao(sessao, minhaSequencia) {
 
   if (sessao?.user?.id) {
     try {
-      perfil = await buscarPerfil(sessao.user.id);
+      perfil = await carregarPerfilComTentativas(() => buscarPerfil(sessao.user.id));
     } catch (erro) {
       erroPerfil = erro;
       console.error('[ValeRANK] Não foi possível carregar o perfil.', erro);
@@ -87,9 +91,8 @@ async function aplicarSessao(sessao, minhaSequencia) {
 
 function sincronizar(sessao, { forcar = false } = {}) {
   const id = sessao?.user?.id ?? null;
-  const idAtual = estado.sessao?.user?.id ?? null;
 
-  if (!forcar && estado.carregado && id === idAtual) {
+  if (deveReutilizarEstado(estado, id, forcar)) {
     return Promise.resolve(estado);
   }
 

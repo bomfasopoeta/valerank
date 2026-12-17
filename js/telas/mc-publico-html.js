@@ -1,6 +1,6 @@
 // HTML do perfil público geral do MC (aba Geral e aba Histórico). Sem rede:
 // recebe os grupos já carregados e monta a página.
-import { formatarData, formatarDataSimples } from '../core/formato.js';
+import { formatarData } from '../core/formato.js';
 import { escaparHtml, estadoVazio } from '../ui/componentes.js';
 
 const ROTULOS_METRICA = Object.freeze({
@@ -249,48 +249,6 @@ function blocoDestaques(destaques = []) {
   `;
 }
 
-function linhaTituloSistema(titulo) {
-  return `
-    <div class="mc-geral__temporada-linha">
-      <div class="mc-geral__temporada-topo">
-        <strong>${escaparHtml(titulo.rotulo)}</strong>
-        <span class="selo selo--neon">Campeão</span>
-      </div>
-      <p class="mc-geral__temporada-numeros">
-        ${escaparHtml(titulo.mcNome)} · ${escaparHtml(titulo.ano)}
-      </p>
-      ${titulo.data
-        ? `<p class="publico__nota">${escaparHtml(formatarDataSimples(titulo.data))}</p>`
-        : ''}
-    </div>
-  `;
-}
-
-function linhaAvulsa(avulsa) {
-  const selo = avulsa.foraDoRanking
-    ? '<span class="selo">Fora do ranking</span>'
-    : '<span class="selo selo--verde">Pontua no anual</span>';
-
-  return `
-    <div class="mc-geral__temporada-linha">
-      <div class="mc-geral__temporada-topo">
-        <strong>${escaparHtml(avulsa.rotulo)}</strong>
-        ${selo}
-      </div>
-      <p class="mc-geral__temporada-numeros">
-        ${escaparHtml(avulsa.nome)} ·
-        ${plural(avulsa.titulos, 'título', 'títulos')} ·
-        ${plural(avulsa.vices, 'vice', 'vices')} ·
-        ${plural(avulsa.twolalas, 'twolala', 'twolalas')} ·
-        ${plural(avulsa.participacoes, 'participação', 'participações')}
-      </p>
-      ${avulsa.data
-        ? `<p class="publico__nota">${escaparHtml(formatarDataSimples(avulsa.data))}</p>`
-        : ''}
-    </div>
-  `;
-}
-
 function blocoDeHistorico(item) {
   const titulo = item.batalhaSlug
     ? `<a href="${hrefBatalha(item.batalhaSlug)}">${escaparHtml(item.batalhaNome)}</a>`
@@ -315,31 +273,6 @@ function blocoDeHistorico(item) {
         <p class="publico__nota">
           O histórico importado é só registro: não entra no ranking calculado
           nem na contagem de títulos do sistema.
-        </p>
-      </section>
-    `
-    : '';
-
-  const titulosSistema = Array.isArray(item.titulosSistema) && item.titulosSistema.length > 0
-    ? `
-      <section class="mc-geral__historico-secao">
-        <h3 class="publico__subtitulo">Títulos do sistema</h3>
-        <div class="mc-geral__temporadas-lista">
-          ${item.titulosSistema.map(linhaTituloSistema).join('')}
-        </div>
-      </section>
-    `
-    : '';
-
-  const avulsas = Array.isArray(item.avulsas) && item.avulsas.length > 0
-    ? `
-      <section class="mc-geral__historico-secao">
-        <h3 class="publico__subtitulo">Edições avulsas</h3>
-        <div class="mc-geral__temporadas-lista">
-          ${item.avulsas.map(linhaAvulsa).join('')}
-        </div>
-        <p class="publico__nota">
-          Edição avulsa sem a marcação de pontos continua no histórico, mas não entra em nenhum ranking.
         </p>
       </section>
     `
@@ -374,8 +307,6 @@ function blocoDeHistorico(item) {
         ? '<p class="mc-vazio mc-vazio--erro" role="alert">Não foi possível carregar os dados desta batalha.</p>'
         : ''}
       ${temporadas}
-      ${titulosSistema}
-      ${avulsas}
       ${importado}
       ${detalhes}
     </article>
@@ -416,7 +347,7 @@ function abaHistorico({ historico = [] }) {
   if (historico.length === 0) {
     return estadoVazio({
       titulo: 'Nenhum histórico ainda',
-      texto: 'Temporadas encerradas, títulos, edições avulsas e rankings importados aparecem aqui quando existirem.'
+      texto: 'Temporadas encerradas e rankings importados aparecem aqui quando existirem. Os títulos que você escolher ficam em destaque na aba Geral.'
     });
   }
 

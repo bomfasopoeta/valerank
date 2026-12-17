@@ -6,6 +6,7 @@ import {
   urlRetornoOAuth
 } from './core/oauth.js';
 import { normalizarEmail } from './core/validacao-auth.js';
+import { adiarSessao } from './core/sessao.js';
 
 function erroComCodigo(mensagem, code) {
   const erro = new Error(mensagem);
@@ -130,7 +131,10 @@ export async function sair() {
 
 export function observarSessao(callback) {
   const { data } = supabase.auth.onAuthStateChange((_evento, sessao) => {
-    callback(sessao);
+    // O callback do Supabase roda no meio da sincronização da sessão (e de
+    // avisos entre abas), quando o storage desta aba pode ainda não ter o
+    // token novo. Adia para as consultas autenticadas não saírem sem token.
+    adiarSessao(callback, sessao);
   });
   return () => data.subscription.unsubscribe();
 }
