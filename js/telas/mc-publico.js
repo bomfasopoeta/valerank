@@ -6,7 +6,7 @@ import {
   separarBatalhasDoMc
 } from '../core/mc-publico.js';
 import { mensagemErroAuth } from '../core/validacao-auth.js';
-import { listarBatalhasDoMcPublico } from '../dados/mc.js';
+import { listarBatalhasDoMcPublico, listarDestaquesDoMcPublico } from '../dados/mc.js';
 import { carregarDadosPublicos } from '../dados/publico.js';
 import { renderizarAvisoPublico } from './batalha-publica-html.js';
 import { renderizarMcGeral } from './mc-publico-html.js';
@@ -30,7 +30,10 @@ export const telaMcGeral = {
   async render({ params, query }) {
     const mcId = params.mcId;
 
-    const { data, error } = await listarBatalhasDoMcPublico(mcId);
+    const [{ data, error }, destaquesResp] = await Promise.all([
+      listarBatalhasDoMcPublico(mcId),
+      listarDestaquesDoMcPublico(mcId)
+    ]);
     if (error) {
       tituloAtual = 'MC — ValeRANK';
       return renderizarAvisoPublico({
@@ -71,6 +74,7 @@ export const telaMcGeral = {
       apelidos: apelidosDaConta(grupos, nome),
       aba: query.get('aba') === 'historico' ? 'historico' : 'geral',
       disputas,
+      destaques: destaquesResp?.error ? [] : (destaquesResp?.data ?? []),
       historico: montarHistoricoDoMc(grupos, dadosPorBatalha),
       totalBatalhas: grupos.length
     });

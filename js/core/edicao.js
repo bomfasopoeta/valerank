@@ -65,6 +65,25 @@ export function rotuloEfeitoEspecial(valor) {
   return EFEITOS_ESPECIAIS.find((efeito) => efeito.valor === valor)?.rotulo ?? '—';
 }
 
+export function ehEdicaoAvulsa(edicao = {}) {
+  return Boolean(edicao?.avulsa);
+}
+
+/** Rótulo público: normal usa o número; avulsa usa o nome livre digitado. */
+export function rotuloEdicao(edicao = {}) {
+  if (ehEdicaoAvulsa(edicao)) {
+    return normalizarTexto(edicao.rotulo) || 'Edição avulsa';
+  }
+  return `Edição ${edicao?.numero ?? ''}`.trim();
+}
+
+/** Parâmetro `edicao` da URL pública: número na normal, id na avulsa. */
+export function parametroEdicaoPublica(edicao = {}) {
+  return ehEdicaoAvulsa(edicao)
+    ? String(edicao?.id ?? '')
+    : String(edicao?.numero ?? '');
+}
+
 export function sugerirNumeroEdicao(edicoes = []) {
   let maior = 0;
   for (const edicao of Array.isArray(edicoes) ? edicoes : []) {
@@ -76,18 +95,27 @@ export function sugerirNumeroEdicao(edicoes = []) {
 
 export function validarEdicao(edicao = {}) {
   const erros = {};
-  const numero = inteiro(edicao.numero);
+  const avulsa = ehEdicaoAvulsa(edicao);
 
-  if (numero === null || numero < 1) {
-    erros.numero = 'Informe um número inteiro maior que zero.';
+  if (avulsa) {
+    const rotulo = normalizarTexto(edicao.rotulo);
+    if (rotulo.length < 1 || rotulo.length > 80) {
+      erros.rotulo = 'Informe o nome da edição avulsa (1 a 80 caracteres).';
+    }
+  } else {
+    const numero = inteiro(edicao.numero);
+
+    if (numero === null || numero < 1) {
+      erros.numero = 'Informe um número inteiro maior que zero.';
+    }
+
+    if (!String(edicao.temporada_id ?? '').trim()) {
+      erros.temporada_id = 'Escolha a temporada.';
+    }
   }
 
   if (!dataValida(edicao.data)) {
     erros.data = 'Informe uma data válida.';
-  }
-
-  if (!String(edicao.temporada_id ?? '').trim()) {
-    erros.temporada_id = 'Escolha a temporada.';
   }
 
   const tamanhoLado = inteiro(edicao.tamanho_lado);
@@ -437,7 +465,12 @@ export function resumoPublicacao({
 } = {}) {
   const pendencias = [];
 
-  if (!temporadaAberta) {
+  if (ehEdicaoAvulsa(edicao)) {
+    const rotulo = normalizarTexto(edicao.rotulo);
+    if (rotulo.length < 1 || rotulo.length > 80) {
+      pendencias.push('Informe o nome da edição avulsa.');
+    }
+  } else if (!temporadaAberta) {
     pendencias.push('A temporada precisa estar aberta.');
   }
 

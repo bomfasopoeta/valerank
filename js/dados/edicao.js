@@ -11,11 +11,19 @@ export function ordenarConfrontos(confrontos = []) {
   });
 }
 
+const CAMPOS_EDICAO = 'id, numero, data, status, tamanho_chave, formato_chave, tamanho_lado, temporada_id, versao, especial, especial_nome, publicada_em, avulsa, rotulo';
+const CAMPOS_EDICAO_LEGADO = 'id, numero, data, status, tamanho_chave, formato_chave, tamanho_lado, temporada_id, versao, especial, especial_nome, publicada_em';
+
+function colunaNovaAusente(error) {
+  return error?.code === '42703'
+    || /avulsa|rotulo/.test(error?.message ?? '');
+}
+
 export async function carregarEdicoes(batalhaId) {
   const [edicoesResp, temporadasResp] = await Promise.all([
     supabase
       .from('edicoes')
-      .select('id, numero, data, status, tamanho_chave, formato_chave, tamanho_lado, temporada_id, versao, especial, especial_nome, publicada_em')
+      .select(CAMPOS_EDICAO)
       .eq('batalha_id', batalhaId)
       .order('numero', { ascending: false }),
     supabase
@@ -25,11 +33,30 @@ export async function carregarEdicoes(batalhaId) {
       .order('criado_em', { ascending: false })
   ]);
 
-  if (edicoesResp.error) return { erro: edicoesResp.error };
+  let edicoes = edicoesResp.data ?? [];
+  let erroEdicoes = edicoesResp.error;
+
+  // Compatibilidade durante a atualização: o site novo pode abrir antes de o
+  // SQL 20 ser rodado, quando avulsa/rotulo ainda não existem.
+  if (colunaNovaAusente(erroEdicoes)) {
+    const legado = await supabase
+      .from('edicoes')
+      .select(CAMPOS_EDICAO_LEGADO)
+      .eq('batalha_id', batalhaId)
+      .order('numero', { ascending: false });
+    edicoes = legado.data ?? [];
+    erroEdicoes = legado.error;
+  }
+
+  if (erroEdicoes) return { erro: erroEdicoes };
   if (temporadasResp.error) return { erro: temporadasResp.error };
 
   return {
-    edicoes: edicoesResp.data ?? [],
+    edicoes: edicoes.map((edicao) => ({
+      ...edicao,
+      avulsa: Boolean(edicao.avulsa),
+      rotulo: edicao.rotulo ?? null
+    })),
     temporadas: temporadasResp.data ?? []
   };
 }

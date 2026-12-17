@@ -1,13 +1,15 @@
 import { supabase } from '../supabase.js';
 import { carregarHistoricoPublico } from './importador.js';
 
-const CAMPOS_EDICAO = [
+const CAMPOS_EDICAO_BASE = [
   'id', 'numero', 'data', 'temporada_id', 'tamanho_chave', 'formato_chave',
   'tamanho_lado', 'lados_por_confronto', 'rounds', 'conta_pontos',
   'especial', 'especial_nome', 'especial_efeito', 'especial_multiplicador',
   'especial_bonus', 'especial_afeta_twolala', 'wo_ausente_pontua',
   'wo_como_twolala', 'regras_snapshot', 'publicada_em', 'mvp_mc_id'
-].join(', ');
+];
+const CAMPOS_EDICAO = [...CAMPOS_EDICAO_BASE, 'avulsa', 'rotulo'].join(', ');
+const CAMPOS_EDICAO_LEGADO = CAMPOS_EDICAO_BASE.join(', ');
 
 /**
  * Batalhas ativas para a busca pública. A RLS já esconde as desativadas e
@@ -58,7 +60,7 @@ function normalizarHistorico(dados) {
  * foi rodado, a página continua funcionando sem eles.
  */
 export async function carregarDadosPublicos(batalhaId) {
-  const [temporadasResp, edicoesResp, mcsResp, cidadesResp, ajustesResp, historicoResp] = await Promise.all([
+  let [temporadasResp, edicoesResp, mcsResp, cidadesResp, ajustesResp, historicoResp] = await Promise.all([
     supabase
       .from('temporadas')
       .select('id, nome, encerrada_em, criado_em')
@@ -80,10 +82,28 @@ export async function carregarDadosPublicos(batalhaId) {
     carregarHistoricoPublico(batalhaId)
   ]);
 
+  // Compatibilidade durante a atualização: antes do SQL 20 as colunas
+  // avulsa/rotulo ainda não existem.
+  if (
+    edicoesResp.error?.code === '42703'
+    || /avulsa|rotulo/.test(edicoesResp.error?.message ?? '')
+  ) {
+    edicoesResp = await supabase
+      .from('edicoes')
+      .select(CAMPOS_EDICAO_LEGADO)
+      .eq('batalha_id', batalhaId)
+      .eq('status', 'publicada')
+      .order('numero');
+  }
+
   const erro = temporadasResp.error || edicoesResp.error || mcsResp.error;
   if (erro) return { erro };
 
-  const edicoes = edicoesResp.data ?? [];
+  const edicoes = (edicoesResp.data ?? []).map((edicao) => ({
+    ...edicao,
+    avulsa: Boolean(edicao.avulsa),
+    rotulo: edicao.rotulo ?? null
+  }));
   const temporadas = temporadasResp.data ?? [];
   const ajustes = ajustesResp.error ? [] : (ajustesResp.data ?? []);
   const historico = historicoResp.error

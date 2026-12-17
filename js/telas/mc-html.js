@@ -316,12 +316,87 @@ export function renderizarResumoMc(resumos = []) {
   return `<div class="mc-batalhas">${lista.map(resumoDeUmaBatalha).join('')}</div>`;
 }
 
+function secaoDestaquesMc({ pendente = false, titulos = [], erro = null } = {}) {
+  const lista = Array.isArray(titulos) ? titulos : [];
+
+  let conteudo;
+  if (pendente) {
+    conteudo = '<p class="mc-vazio">Os destaques ficam disponíveis depois que sua conta de MC for aprovada.</p>';
+  } else if (erro) {
+    conteudo = '<p class="mc-vazio mc-vazio--erro" role="alert">Não foi possível carregar seus títulos agora. Tente de novo mais tarde.</p>';
+  } else if (lista.length === 0) {
+    conteudo = `
+      <p class="mc-vazio">
+        Nenhum título seu disponível para destaque ainda. Títulos de edições publicadas em que você
+        foi campeão (inclusive avulsas) e do histórico importado aparecem aqui.
+      </p>
+    `;
+  } else {
+    conteudo = `
+      <form class="mc-destaques-form" data-form="destaques-mc" novalidate>
+        <ul class="mc-destaques">
+          ${lista.map((titulo) => {
+            const tipo = titulo?.tipo === 'titulo_historico' ? 'Histórico' : 'Sistema';
+            const meta = [titulo?.batalha_nome, titulo?.ano].filter(Boolean).join(' · ');
+            const data = titulo?.data ? formatarData(titulo.data) : '';
+            const etiqueta = titulo?.etiqueta
+              ? `<span class="selo">${escaparHtml(titulo.etiqueta)}</span>`
+              : '';
+
+            return `
+              <li class="mc-destaques__item">
+                <label class="campo__check">
+                  <input
+                    type="checkbox"
+                    name="destaque"
+                    value="${escaparHtml(titulo?.chave ?? '')}"
+                    data-edicao-id="${escaparHtml(titulo?.edicao_id ?? '')}"
+                    data-titulo-id="${escaparHtml(titulo?.titulo_historico_id ?? '')}"
+                    ${titulo?.destaque ? 'checked' : ''}
+                  >
+                  <span class="mc-destaques__texto">
+                    <strong>${escaparHtml(titulo?.titulo ?? 'Título')}</strong>
+                    <span class="selo">${tipo}</span>
+                    ${etiqueta}
+                    ${meta
+                      ? `<span class="mc-destaques__meta">${escaparHtml(meta)}${data ? ` · ${escaparHtml(data)}` : ''}</span>`
+                      : ''}
+                  </span>
+                </label>
+              </li>
+            `;
+          }).join('')}
+        </ul>
+        <p class="mc-vazio mc-vazio--erro" data-erro="destaques" role="alert" hidden></p>
+        <button
+          class="botao botao--principal botao--pequeno"
+          type="submit"
+          data-acao="salvar-destaques"
+        >Salvar destaques</button>
+      </form>
+    `;
+  }
+
+  return `
+    <section class="cartao mc__bloco" aria-labelledby="titulo-destaques-mc">
+      <h2 class="mc__subtitulo" id="titulo-destaques-mc">Títulos em destaque</h2>
+      <p class="mc__ajuda">
+        Marque os títulos que aparecem em destaque na aba Geral do seu perfil público.
+        Vale para títulos de edições do sistema (inclusive avulsas) e do histórico importado.
+      </p>
+      ${conteudo}
+    </section>
+  `;
+}
+
 export function renderizarAreaMc({
   perfil = null,
   pendente = false,
   reivindicacoes = [],
   resumos = [],
-  erroPedidos = null
+  erroPedidos = null,
+  titulosDestaques = [],
+  erroTitulosDestaques = null
 } = {}) {
   return `
     <div class="secao mc">
@@ -380,6 +455,12 @@ export function renderizarAreaMc({
             >Salvar cidade</button>
           </form>
         </section>
+
+        ${secaoDestaquesMc({
+          pendente,
+          titulos: titulosDestaques,
+          erro: erroTitulosDestaques
+        })}
 
         <section class="cartao mc__bloco" aria-labelledby="titulo-busca-mc">
           <h2 class="mc__subtitulo" id="titulo-busca-mc">Procurar meu nome</h2>

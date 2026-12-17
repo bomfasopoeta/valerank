@@ -1,7 +1,11 @@
 import { valorCidade } from '../core/cidades.js';
 import { montarResumoMc, normalizarCidade, validarCidade } from '../core/mc.js';
 import { mensagemErroAuth } from '../core/validacao-auth.js';
-import { salvarMinhaCidade } from '../dados/mc.js';
+import {
+  listarTitulosDoMc,
+  salvarDestaquesMc,
+  salvarMinhaCidade
+} from '../dados/mc.js';
 import { carregarDadosPublicos } from '../dados/publico.js';
 import { carregarEstado, obterEstado } from '../estado.js';
 import { recarregarRota } from '../router.js';
@@ -41,9 +45,19 @@ export const telaMc = {
     const { perfil } = obterEstado();
     const pendente = perfil?.papel === 'mc_pendente';
 
-    const { erro, reivindicacoes } = await carregarPedidos();
+    const podeEscolherDestaques = !pendente && perfil?.papel === 'mc';
+
+    const [{ erro, reivindicacoes }, titulosResp] = await Promise.all([
+      carregarPedidos(),
+      podeEscolherDestaques
+        ? listarTitulosDoMc()
+        : Promise.resolve({ data: [], error: null })
+    ]);
     if (erro) {
       console.error('[ValeRANK] Falha ao carregar os pedidos de vínculo.', erro);
+    }
+    if (titulosResp?.error) {
+      console.error('[ValeRANK] Falha ao carregar os títulos para destaque.', titulosResp.error);
     }
 
     const resumos = erro ? [] : await carregarResumos(reivindicacoes);
@@ -53,7 +67,9 @@ export const telaMc = {
       pendente,
       reivindicacoes,
       resumos,
-      erroPedidos: Boolean(erro)
+      erroPedidos: Boolean(erro),
+      titulosDestaques: titulosResp?.error ? [] : (titulosResp?.data ?? []),
+      erroTitulosDestaques: titulosResp?.error ?? null
     });
   },
   montar(container) {
@@ -111,6 +127,42 @@ export const telaMc = {
 
     inputCidade?.addEventListener('change', () => {
       if (erroCidade) erroCidade.hidden = true;
+    });
+
+    const formDestaques = container.querySelector('[data-form="destaques-mc"]');
+    formDestaques?.addEventListener('submit', async (evento) => {
+      evento.preventDefault();
+
+      const botao = formDestaques.querySelector('[data-acao="salvar-destaques"]');
+      const erroDestaques = formDestaques.querySelector('[data-erro="destaques"]');
+      if (erroDestaques) {
+        erroDestaques.textContent = '';
+        erroDestaques.hidden = true;
+      }
+
+      const edicoes = [];
+      const titulos = [];
+      formDestaques.querySelectorAll('input[name="destaque"]:checked').forEach((input) => {
+        if (input.dataset.edicaoId) edicoes.push(input.dataset.edicaoId);
+        if (input.dataset.tituloId) titulos.push(input.dataset.tituloId);
+      });
+
+      definirCarregando(botao, true, 'Salvando…');
+      try {
+        const { error } = await salvarDestaquesMc(edicoes, titulos);
+        if (error) throw error;
+        toast('Destaques salvos.', 'sucesso');
+        await recarregarRota();
+      } catch (erro) {
+        console.error('[ValeRANK] Falha ao salvar os destaques do MC.', erro);
+        const mensagem = mensagemErroAuth(erro);
+        if (erroDestaques) {
+          erroDestaques.textContent = mensagem;
+          erroDestaques.hidden = false;
+        }
+        toast(mensagem, 'erro');
+        definirCarregando(botao, false);
+      }
     });
 
     const form = container.querySelector('[data-form="busca-mc"]');

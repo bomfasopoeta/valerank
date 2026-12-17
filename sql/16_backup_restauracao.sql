@@ -86,6 +86,7 @@ declare
   v_nome text;
   v_normalizado text;
   v_numero integer;
+  v_rotulo text;
   v_temporadas text[] := '{}'::text[];
   v_mcs text[] := '{}'::text[];
   v_numeros integer[] := '{}'::integer[];
@@ -217,46 +218,63 @@ begin
     v_mcs := array_append(v_mcs, v_normalizado);
   end loop;
 
-  -- Edições: número positivo e único, temporada existente e listas presentes.
+  -- Edições: normais com número positivo/único e temporada existente; avulsas com rótulo.
   for v_item in
     select value from jsonb_array_elements(p_batalha->'edicoes')
   loop
-    if coalesce(v_item->>'numero', '') !~ '^[0-9]+$' then
-      raise exception 'Backup inválido: edição sem número.'
-        using errcode = '22023';
-    end if;
+    if coalesce(v_item->>'avulsa', 'false') = 'true' then
+      v_rotulo := btrim(regexp_replace(coalesce(v_item->>'rotulo', ''), '\s+', ' ', 'g'));
 
-    v_numero := (v_item->>'numero')::integer;
+      if char_length(v_rotulo) < 1 or char_length(v_rotulo) > 80 then
+        raise exception 'Backup inválido: edição avulsa sem rótulo válido.'
+          using errcode = '22023';
+      end if;
 
-    if v_numero < 1 then
-      raise exception 'Backup inválido: edição com número menor que 1.'
-        using errcode = '22023';
-    end if;
+      if nullif(v_item->>'numero', '') is not null or nullif(v_item->>'temporada', '') is not null then
+        raise exception 'Backup inválido: a edição avulsa "%" não pode ter número nem temporada.', v_rotulo
+          using errcode = '22023';
+      end if;
+    else
+      if coalesce(v_item->>'numero', '') !~ '^[0-9]+$' then
+        raise exception 'Backup inválido: edição sem número.'
+          using errcode = '22023';
+      end if;
 
-    if v_numero = any(v_numeros) then
-      raise exception 'Backup inválido: a edição % aparece mais de uma vez.', v_numero
-        using errcode = '22023';
-    end if;
+      v_numero := (v_item->>'numero')::integer;
 
-    v_numeros := array_append(v_numeros, v_numero);
+      if v_numero < 1 then
+        raise exception 'Backup inválido: edição com número menor que 1.'
+          using errcode = '22023';
+      end if;
 
-    if not (coalesce(v_item->>'temporada', '') = any(v_temporadas)) then
-      raise exception 'Backup inválido: a edição % aponta para uma temporada que não está no arquivo.', v_numero
-        using errcode = '22023';
+      if v_numero = any(v_numeros) then
+        raise exception 'Backup inválido: a edição % aparece mais de uma vez.', v_numero
+          using errcode = '22023';
+      end if;
+
+      v_numeros := array_append(v_numeros, v_numero);
+
+      if not (coalesce(v_item->>'temporada', '') = any(v_temporadas)) then
+        raise exception 'Backup inválido: a edição % aponta para uma temporada que não está no arquivo.', v_numero
+          using errcode = '22023';
+      end if;
     end if;
 
     if jsonb_typeof(v_item->'fases') is distinct from 'array' then
-      raise exception 'Backup inválido: as fases da edição % estão faltando.', v_numero
+      raise exception 'Backup inválido: as fases da edição % estão faltando.',
+        coalesce(v_numero::text, v_rotulo, '?')
         using errcode = '22023';
     end if;
 
     if jsonb_typeof(v_item->'lados') is distinct from 'array' then
-      raise exception 'Backup inválido: os lados da edição % estão faltando.', v_numero
+      raise exception 'Backup inválido: os lados da edição % estão faltando.',
+        coalesce(v_numero::text, v_rotulo, '?')
         using errcode = '22023';
     end if;
 
     if jsonb_typeof(v_item->'confrontos') is distinct from 'array' then
-      raise exception 'Backup inválido: os confrontos da edição % estão faltando.', v_numero
+      raise exception 'Backup inválido: os confrontos da edição % estão faltando.',
+        coalesce(v_numero::text, v_rotulo, '?')
         using errcode = '22023';
     end if;
   end loop;
@@ -527,13 +545,18 @@ begin
   for v_edicao in
     select value from jsonb_array_elements(p_batalha->'edicoes')
   loop
-    v_temporada_nome := v_edicao->>'temporada';
-    v_temporada_id := (v_map_temporadas->>v_temporada_nome)::uuid;
+    if coalesce(v_edicao->>'avulsa', 'false') = 'true' then
+      v_temporada_nome := null;
+      v_temporada_id := null;
+    else
+      v_temporada_nome := v_edicao->>'temporada';
+      v_temporada_id := (v_map_temporadas->>v_temporada_nome)::uuid;
 
-    if v_temporada_id is null then
-      raise exception 'A edição % aponta para a temporada "%", que não existe no backup.',
-        v_edicao->>'numero', v_temporada_nome
-        using errcode = '22023';
+      if v_temporada_id is null then
+        raise exception 'A edição % aponta para a temporada "%", que não existe no backup.',
+          v_edicao->>'numero', v_temporada_nome
+          using errcode = '22023';
+      end if;
     end if;
 
     v_mvp_id := null;
@@ -553,7 +576,8 @@ begin
       rounds, tamanho_chave, formato_chave, conta_pontos, especial, especial_nome,
       especial_efeito, especial_multiplicador, especial_bonus, especial_afeta_twolala,
       wo_ausente_pontua, wo_como_twolala, mvp_mc_id, status, regras_snapshot,
-      versao, publicada_em, publicada_por, criado_por, atualizado_por
+      versao, publicada_em, publicada_por, criado_por, atualizado_por,
+      avulsa, rotulo
     ) values (
       v_batalha_id,
       v_temporada_id,
@@ -583,7 +607,13 @@ begin
       (v_edicao->>'publicada_em')::timestamptz,
       case when (v_edicao->>'publicada_em') is not null then p_usuario else null end,
       p_usuario,
-      p_usuario
+      p_usuario,
+      coalesce(v_edicao->>'avulsa', 'false') = 'true',
+      case
+        when coalesce(v_edicao->>'avulsa', 'false') = 'true' then
+          btrim(regexp_replace(coalesce(v_edicao->>'rotulo', ''), '\s+', ' ', 'g'))
+        else null
+      end
     )
     returning id into v_edicao_id;
 

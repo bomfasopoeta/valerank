@@ -113,6 +113,8 @@ as $$
       select jsonb_agg(
         jsonb_build_object(
           'numero', e.numero,
+          'avulsa', e.avulsa,
+          'rotulo', e.rotulo,
           'data', e.data,
           'temporada', (
             select t.nome
@@ -224,7 +226,7 @@ as $$
             where c.edicao_id = e.id
           ), '[]'::jsonb)
         )
-        order by e.numero
+        order by e.avulsa, e.numero nulls last, e.rotulo nulls last, e.data, e.criado_em
       )
       from public.edicoes e
       where e.batalha_id = b.id

@@ -40,7 +40,7 @@ export const telaBatalhaEdicoes = {
     container.querySelectorAll('[data-acao="excluir"]').forEach((botao) => {
       botao.addEventListener('click', async () => {
         const ok = await confirmar({
-          titulo: `Excluir o rascunho da edição ${botao.dataset.numero}?`,
+          titulo: `Excluir o rascunho de ${botao.dataset.rotulo}?`,
           texto: 'O rascunho e os confrontos dele são apagados. Edição publicada não é excluída por aqui.',
           rotuloConfirmar: 'Excluir rascunho',
           perigoso: true

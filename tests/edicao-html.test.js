@@ -258,7 +258,7 @@ test('lista as edições com rascunho e publicada', () => {
   assert.match(html, /Ver edição/);
 });
 
-test('avisa quando não há temporada aberta', () => {
+test('libera nova edição sem temporada aberta e explica a avulsa', () => {
   const html = renderizarEdicoes({
     batalha: BATALHA,
     temporadas: [{ ...TEMPORADAS[0], encerrada_em: '2026-12-01T00:00:00Z' }],
@@ -267,7 +267,10 @@ test('avisa quando não há temporada aberta', () => {
 
   assert.match(html, /Nenhuma temporada aberta\./);
   assert.match(html, /Nenhuma edição registrada/);
-  assert.match(html, /disabled>Nova edição/);
+  assert.match(html, /<a class="botao botao--principal" href="#\/batalhas\/batalha-1\/edicoes\/nova">/);
+  assert.match(html, /Nova edição/);
+  assert.doesNotMatch(html, /disabled>Nova edição/);
+  assert.match(html, /abra uma temporada<\/a>\s+ou crie uma edição avulsa/);
 });
 
 test('textoLimites e urlEdicao seguem o formato', () => {

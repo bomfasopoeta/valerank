@@ -105,12 +105,22 @@ Regras do backup:
   lados, confrontos, ajustes, importações, rankings, listas, itens e títulos.
 - O backup geral guarda todas as batalhas **não excluídas** e um registro dos
   perfis (nome, e-mail, papel, tipo de conta, cidade e data de criação).
+- Edições avulsas entram no JSON com `avulsa: true` e `rotulo` (sem número nem
+  temporada). A restauração valida o rótulo (1 a 80 caracteres) e recusa
+  backup com avulsa que tenha número ou temporada.
 - Contas de login, equipe, vínculos de MC, foto e auditoria **não** entram.
 - A restauração cria cópias novas com slug `-restaurado`, `-restaurado-2` etc.;
   nada existente é apagado.
 - A confirmação aceita a palavra `RESTAURAR` sem diferenciar maiúsculas de
   minúsculas, mas não aceita outro texto.
 - Os dois scripts são seguros para rodar mais de uma vez.
+
+> **Ordem especial (16/12/2026):** os scripts 15 e 16 agora exportam e
+> restauram os campos `avulsa` e `rotulo` das edições, criados pelo 20. Em
+> instalação nova, rode `01` a `14`, depois **`20`**, depois **`15` e `16`**,
+> e só então `17`, `18` e `19`. Quem já tinha o `15`/`16` antigos aplicados no
+> Supabase deve rodar o `20` primeiro e **reexecutar o `15` e o `16`** em
+> seguida. O `15` e o `16` são seguros para rodar mais de uma vez.
 
 > O `16` depende do `15`: se rodar só o 16, ele avisa que falta a função
 > `public.exportar_batalha`. O `15` depende do `14` (tabelas de importação).
@@ -162,6 +172,36 @@ alter table public.perfis drop column if exists perfil_completo;
 
 E rode `02_perfis_papeis.sql` e `09_contas_mc.sql` de novo para restaurar o
 trigger anterior.
+
+## Edição avulsa, ranking anual e títulos em destaque do MC
+
+Depois do `14` — e **antes de rodar/reexecutar o `15` e o `16`** — rode:
+
+| Ordem | Arquivo | O que faz | Como conferir |
+|---|---|---|---|
+| 20 | `20_edicao_avulsa_destaques_mc.sql` | Adiciona `public.edicoes.avulsa` e `public.edicoes.rotulo` e a trava `edicoes_tipo_coerente` (normal exige temporada aberta, número inteiro ≥ 1 e `temporada_id`; avulsa exige `temporada_id` e `numero` nulos e rótulo de 1 a 80 caracteres, sem espaços nas pontas). Recria `public.salvar_edicao(uuid, uuid, integer, jsonb)` e `public.publicar_edicao(uuid, integer)` aceitando o tipo avulsa e mantendo `conta_pontos` como escolha da edição. Cria `public.destaques_mc` (RLS, só o próprio MC lê e grava; público não acessa a tabela), `public.listar_titulos_do_mc()`, `public.salvar_destaques_mc(uuid[], uuid[])` e `public.listar_destaques_do_mc_publico(uuid)` (somente leitura pública via função). | O select final mostra `coluna_avulsa = true`, `coluna_rotulo = true`, `salvar_edicao = true`, `publicar_edicao = true`, `tabela_destaques = true`, `listar_titulos_mc = true`, `salvar_destaques_mc = true`, `destaques_publicos = true`, `anon_le_destaques = true` e `anon_lista_titulos = false`. |
+
+> **Ordem no Supabase:** rode o `20` primeiro. Depois **reexecute o
+> `15_backup_exportacao.sql` e o `16_backup_restauracao.sql`**, porque os
+> scripts anteriores à avulsa não exportavam nem restauravam `avulsa` e
+> `rotulo`. Em instalação nova: `01` a `14` → `20` → `15` e `16` → `17` a `19`.
+> O `20` é seguro para rodar mais de uma vez. Se rodar o `07` de novo depois
+> dele, rode o `20` em seguida (o `07` recria `salvar_edicao` e
+> `publicar_edicao` sem o ramo avulsa). Se rodar o `20` de novo, reexecute o
+> `15` e o `16` depois.
+
+Regras da edição avulsa:
+
+- Não pertence a temporada: `temporada_id` e `numero` ficam nulos e o campo
+  único **Edição** aceita um nome livre de 1 a 80 caracteres (`rotulo`).
+- O checkbox **Conta pontos no ranking anual** define se pontos, twolalas,
+  vices e participações entram no ranking anual. Desmarcada, a edição fica fora
+  dos rankings (temporada e anual), mas o título, o vice, as twolalas e as
+  participações continuam nas estatísticas e no Histórico do MC.
+- Os títulos em destaque são escolhidos pelo próprio MC em **Meu perfil de
+  MC** (`#/mc`) e aparecem na aba **Geral** do perfil público; valem títulos do
+  sistema (inclusive avulsos) e títulos do histórico importado. Títulos
+  cancelados ou sem resultado e batalhas excluídas/desativadas não aparecem.
 
 ## Antes de rodar
 

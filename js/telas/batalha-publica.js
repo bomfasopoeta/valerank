@@ -1,10 +1,12 @@
 import {
   calcularRankingPublico,
+  compararEdicoesPublicas,
   montarCampeoes,
   montarHistoricoPublico,
   montarTextoRanking,
   ultimaDataDasEdicoes
 } from '../core/publico.js';
+import { ehEdicaoAvulsa } from '../core/edicao.js';
 import { mensagemErroAuth } from '../core/validacao-auth.js';
 import { carregarBatalhaPublica, carregarDadosPublicos } from '../dados/publico.js';
 import { navegar } from '../router.js';
@@ -36,7 +38,8 @@ function escolherPeriodo({ query, temporadas = [], edicoes = [] }) {
   if (aberta) return { periodo: 'temporada', temporada: aberta };
 
   const ultima = [...edicoes]
-    .sort((a, b) => Number(b.numero) - Number(a.numero))
+    .filter((edicao) => !ehEdicaoAvulsa(edicao))
+    .sort((a, b) => compararEdicoesPublicas(a, b, { desc: true }))
     .find(Boolean);
   const daUltima = ultima
     ? temporadas.find((temporada) => temporada.id === ultima.temporada_id)
@@ -225,6 +228,8 @@ export const telaBatalhaPublica = {
       periodo === 'anual' ? null : (temporada?.id ?? null)
     );
 
+    const avulsas = edicoes.filter((edicao) => ehEdicaoAvulsa(edicao));
+
     const ranking = aba === 'ranking'
       ? (() => {
         const calculado = calcularRankingPublico(itens, { ajustes });
@@ -235,6 +240,8 @@ export const telaBatalhaPublica = {
           rotuloPeriodo: rotulo,
           linhas,
           dataReferencia,
+          avulsasContam: avulsas.filter((edicao) => edicao.conta_pontos !== false).length,
+          avulsasFora: avulsas.filter((edicao) => edicao.conta_pontos === false).length,
           texto: montarTextoRanking({
             batalha,
             rotuloPeriodo: rotulo,
@@ -252,10 +259,16 @@ export const telaBatalhaPublica = {
       )
       : null;
 
-    const numeroBruto = query.get('edicao');
-    const numeroSelecionado = numeroBruto === null ? null : Number(numeroBruto);
-    const edicaoSelecionada = aba === 'edicoes' && Number.isInteger(numeroSelecionado)
-      ? edicoes.find((edicao) => Number(edicao.numero) === numeroSelecionado) ?? null
+    const parametroEdicao = query.get('edicao');
+    const numeroParametro = parametroEdicao === null || parametroEdicao === ''
+      ? null
+      : Number(parametroEdicao);
+    const edicaoSelecionada = aba === 'edicoes' && parametroEdicao !== null
+      ? edicoes.find((edicao) => (
+        ehEdicaoAvulsa(edicao)
+          ? String(edicao.id) === parametroEdicao
+          : Number.isInteger(numeroParametro) && Number(edicao.numero) === numeroParametro
+      )) ?? null
       : null;
 
     return renderizarBatalhaPublica({
@@ -270,7 +283,7 @@ export const telaBatalhaPublica = {
       edicoes,
       porEdicao,
       edicaoSelecionada,
-      edicaoPendente: numeroSelecionado !== null,
+      edicaoPendente: parametroEdicao !== null,
       mcs,
       nomesPorId,
       historico,

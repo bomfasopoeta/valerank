@@ -1,5 +1,6 @@
 import {
   anotarEstrutura,
+  ehEdicaoAvulsa,
   limitesLadosChave,
   montarEntradaPontuacao,
   montarEstruturaChave,
@@ -7,6 +8,7 @@ import {
   pendenciasSnapshot,
   resultadoDoConfronto,
   resumoPublicacao,
+  rotuloEdicao,
   rotuloFase,
   sincronizarVencedores,
   sugerirNumeroEdicao,
@@ -17,6 +19,7 @@ import {
   validarTotalDeMcs,
   validarVencedoresDaPreFase
 } from '../core/edicao.js';
+import { normalizarTexto } from '../core/batalhas.js';
 import { mensagemErroAuth } from '../core/validacao-auth.js';
 import { carregarBatalhaComStatus } from '../dados/batalha.js';
 import {
@@ -76,32 +79,92 @@ function lerInteiro(valor) {
   return Number.isInteger(numero) ? numero : null;
 }
 
-function validarCabecalho({ numero, data, temporada_id: temporadaId }) {
-  const erros = {};
-  const valor = lerInteiro(numero);
+function lerCabecalhoForm(form) {
+  const avulsa = form.elements.namedItem('avulsa')?.value === 'avulsa';
 
-  if (valor === null || valor < 1) {
-    erros.numero = 'Informe um número inteiro maior que zero.';
+  return {
+    avulsa,
+    numero: lerInteiro(form.elements.namedItem('numero')?.value),
+    rotulo: normalizarTexto(form.elements.namedItem('rotulo')?.value ?? ''),
+    data: form.elements.namedItem('data')?.value ?? '',
+    temporada_id: avulsa ? '' : (form.elements.namedItem('temporada_id')?.value ?? ''),
+    conta_pontos: Boolean(form.elements.namedItem('conta_pontos')?.checked)
+  };
+}
+
+function validarCabecalho({
+  avulsa = false,
+  numero,
+  rotulo,
+  data,
+  temporada_id: temporadaId
+}) {
+  const erros = {};
+
+  if (avulsa) {
+    const valorRotulo = normalizarTexto(rotulo ?? '');
+    if (valorRotulo.length < 1 || valorRotulo.length > 80) {
+      erros.rotulo = 'Informe o nome da edição avulsa (1 a 80 caracteres).';
+    }
+  } else {
+    const valor = lerInteiro(numero);
+    if (valor === null || valor < 1) {
+      erros.numero = 'Informe um número inteiro maior que zero.';
+    }
+    if (!String(temporadaId ?? '').trim()) {
+      erros.temporada_id = 'Escolha a temporada.';
+    }
   }
 
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(data ?? ''))) {
     erros.data = 'Informe uma data válida.';
   }
 
-  if (!String(temporadaId ?? '').trim()) {
-    erros.temporada_id = 'Escolha a temporada.';
-  }
-
   return erros;
+}
+
+function ligarTipoEdicao(form) {
+  const select = form.elements.namedItem('avulsa');
+  if (!select) return;
+
+  const atualizar = () => {
+    const avulsa = select.value === 'avulsa';
+    const rotuloPontos = form.querySelector('[data-rotulo-pontos]');
+    const dicaPontos = form.querySelector('[data-dica-pontos]');
+
+    if (rotuloPontos) {
+      rotuloPontos.textContent = avulsa
+        ? 'Conta pontos no ranking anual'
+        : 'Esta edição conta pontos no ranking';
+    }
+    if (dicaPontos) {
+      dicaPontos.textContent = avulsa
+        ? 'Desmarcado, a edição fica fora dos rankings, mas título, vice, twolalas e participações continuam no perfil e no histórico do MC.'
+        : 'Desmarcado, a edição fica registrada e os twolalas, títulos e participações continuam valendo.';
+    }
+
+    form.querySelectorAll('[data-campos-normais]').forEach((campo) => {
+      campo.hidden = avulsa;
+    });
+    form.querySelectorAll('[data-campos-avulsa]').forEach((campo) => {
+      campo.hidden = !avulsa;
+    });
+  };
+
+  select.addEventListener('change', atualizar);
+  atualizar();
 }
 
 function montarPayload({ edicao, lados = [], confrontos = [] }) {
   const especial = Boolean(edicao.especial);
+  const avulsa = ehEdicaoAvulsa(edicao);
 
   return {
-    numero: Number(edicao.numero),
+    avulsa,
+    rotulo: avulsa ? normalizarTexto(edicao.rotulo) : null,
+    numero: avulsa ? null : Number(edicao.numero),
     data: String(edicao.data ?? '').slice(0, 10),
-    temporada_id: edicao.temporada_id,
+    temporada_id: avulsa ? null : edicao.temporada_id,
     tamanho_lado: Number(edicao.tamanho_lado),
     lados_por_confronto: 2,
     rounds: Number(edicao.rounds),
@@ -423,6 +486,9 @@ function montarNovo(container, params) {
 
         const edicao = {
           ...cabecalho,
+          numero: cabecalho.avulsa ? null : cabecalho.numero,
+          rotulo: cabecalho.avulsa ? normalizarTexto(cabecalho.rotulo) : null,
+          temporada_id: cabecalho.avulsa ? null : cabecalho.temporada_id,
           tamanho_lado: tamanhoLado,
           lados_por_confronto: 2,
           rounds,
@@ -466,18 +532,14 @@ function montarNovo(container, params) {
 
   const form = container.querySelector('[data-form-passo="1"]');
   if (!form) return;
+  ligarTipoEdicao(form);
 
   form.addEventListener('submit', (evento) => {
     evento.preventDefault();
     limparErros(form);
     limparErroGeral(form);
 
-    const dados = {
-      numero: form.elements.namedItem('numero')?.value,
-      data: form.elements.namedItem('data')?.value,
-      temporada_id: form.elements.namedItem('temporada_id')?.value,
-      conta_pontos: Boolean(form.elements.namedItem('conta_pontos')?.checked)
-    };
+    const dados = lerCabecalhoForm(form);
     const erros = validarCabecalho(dados);
     if (Object.keys(erros).length) {
       aplicarErros(form, erros);
@@ -486,7 +548,9 @@ function montarNovo(container, params) {
 
     sessionStorage.setItem(CHAVE_NOVA, JSON.stringify({
       ...dados,
-      numero: Number(dados.numero),
+      numero: dados.avulsa ? null : dados.numero,
+      rotulo: dados.avulsa ? dados.rotulo : null,
+      temporada_id: dados.avulsa ? null : dados.temporada_id,
       batalha_id: params.id
     }));
     irPara(params.id, 'nova', 2);
@@ -496,18 +560,15 @@ function montarNovo(container, params) {
 function montarPasso1(container, params) {
   const form = container.querySelector('[data-form-passo="1"]');
   if (!form) return;
+  ligarTipoEdicao(form);
 
   form.addEventListener('submit', (evento) => {
     evento.preventDefault();
     limparErros(form);
     limparErroGeral(form);
 
-    const numero = lerInteiro(form.elements.namedItem('numero')?.value);
-    const data = form.elements.namedItem('data')?.value;
-    const temporadaId = form.elements.namedItem('temporada_id')?.value;
-    const contaPontos = Boolean(form.elements.namedItem('conta_pontos')?.checked);
-
-    const erros = validarCabecalho({ numero, data, temporada_id: temporadaId });
+    const dados = lerCabecalhoForm(form);
+    const erros = validarCabecalho(dados);
     if (Object.keys(erros).length) {
       aplicarErros(form, erros);
       return;
@@ -515,10 +576,12 @@ function montarPasso1(container, params) {
 
     const edicaoAtualizada = {
       ...atual.edicao,
-      numero,
-      data,
-      temporada_id: temporadaId,
-      conta_pontos: contaPontos
+      avulsa: dados.avulsa,
+      rotulo: dados.avulsa ? dados.rotulo : null,
+      numero: dados.avulsa ? null : dados.numero,
+      data: dados.data,
+      temporada_id: dados.avulsa ? null : dados.temporada_id,
+      conta_pontos: dados.conta_pontos
     };
 
     salvarComBotao({
@@ -1835,7 +1898,7 @@ function montarPasso6(container, params) {
   form.querySelector('[data-acao="excluir-rascunho"]')?.addEventListener('click', async (evento) => {
     const botao = evento.currentTarget;
     const ok = await confirmar({
-      titulo: `Excluir o rascunho da edição ${edicao.numero}?`,
+      titulo: `Excluir o rascunho de ${rotuloEdicao(edicao)}?`,
       texto: 'O rascunho e os confrontos dele são apagados.',
       rotuloConfirmar: 'Excluir rascunho',
       perigoso: true

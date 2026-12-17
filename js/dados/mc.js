@@ -89,3 +89,20 @@ export async function carregarCidadesMcs(batalhaId) {
     cidades: new Map((data ?? []).map((linha) => [linha.mc_id, linha.cidade]))
   };
 }
+
+export async function listarTitulosDoMc() {
+  return supabase.rpc('listar_titulos_do_mc');
+}
+
+export async function salvarDestaquesMc(edicoes = [], titulos = []) {
+  return supabase.rpc('salvar_destaques_mc', {
+    p_edicoes: Array.isArray(edicoes) ? edicoes : [],
+    p_titulos: Array.isArray(titulos) ? titulos : []
+  });
+}
+
+export async function listarDestaquesDoMcPublico(mcId) {
+  return supabase.rpc('listar_destaques_do_mc_publico', {
+    p_mc_id: String(mcId ?? '')
+  });
+}

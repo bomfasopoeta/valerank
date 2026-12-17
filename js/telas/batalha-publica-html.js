@@ -1,8 +1,20 @@
 import { rotuloTipoAjuste, textoValorAjuste } from '../core/ajustes.js';
 import { rotuloDia, rotuloFrequencia } from '../core/batalhas.js';
-import { anotarEstrutura, rotuloFase, rotuloFormatoChave, rotuloFormatoLado } from '../core/edicao.js';
+import {
+  anotarEstrutura,
+  ehEdicaoAvulsa,
+  parametroEdicaoPublica,
+  rotuloEdicao,
+  rotuloFase,
+  rotuloFormatoChave,
+  rotuloFormatoLado
+} from '../core/edicao.js';
 import { formatarDataSimples, normalizarBusca } from '../core/formato.js';
-import { filtrarBatalhasPublicas, vencedoresDaEdicao } from '../core/publico.js';
+import {
+  compararEdicoesPublicas,
+  filtrarBatalhasPublicas,
+  vencedoresDaEdicao
+} from '../core/publico.js';
 import { escaparHtml, estadoVazio } from '../ui/componentes.js';
 import { renderizarChave } from './batalha-edicao-chave-html.js';
 
@@ -122,7 +134,15 @@ function tabelaRanking({ ranking }) {
         <h2 class="publico__subtitulo">${escaparHtml(ranking.rotuloPeriodo)}</h2>
         <p class="publico__nota">
           ${ranking.periodo === 'anual'
-            ? 'Soma das edições registradas no sistema e dos ajustes manuais. O histórico importado não entra no cálculo.'
+            ? `Soma das edições registradas no sistema e dos ajustes manuais. O histórico importado não entra no cálculo.${
+              (ranking.avulsasContam ?? 0) + (ranking.avulsasFora ?? 0) > 0
+                ? ` Edições avulsas que contam pontos entram neste ranking anual${
+                  ranking.avulsasFora > 0
+                    ? `; ${ranking.avulsasFora} ${ranking.avulsasFora === 1 ? 'avulsa sem pontos fica' : 'avulsas sem pontos ficam'} fora do ranking`
+                    : ''
+                }.`
+                : ''
+            }`
             : 'Calculado a partir das edições publicadas e dos ajustes manuais desta temporada.'}
           ${ranking.dataReferencia
             ? `Última edição: ${escaparHtml(formatarDataSimples(ranking.dataReferencia))}.`
@@ -173,17 +193,23 @@ function itemEdicao({ item, nomesPorId, slug, temporadaNomes }) {
   const { edicao, lados, confrontos } = item;
   const { mcIds } = vencedoresDaEdicao({ confrontos, lados });
   const campeoes = mcIds.map((id) => nomesPorId.get(id) ?? 'MC removido');
+  const avulsa = ehEdicaoAvulsa(edicao);
   const nomeTemporada = temporadaNomes.get(edicao.temporada_id) ?? 'Temporada removida';
+  const selo = avulsa
+    ? (edicao.conta_pontos === false
+      ? '<span class="selo">Fora do ranking</span>'
+      : '<span class="selo selo--verde">Pontua no anual</span>')
+    : '';
 
   return `
     <article class="cartao publico__edicao">
       <div class="publico__edicao-topo">
         <div>
-          <h2 class="publico__edicao-titulo">Edição ${escaparHtml(edicao.numero)}</h2>
+          <h2 class="publico__edicao-titulo">${escaparHtml(rotuloEdicao(edicao))}</h2>
           <p class="publico__meta">
             ${escaparHtml(formatarDataSimples(edicao.data))}
             <span aria-hidden="true">·</span>
-            ${escaparHtml(nomeTemporada)}
+            ${avulsa ? 'Avulsa (sem temporada)' : escaparHtml(nomeTemporada)}
           </p>
           <p class="publico__meta">
             ${escaparHtml(rotuloFormatoLado(edicao.tamanho_lado))}
@@ -193,9 +219,12 @@ function itemEdicao({ item, nomesPorId, slug, temporadaNomes }) {
             ${escaparHtml(rotuloFormatoChave(edicao.formato_chave))}
           </p>
         </div>
-        ${edicao.especial
-          ? `<span class="selo selo--neon">${escaparHtml(edicao.especial_nome || 'Especial')}</span>`
-          : ''}
+        <div class="publico__edicao-selos">
+          ${selo}
+          ${edicao.especial
+            ? `<span class="selo selo--neon">${escaparHtml(edicao.especial_nome || 'Especial')}</span>`
+            : ''}
+        </div>
       </div>
       <p class="publico__campeao-linha">
         <span class="publico__campeao-rotulo">Campeão${campeoes.length === 1 ? '' : 'es'}</span>
@@ -203,7 +232,7 @@ function itemEdicao({ item, nomesPorId, slug, temporadaNomes }) {
       </p>
       <a
         class="botao botao--fantasma botao--pequeno"
-        href="${hrefBatalha(slug, `aba=edicoes&edicao=${encodeURIComponent(edicao.numero)}`)}"
+        href="${hrefBatalha(slug, `aba=edicoes&edicao=${encodeURIComponent(parametroEdicaoPublica(edicao))}`)}"
       >Ver chaveamento</a>
     </article>
   `;
@@ -322,9 +351,12 @@ function detalheEdicao({ item, mcs, slug }) {
     <div class="publico__edicao-detalhe">
       <div class="publico__detalhe-topo">
         <div>
-          <h2 class="publico__subtitulo">Edição ${escaparHtml(edicao.numero)}</h2>
+          <h2 class="publico__subtitulo">${escaparHtml(rotuloEdicao(edicao))}</h2>
           <p class="publico__meta">
             ${escaparHtml(formatarDataSimples(edicao.data))}
+            ${ehEdicaoAvulsa(edicao)
+              ? `<span aria-hidden="true">·</span> Avulsa (sem temporada)`
+              : ''}
             <span aria-hidden="true">·</span>
             ${escaparHtml(rotuloFormatoLado(edicao.tamanho_lado))}
             <span aria-hidden="true">·</span>
@@ -384,7 +416,7 @@ function abaEdicoes({
   }
 
   const temporadaNomes = new Map(temporadas.map((temporada) => [temporada.id, temporada.nome]));
-  const lista = [...edicoes].sort((a, b) => Number(b.numero) - Number(a.numero));
+  const lista = [...edicoes].sort((a, b) => compararEdicoesPublicas(a, b, { desc: true }));
 
   return `
     <div class="publico__edicoes">
@@ -468,11 +500,16 @@ function abaCampeoes({ campeoes, slug, historico = null }) {
               <ul class="publico__ano-lista">
                 ${grupo.edicoes.map((edicao) => `
                   <li class="publico__ano-item">
-                    <a href="${hrefBatalha(slug, `aba=edicoes&edicao=${encodeURIComponent(edicao.numero)}`)}">
-                      Edição ${escaparHtml(edicao.numero)}
+                    <a href="${hrefBatalha(slug, `aba=edicoes&edicao=${encodeURIComponent(parametroEdicaoPublica(edicao))}`)}">
+                      ${escaparHtml(edicao.rotuloEdicao ?? rotuloEdicao(edicao))}
                     </a>
                     <span class="publico__meta">${escaparHtml(formatarDataSimples(edicao.data))}</span>
                     <strong>${escaparHtml(edicao.campeoes.join(' + '))}</strong>
+                    ${ehEdicaoAvulsa(edicao)
+                      ? (edicao.conta_pontos === false
+                        ? '<span class="selo">Avulsa · fora do ranking</span>'
+                        : '<span class="selo selo--verde">Avulsa · pontua no anual</span>')
+                      : ''}
                     ${edicao.especial
                       ? `<span class="selo selo--neon">${escaparHtml(edicao.especial_nome || 'Especial')}</span>`
                       : ''}
@@ -934,8 +971,8 @@ export function renderizarMcPublico({
                         ${edicoes.map((campanha) => `
                           <tr>
                             <td>
-                              <a href="${hrefBatalha(slug, `aba=edicoes&edicao=${encodeURIComponent(campanha.numero)}`)}">
-                                Edição ${escaparHtml(campanha.numero)}
+                              <a href="${hrefBatalha(slug, `aba=edicoes&edicao=${encodeURIComponent(campanha.avulsa ? campanha.edicaoId : campanha.numero)}`)}">
+                                ${escaparHtml(campanha.rotuloEdicao ?? `Edição ${campanha.numero}`)}
                               </a>
                               <span class="publico__meta">${escaparHtml(formatarDataSimples(campanha.data))}</span>
                             </td>
@@ -943,7 +980,11 @@ export function renderizarMcPublico({
                               ${escaparHtml(rotuloFase(campanha.faseParou))}
                               ${campanha.titulos ? '<span class="selo selo--verde">Título</span>' : ''}
                               ${campanha.vices ? '<span class="selo selo--demo">Vice</span>' : ''}
-                              ${campanha.contaPontos ? '' : '<span class="selo selo--demo">Somente registro</span>'}
+                              ${campanha.avulsa
+                                ? (campanha.contaPontos
+                                  ? '<span class="selo selo--verde">Pontua no anual</span>'
+                                  : '<span class="selo">Fora do ranking</span>')
+                                : (campanha.contaPontos ? '' : '<span class="selo selo--demo">Somente registro</span>')}
                             </td>
                             <td class="num destaque">${campanha.pontos}</td>
                             <td class="num">${campanha.twolalas}</td>

@@ -1,7 +1,7 @@
 // Funções puras das páginas públicas: busca, ranking agregado, campeões e
 // o texto do "Copiar ranking". Sem DOM e sem rede, para testar no Node.
 import { efeitoDoAjuste } from './ajustes.js';
-import { montarEntradaPontuacao } from './edicao.js';
+import { ehEdicaoAvulsa, montarEntradaPontuacao, rotuloEdicao } from './edicao.js';
 import { formatarDataSimples, normalizarBusca } from './formato.js';
 import { CRITERIOS_RANKING, ordenarRanking } from './ranking.js';
 
@@ -28,6 +28,30 @@ export function anoDaEdicao(edicao = {}) {
 }
 
 /**
+ * Ordena edições públicas de forma estável, inclusive com avulsas (sem número).
+ * Normais continuam ordenadas pelo número; empate ou avulsa caem em data/rótulo.
+ */
+export function compararEdicoesPublicas(a = {}, b = {}, { desc = false } = {}) {
+  const numA = a?.numero == null ? null : Number(a.numero);
+  const numB = b?.numero == null ? null : Number(b.numero);
+  let cmp;
+
+  if (numA !== null && numB !== null && numA !== numB) {
+    cmp = numA - numB;
+  } else {
+    const dataA = String(a?.data ?? '');
+    const dataB = String(b?.data ?? '');
+    if (dataA !== dataB) cmp = dataA.localeCompare(dataB);
+    else if (numA !== null && numB === null) cmp = -1;
+    else if (numA === null && numB !== null) cmp = 1;
+    else cmp = String(rotuloEdicao(a)).localeCompare(String(rotuloEdicao(b)), 'pt-BR')
+      || String(a?.id ?? '').localeCompare(String(b?.id ?? ''));
+  }
+
+  return desc ? -cmp : cmp;
+}
+
+/**
  * Agrega o ranking de uma temporada ou do anual a partir das edições
  * publicadas e dos ajustes manuais. Cada item de `itens` é
  * `{ edicao, lados, confrontos }`. Os ajustes chegam em `opcoes.ajustes` já
@@ -43,7 +67,9 @@ export function anoDaEdicao(edicao = {}) {
 export function calcularRankingPublico(itens = [], opcoes = {}) {
   const lista = (Array.isArray(itens) ? itens : [])
     .filter((item) => item?.edicao)
-    .sort((a, b) => Number(a.edicao.numero) - Number(b.edicao.numero));
+    // Avulsa desmarcada ("fora do ranking") não entra em nenhum ranking.
+    .filter((item) => !(ehEdicaoAvulsa(item.edicao) && item.edicao.conta_pontos === false))
+    .sort((a, b) => compararEdicoesPublicas(a.edicao, b.edicao));
   const ajustes = Array.isArray(opcoes?.ajustes) ? opcoes.ajustes : [];
 
   const porMc = new Map();
@@ -85,6 +111,9 @@ export function calcularRankingPublico(itens = [], opcoes = {}) {
       atual.edicoes.push({
         edicaoId: item.edicao.id,
         numero: item.edicao.numero,
+        avulsa: ehEdicaoAvulsa(item.edicao),
+        rotulo: item.edicao.rotulo ?? null,
+        rotuloEdicao: rotuloEdicao(item.edicao),
         data: item.edicao.data,
         contaPontos: item.edicao.conta_pontos !== false,
         pontos: campanha.pontos,
@@ -169,6 +198,7 @@ export function montarCampeoes(itens = [], nomesPorId = new Map()) {
     if (!anos.has(ano)) anos.set(ano, []);
     anos.get(ano).push({
       ...item.edicao,
+      rotuloEdicao: rotuloEdicao(item.edicao),
       campeoes: mcIds.map((mcId) => nomeDoMc(nomesPorId, mcId) ?? 'MC removido')
     });
 
@@ -187,7 +217,7 @@ export function montarCampeoes(itens = [], nomesPorId = new Map()) {
     anos: [...anos.entries()]
       .map(([ano, edicoes]) => ({
         ano,
-        edicoes: edicoes.sort((a, b) => Number(b.numero) - Number(a.numero))
+        edicoes: edicoes.sort((a, b) => compararEdicoesPublicas(a, b, { desc: true }))
       }))
       .sort((a, b) => String(b.ano).localeCompare(String(a.ano), 'pt-BR')),
     totais: [...totais.values()].sort((a, b) => (

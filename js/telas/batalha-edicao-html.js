@@ -4,6 +4,7 @@ import {
   FORMATOS_CHAVE,
   FORMATOS_LADO,
   limitesLadosChave,
+  rotuloEdicao,
   rotuloFase,
   rotuloFormatoChave,
   rotuloFormatoLado
@@ -86,7 +87,7 @@ function topo({ batalha, edicao, passo, subtitulo, publicada = false }) {
   return `
     <div class="edicao__topo">
       <div>
-        <span class="selo selo--neon">${edicao ? `Edição ${escaparHtml(edicao.numero)}` : 'Nova edição'}</span>
+        <span class="selo selo--neon">${edicao ? escaparHtml(rotuloEdicao(edicao)) : 'Nova edição'}</span>
         <h1 class="edicao__titulo">${escaparHtml(batalha.nome)}</h1>
         <p class="edicao__texto">${escaparHtml(subtitulo)}</p>
       </div>
@@ -122,23 +123,28 @@ function campoNumero({ id, rotulo, valor, min = 0, max = null, dica = '', erro =
 }
 
 function passo1({ batalha, edicao, temporadas, sugestaoNumero }) {
+  const avulsa = Boolean(edicao?.avulsa);
   const temporadaAtual = edicao?.temporada_id
     ?? temporadas.find((temporada) => !temporada.encerrada_em)?.id
     ?? '';
   const fechada = temporadas.find((temporada) => temporada.id === temporadaAtual && temporada.encerrada_em);
+  const contaPontos = edicao?.conta_pontos !== false;
 
   return `
     <form class="formulario cartao edicao__cartao" novalidate data-form-passo="1">
       <h2 class="edicao__subtitulo">Cabeçalho da edição</h2>
 
-      <div class="formulario__grade formulario__grade--tres">
-        ${campoNumero({
-          id: 'numero',
-          rotulo: 'Número da edição',
-          valor: edicao?.numero ?? sugestaoNumero,
-          min: 1,
-          dica: 'Sugerimos o próximo número livre.'
-        })}
+      <div class="formulario__grade formulario__grade--dois">
+        <div class="campo">
+          <label class="campo__rotulo" for="avulsa">Tipo de edição</label>
+          <select class="campo__controle" id="avulsa" name="avulsa">
+            <option value="normal" ${avulsa ? '' : 'selected'}>Normal (com temporada)</option>
+            <option value="avulsa" ${avulsa ? 'selected' : ''}>Avulsa (sem temporada)</option>
+          </select>
+          <p class="campo__dica">
+            A edição avulsa tem nome livre, não pertence a uma temporada e, marcada, conta pontos só no ranking anual.
+          </p>
+        </div>
         <div class="campo">
           <label class="campo__rotulo" for="data">Data</label>
           <input
@@ -151,7 +157,36 @@ function passo1({ batalha, edicao, temporadas, sugestaoNumero }) {
           >
           <p class="campo__erro" id="data-erro" data-erro="data" hidden></p>
         </div>
-        <div class="campo">
+      </div>
+
+      <div class="formulario__grade formulario__grade--tres">
+        <div data-campos-normais ${avulsa ? 'hidden' : ''}>
+          ${campoNumero({
+            id: 'numero',
+            rotulo: 'Número da edição',
+            valor: edicao?.numero ?? sugestaoNumero,
+            min: 1,
+            dica: 'Sugerimos o próximo número livre.'
+          })}
+        </div>
+        <div data-campos-avulsa ${avulsa ? '' : 'hidden'}>
+          <div class="campo">
+            <label class="campo__rotulo" for="rotulo">Edição</label>
+            <input
+              class="campo__controle"
+              id="rotulo"
+              name="rotulo"
+              type="text"
+              maxlength="80"
+              value="${escaparHtml(edicao?.rotulo ?? '')}"
+              placeholder="Nome ou número da edição"
+              aria-describedby="rotulo-erro"
+            >
+            <p class="campo__dica">Campo livre: aceita número ou nome.</p>
+            <p class="campo__erro" id="rotulo-erro" data-erro="rotulo" hidden></p>
+          </div>
+        </div>
+        <div class="campo" data-campos-normais ${avulsa ? 'hidden' : ''}>
           <label class="campo__rotulo" for="temporada_id">Temporada</label>
           <select class="campo__controle" id="temporada_id" name="temporada_id" aria-describedby="temporada_id-erro">
             <option value="">Escolha</option>
@@ -167,7 +202,7 @@ function passo1({ batalha, edicao, temporadas, sugestaoNumero }) {
         </div>
       </div>
 
-      ${fechada ? `
+      ${fechada && !avulsa ? `
         <div class="nota nota--aviso">
           A temporada ${escaparHtml(fechada.nome)} está encerrada. Reabra em
           <a href="#/batalhas/${escaparHtml(batalha.id)}/temporadas">Temporadas</a> antes de salvar
@@ -176,11 +211,15 @@ function passo1({ batalha, edicao, temporadas, sugestaoNumero }) {
       ` : ''}
 
       <label class="campo__check">
-        <input type="checkbox" name="conta_pontos" ${edicao?.conta_pontos === false ? '' : 'checked'}>
-        <span>Esta edição conta pontos no ranking</span>
+        <input type="checkbox" name="conta_pontos" ${contaPontos ? 'checked' : ''}>
+        <span data-rotulo-pontos>${avulsa
+          ? 'Conta pontos no ranking anual'
+          : 'Esta edição conta pontos no ranking'}</span>
       </label>
-      <p class="campo__dica">
-        Desmarcado, a edição fica registrada e os twolalas, títulos e participações continuam valendo.
+      <p class="campo__dica" data-dica-pontos>
+        ${avulsa
+          ? 'Desmarcado, a edição fica fora dos rankings, mas título, vice, twolalas e participações continuam no perfil e no histórico do MC.'
+          : 'Desmarcado, a edição fica registrada e os twolalas, títulos e participações continuam valendo.'}
       </p>
 
       <p class="formulario__erro" data-erro-geral hidden></p>
@@ -826,19 +865,26 @@ function passo6({ batalha, edicao, lados, mcs, resumo, pontos, erroPontos = null
     lados.flatMap((lado) => lado.integrantes ?? [])
   )].map((id) => mcsPorId.get(id)).filter(Boolean);
   const temporada = temporadas.find((item) => item.id === edicao.temporada_id);
+  const avulsa = Boolean(edicao.avulsa);
 
   return `
     <form class="formulario" novalidate data-form-passo="6">
       <section class="cartao edicao__cartao" aria-labelledby="titulo-resumo-edicao">
         <h2 class="edicao__subtitulo" id="titulo-resumo-edicao">Resumo da edição</h2>
         <dl class="edicao__resumo">
-          <div><dt>Número</dt><dd>${escaparHtml(edicao.numero)}</dd></div>
+          ${avulsa
+            ? `<div><dt>Edição</dt><dd>${escaparHtml(rotuloEdicao(edicao))}</dd></div>`
+            : `<div><dt>Número</dt><dd>${escaparHtml(edicao.numero)}</dd></div>`}
           <div><dt>Data</dt><dd>${escaparHtml(formatarDataSimples(edicao.data))}</dd></div>
-          <div><dt>Temporada</dt><dd>${escaparHtml(temporada?.nome ?? 'Temporada removida')}</dd></div>
+          ${avulsa
+            ? '<div><dt>Temporada</dt><dd>Avulsa (sem temporada)</dd></div>'
+            : `<div><dt>Temporada</dt><dd>${escaparHtml(temporada?.nome ?? 'Temporada removida')}</dd></div>`}
           <div><dt>Lado</dt><dd>${escaparHtml(rotuloFormatoLado(edicao.tamanho_lado))}</dd></div>
           <div><dt>Chave</dt><dd>${escaparHtml(edicao.tamanho_chave)} · ${escaparHtml(rotuloFormatoChave(edicao.formato_chave))}</dd></div>
           <div><dt>Rounds</dt><dd>${escaparHtml(edicao.rounds)}</dd></div>
-          <div><dt>Conta pontos</dt><dd>${edicao.conta_pontos === false ? 'Não' : 'Sim'}</dd></div>
+          <div><dt>Conta pontos</dt><dd>${edicao.conta_pontos === false
+            ? (avulsa ? 'Não · fora do ranking' : 'Não')
+            : (avulsa ? 'Sim · ranking anual' : 'Sim')}</dd></div>
           <div><dt>Especial</dt><dd>${edicao.especial ? escaparHtml(edicao.especial_nome || 'Sim') : 'Não'}</dd></div>
           <div><dt>W.O.</dt><dd>${edicao.wo_ausente_pontua == null ? 'Não decidido' : edicao.wo_ausente_pontua ? 'Ausente pontua' : 'Ausente não pontua'}</dd></div>
         </dl>
@@ -926,7 +972,7 @@ function visaoPublicada({ batalha, edicao, lados, mcs, pontos }) {
 }
 
 const SUBTITULOS = {
-  1: 'Número, data e temporada da edição.',
+  1: 'Número ou nome avulso, data e temporada da edição.',
   2: 'Formato do lado, rounds, tamanho da chave e tipo de chaveamento.',
   3: 'Edição especial, W.O. e como os pontos extras funcionam.',
   4: 'Monte a chave e lance os resultados de cada confronto.',
